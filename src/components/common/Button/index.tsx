@@ -3,11 +3,11 @@ import {
   ButtonProps as MatButtonProps,
 } from "@mui/material";
 import CircularProgress from "@mui/material/CircularProgress";
-import React from "react";
+import React, { ReactNode } from "react";
 import { Styles } from "types/common.types";
 
 type ButtonProps = {
-  label: string;
+  label: string | ReactNode;
   severity?: "primary" | "secondary";
   loading?: boolean;
   inverse?: boolean;
