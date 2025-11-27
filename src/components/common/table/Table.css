@@ -1,0 +1,26 @@
+/* src/Table.css */
+
+.custom-table {
+    /* width: 100%; */
+    border-collapse: collapse;
+  }
+  
+  .custom-table th,
+  .custom-table td {
+    /* border: 1px solid #ddd; */
+    padding: 8px;
+  }
+  
+  .custom-table th {
+    background-color: #fff;
+    text-align: left;
+  }
+  
+  .custom-table tr.even {
+    background-color: #F2F9FF; /* Even row color */
+  }
+  
+  .custom-table tr.odd {
+    background-color: #ffffff; /* Odd row color */
+  }
+  

@@ -1,0 +1,122 @@
+:root {
+  --primary: #eef8ff;
+  /* Main brand color */
+  --secondary: #003864;
+  /* Complementary color */
+  --success: #28a745;
+  /* Success messages */
+  --danger: #dc3545;
+  /* Errors or warnings */
+  --warning: #ffc107;
+  /* Caution or alerts */
+  --info: #17a2b8;
+  /* Informational messages */
+  --light: #f8f9fa;
+  /* Light backgrounds */
+  --dark: #343a40;
+  /* Dark themes */
+  --background: #ffffff;
+  /* Default background */
+  --text: #212529;
+  /* Default text */
+  --muted: #6c757d;
+  /* Muted text */
+}
+
+
+body {
+  background-color: var(--primary);
+}
+
+ol {
+  list-style: decimal;
+  padding-left: 1rem;
+}
+
+hr {
+  height: 2px;
+  margin: 4px;
+  background-color: black;
+}
+
+/* Styles for TranscriptAudio component's scrollable areas */
+.transcript-scroll-container {
+  /* This ensures that if ReactQuill is a direct child, it can use flex properties.
+     The inline style already sets display:flex, flex-direction:column for the
+     .quill and .ql-container when ReactQuill has height:100% and display:flex.
+     This class is primarily for the custom scrollbar or if Quill isn't a direct child.
+  */
+}
+
+/* Target the main div ReactQuill renders, and its .ql-container */
+.transcript-scroll-container .quill,
+.transcript-scroll-container .quill .ql-container {
+  flex-grow: 1;
+  /* Allow these to grow within their flex parent */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Important for nested flex items that need to shrink/grow */
+}
+
+/* The .ql-editor is where the actual text lives. */
+/* It should determine its own height based on content. */
+.transcript-scroll-container .ql-editor {
+  height: auto;
+  /* Let content dictate height */
+  flex-grow: 1;
+  /* Expand to fill the space given by .ql-container */
+  overflow-y: visible !important;
+  /* CRUCIAL: Scrolling is handled by .transcript-scroll-container */
+  padding: 12px;
+  /* Internal padding for the editor text */
+  padding-bottom: 60px;
+  /* Extra space at the bottom so last line isn't flush */
+}
+
+/* Ensure the Quill toolbar doesn't shrink if space is tight */
+.transcript-scroll-container .ql-toolbar {
+  flex-shrink: 0;
+}
+
+/* Optional: Custom Scrollbar styling for webkit browsers */
+.transcript-scroll-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.transcript-scroll-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.transcript-scroll-container::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 10px;
+}
+
+.transcript-scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #bbb;
+}
+
+/* For Firefox */
+.transcript-scroll-container {
+  scrollbar-width: thin;
+  scrollbar-color: #ccc #f1f1f1;
+}
+
+
+/* Apply dropdown max height */
+/* .custom-dropdown select {
+  max-height: 180px;
+} */
+select option {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+
+/* Optional (makes scroll visible when too many options) */
+/* .custom-dropdown {
+  overflow-y: auto;
+  height: 200px;
+} */
