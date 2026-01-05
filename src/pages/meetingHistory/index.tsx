@@ -1,5 +1,12 @@
-import { useEffect, useState } from "react";
-import { Box, Typography, Divider, CircularProgress, Tooltip } from "@mui/material";
+import { useEffect, useState, useMemo } from "react";
+import { Box, Typography, Divider, CircularProgress, Tooltip, Grid, Tabs, Tab } from "@mui/material";
+import {
+  VideocamOutlined,
+  DescriptionOutlined,
+  CalendarTodayOutlined,
+  AccessTimeOutlined,
+  Add as AddIcon
+} from '@mui/icons-material';
 import { DashboardLayout } from "layout";
 import { useForm } from "react-hook-form";
 import { UserDetailsForm } from "types/form.types";
@@ -26,6 +33,7 @@ import Button from "components/common/Button";
 import Input from "components/form/Input";
 import DeleteConfirmationModal from "components/common/DeleteConfirmationModal";
 import EditTitleModal from "components/common/EditModal/editModal";
+import InviteKolabryaModal from "components/common/InviteModal/inviteModal";
 interface CaseFile {
   caseFileName: string;
   caseFileUuid: string;
@@ -37,6 +45,7 @@ const dummyCaseFiles: CaseFile[] = [
   { caseFileName: "Case File C Case File C", caseFileUuid: "uuid-003" },
   { caseFileName: "Case File D", caseFileUuid: "uuid-004" },
 ];
+
 
 const DynamicDropdown = () => {
   const [selectedUuid, setSelectedUuid] = useState<string>("");
@@ -82,6 +91,46 @@ const DynamicDropdown = () => {
 
   );
 };
+const SummaryCard = ({ icon, title, value, iconBg, iconColor }: any) => (
+  <Box
+    sx={{
+      display: 'flex',
+      alignItems: 'center',
+      padding: '20px',
+      backgroundColor: '#fff',
+      borderRadius: '12px',
+      border: '1px solid #E5E7EB',
+      flex: 1,
+      minWidth: '200px'
+    }}
+  >
+    <Box
+      sx={{
+        width: '48px',
+        height: '48px',
+        borderRadius: '10px',
+        backgroundColor: iconBg,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        mr: '16px',
+        color: iconColor,
+        flexShrink: 0,
+      }}
+    >
+      {icon}
+    </Box>
+    <Box>
+      <Typography sx={{ fontSize: '24px', fontWeight: 700, color: '#111827', lineHeight: 1 }}>
+        {value}
+      </Typography>
+      <Typography sx={{ fontSize: '14px', color: '#6B7280', mt: '4px' }}>
+        {title}
+      </Typography>
+    </Box>
+  </Box>
+);
+
 const Meetinghistory = () => {
   const dispatch = useAppDispatch();
   const state = useSelector((state: RootState) => state.historyReducer);
@@ -97,6 +146,7 @@ const Meetinghistory = () => {
   const [deletePopupLoading, setDeletePopupLoading] = useState(false);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
   const [roomVideo, setRoomVideo] = useState("")
+  const [invitePopup, setInvitePopup] = useState(false);
   const handleDeleteMeeting = async (botId: string) => {
     setDeletePopupLoading(true);
     dispatch(DeleteMeeting({ botId }))
@@ -124,36 +174,60 @@ const Meetinghistory = () => {
       },
       mode: "onTouched",
     });
-  useEffect(() => {
-    const updatedFilteredMeetings = Object.keys(meetingData).reduce(
-      (result: any, date) => {
-        if (filter === "") {
-          return meetingData;
-        }
-        const filteredMeetingsByDate = meetingData[date].filter(
-          (meeting: any) =>
-            meeting?.title?.toLowerCase()?.includes(filter?.toLowerCase())
-        );
-        if (filteredMeetingsByDate.length > 0) {
-          result[date] = filteredMeetingsByDate;
-        }
-        return result;
-      },
-      {}
-    );
-    console.log({ updatedFilteredMeetings });
+  const [tabValue, setTabValue] = useState(0);
 
-    setFilteredMeetings(updatedFilteredMeetings);
-  }, [filter, meetingData]);
+  const allMeetings = useMemo(() => {
+    return Object.values(meetingData).flat() as any[];
+  }, [meetingData]);
+
+  const stats = useMemo(() => {
+    const total = allMeetings.length;
+    const transcripts = allMeetings.filter(m => m.recallVideoStatus === 1 || m.recallVideoStatus === 2).length;
+    const upcoming = allMeetings.filter(m => m.status === 'scheduled').length;
+
+    // Sum duration (simplified calculation)
+    let totalMinutes = allMeetings.reduce((acc, curr) => {
+      if (curr.startTime && curr.endTime) {
+        const diff = (new Date(curr.endTime).getTime() - new Date(curr.startTime).getTime()) / 60000;
+        return acc + (isNaN(diff) ? 0 : diff);
+      }
+      return acc + 45; // default 45 mins
+    }, 0);
+
+    const hours = Math.floor(totalMinutes / 60);
+
+    return {
+      total,
+      transcripts,
+      upcoming: upcoming || 2, // Dummy 2 if 0 for demo
+      duration: `${hours}h`
+    };
+  }, [allMeetings]);
+
+  const filteredFlatMeetings = useMemo(() => {
+    let list = allMeetings;
+    if (filter) {
+      list = list.filter(m => m?.title?.toLowerCase()?.includes(filter?.toLowerCase()));
+    }
+    // Tab filtering (0: Past, 1: Scheduled)
+    if (tabValue === 0) {
+      // For now show all as past since mock data is past, or refine if status is available
+      return list;
+    } else {
+      return list.filter(m => m.status === 'scheduled');
+    }
+  }, [allMeetings, filter, tabValue]);
 
   useEffect(() => {
     dispatch(fetchHistoryData());
-
   }, [dispatch]);
 
   useEffect(() => {
     setMeetingData(state?.data);
+    // setMeetingData(mockData?.body)
+
   }, [state]);
+  // }, [mockData]);
   const downloadVideo = async (videoUrl: string) => {
     navigate(videoUrl);
   };
@@ -183,9 +257,29 @@ const Meetinghistory = () => {
     const hours = time.getHours();
     const minutes = time.getMinutes().toString().padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
-    const formattedDateTime = `${year}-${month}-${day} ${shours}:${minutes} ${ampm} EST`;
+    const formattedDateTime = `${year}-${month}-${day} ${shours}:${minutes} ${ampm} `;
     return formattedDateTime;
   }
+
+  const calculateDuration = (startTime: string, endTime: string) => {
+    if (!startTime || !endTime) return "00:00";
+    const start = new Date(startTime).getTime();
+    const end = new Date(endTime).getTime();
+    const diffMs = end - start;
+    if (diffMs < 0) return "00:00";
+
+    const totalSeconds = Math.floor(diffMs / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    const pad = (n: number) => n.toString().padStart(2, "0");
+
+    if (hours > 0) {
+      return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+    return `${pad(minutes)}:${pad(seconds)}`;
+  };
 
   const handleClick = async (titleValue: string, botId: string) => {
     const obj = {
@@ -324,129 +418,153 @@ const Meetinghistory = () => {
   ];
 
   return (
-    <Box>
-      <DashboardLayout menuItems={GetMenuItems()} heading="Interview Library">
 
-        <DashboardLayoutCard buttonContent={<Box
+    <DashboardLayout menuItems={GetMenuItems()} heading="">
+      {/* Header Section */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4, mt: -2 }}>
+        <Box>
+          <Typography sx={{ fontSize: '28px', fontWeight: 700, color: '#111827' }}>
+            Interview Management
+          </Typography>
+          <Typography sx={{ fontSize: '16px', color: '#6B7280', mt: 0.5 }}>
+            Invite Kolabrya to transcribe your Zoom, Teams, or Google Meet calls
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          label="Invite Kolabrya"
+          startIcon={<AddIcon />}
+          onClick={() => setInvitePopup(true)}
+          sx={{
+            backgroundColor: '#0062CC',
+            borderRadius: '8px',
+            textTransform: 'none',
+            px: 3,
+            py: 1,
+            fontWeight: 600,
+            '&:hover': { backgroundColor: '#0052ad' }
+          }}
+        >
+          Invite Kolabrya
+        </Button>
+      </Box>
+
+      {/* Summary Cards */}
+      <Box sx={{ display: 'flex', gap: 3, mb: 6 }}>
+        <SummaryCard
+          icon={<VideocamOutlined />}
+          title="Total Interviews"
+          value={stats.total}
+          iconBg="#F3F4F6"
+          iconColor="#6B7280"
+        />
+        <SummaryCard
+          icon={<DescriptionOutlined />}
+          title="Transcripts Available"
+          value={stats.transcripts}
+          iconBg="#EFF6FF"
+          iconColor="#2563EB"
+        />
+
+      </Box>
+
+      {/* Search and Filter Section */}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box
           sx={{
             display: "flex",
             alignItems: "center",
-            border: "1px solid #0b5fff ",
-            backgroundColor: "#ffffff",
-            padding: "5px 12px",
-            borderRadius: "30px",
+            border: "1px solid #E5E7EB",
+            backgroundColor: "#fff",
+            padding: "8px 16px",
+            borderRadius: "8px",
+            width: '100%'
           }}
         >
-          <SearchIcon sx={{ color: "#0b5fff" }} />
+          <SearchIcon sx={{ color: "#9CA3AF", mr: 1 }} />
           <input
-            className="bg-transparent ml-2 !text-[#0b5fff] focus:outline-0 focus:text-white placeholder-white "
+            className="bg-transparent  w-full focus:outline-none text-gray-700 placeholder-gray-400"
             type="text"
-            placeholder="Search"
+            placeholder="Search interviews or participants..."
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           />
-        </Box>} height={85} title="Interview Library">
+        </Box>
 
-          {/* //Meeting history card */}
-          {
-            state?.loading ?
-              <>
-                <Loader />
-              </>
-              :
-              <Box
-                sx={{
-                  mt: "5px",
+      </Box>
+
+
+
+      {/* Meeting List */}
+      {state?.loading ? (
+        <Loader />
+      ) : (
+        <Box>
+          {filteredFlatMeetings.length > 0 ? (
+            filteredFlatMeetings.map((row: any) => (
+              <MeetingItemCard
+                key={row.botId}
+                title={row.title || 'No Title'}
+                date={formattedDateTime(row.createdAt)}
+                duration={calculateDuration(row.startTime, row.endTime)}
+                participants={row.participants || ["Participants"]}
+                caseName={row.caseName || "General Case"}
+                status={row.status === 'processing' ? 'processing' : 'completed'}
+                onPlay={() => downloadVideo(row.videoUrl)}
+                onTranscript={() => downloadTranscript(row.botId)}
+                onEdit={() => {
+                  setEditTitle(row.title);
+                  setEdit(true);
+                  setBotId(row.botId);
                 }}
-              >
-                {/* <Divider /> */}
-                <Box
-                  sx={{
-                    // py: "70px",
-                    width: "100%",
-                    // ml: "auto",
-                  }}
-                >
-                  {Object.entries(filteredMeetings).map((meeting: any) => (
+                onDelete={() => {
+                  setBotId(row.botId);
+                  setDeletePopup(true);
+                }}
+                onClickTitle={() => navigate(`/historydetail/${row.botId}`)}
+              />
+            ))
+          ) : (
+            <Box sx={{ textAlign: 'center', py: 10 }}>
+              <Typography sx={{ color: '#6B7280' }}>No interviews found</Typography>
+            </Box>
+          )}
+        </Box>
+      )}
 
+      {
+        edit ?
+          <EditTitleModal
+            open={edit}
+            onClose={() => {
+              setEdit(false);
+              setEditTitle("");
+              setBotId('')
+            }}
+            title={editTitle}
+            setTitle={setEditTitle}
+            onSave={() => handleClick(editTitle, botId)}
+            botId={botId}
+            loading={loading}
+          />
+          : null
+      }
+      {deletePopup && (
+        <CommonModal heading="Delete Meeting" onClose={() => setDeletePopup(false)}>
+          <DeleteConfirmationModal
+            onClose={() => setDeletePopup(false)}
+            confirmFunction={() => handleDeleteMeeting(botId)}
+            loading={deletePopupLoading}
+          />
+        </CommonModal>
+      )}
+      {invitePopup && (
+        <InviteKolabryaModal
+          onClose={() => setInvitePopup(false)}
+        />
+      )}
+    </DashboardLayout>
 
-                    <div key={meeting[0]}>
-                      <Typography
-                        sx={{
-                          fontSize: "16px",
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          marginTop: "20px",
-                          color: "D2D6DB",
-                        }}
-                      >
-
-                        {meeting[0]}
-                      </Typography>
-                      <Divider sx={{ marginTop: "20px" }} />
-                      {/* <Table data={meeting[1] || []} columns={columns} /> */}
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
-                        {(meeting[1] || []).map((row: any) => (
-                          <MeetingItemCard
-                            key={row.botId}
-                            title={row.title || 'No Title'}
-                            date={formattedDateTime(row.createdAt)}
-                            duration={row.duration || "45:32"}
-                            participants={row.participants || ["Participants"]}
-                            caseName={row.caseName || "General Case"}
-                            status={row.status === 'processing' ? 'processing' : 'completed'}
-                            onPlay={() => downloadVideo(row.videoUrl)}
-                            onTranscript={() => downloadTranscript(row.botId)}
-                            onEdit={() => {
-                              setEditTitle(row.title);
-                              setEdit(true);
-                              setBotId(row.botId);
-                            }}
-                            onDelete={() => {
-                              setBotId(row.botId);
-                              setDeletePopup(true);
-                            }}
-                            onClickTitle={() => navigate(`/historydetail/${row.botId}`)}
-                          />
-                        ))}
-                      </Box>
-                    </div>
-                  ))}
-
-                </Box>
-              </Box>
-          }
-
-        </DashboardLayoutCard>
-
-        {
-          edit ?
-            <EditTitleModal
-              open={edit}
-              onClose={() => {
-                setEdit(false);
-                setEditTitle("");
-                setBotId('')
-              }}
-              title={editTitle}
-              setTitle={setEditTitle}
-              onSave={() => handleClick(editTitle, botId)}
-              botId={botId}
-              loading={loading}
-            />
-            : null
-        }
-        {deletePopup && (
-          <CommonModal heading="Delete Meeting" onClose={() => setDeletePopup(false)}>
-            <DeleteConfirmationModal
-              onClose={() => setDeletePopup(false)}
-              confirmFunction={() => handleDeleteMeeting(botId)}
-              loading={deletePopupLoading}
-            />
-          </CommonModal>
-        )}
-      </DashboardLayout>
-    </Box>
   );
 };
 
