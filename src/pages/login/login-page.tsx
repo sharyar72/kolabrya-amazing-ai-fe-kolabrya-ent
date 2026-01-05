@@ -32,7 +32,7 @@ import { useAppDispatch } from "store/store-hooks";
 
 export const LoginPage = () => {
    const [err, setErr] = useState<string>('');
-  const socailLogin = process.env.REACT_APP_SOCIAL_LOGIN;
+  const socailLogin = import.meta.env.VITE_SOCIAL_LOGIN;
   const [loader, setLoader] = useState<boolean>(false);
   const { register, handleSubmit, control } = useForm<UserDetailsForm>({
     defaultValues: { email: "", password: "" },

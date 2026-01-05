@@ -130,7 +130,7 @@ const InterviewMain: React.FC<InterviewFormProps> = ({ setLoader, onOpen, caseDa
     dispatch(downloadMeeting(botId))
       .then((response: any) => {
         if (response.code === 200) {
-          navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/transcription/${response?.body?.fileName}`);
+          navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/transcription/${response?.body?.fileName}`);
         }
       })
       .catch((err: any) => {

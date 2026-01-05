@@ -119,7 +119,7 @@ const GenerateReport: React.FC<GenerateReportProps> = ({ handleReportEdit, onClo
       else {
         const fileName = response?.data?.body?.fileName;
         if (fileName) {
-          await navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/report/${fileName}`);
+          await navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/report/${fileName}`);
           setGenerateLoading(false);
           setDownloadUuid(fileName)
           setGenerateScreen(true)
@@ -138,7 +138,7 @@ const GenerateReport: React.FC<GenerateReportProps> = ({ handleReportEdit, onClo
   const downloadReport = async () => {
     try {
       if (downloadUuid) {
-        await navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/report/${downloadUuid}`)
+        await navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/report/${downloadUuid}`)
         setGenerateScreen(true)
       }
     } catch (error) {

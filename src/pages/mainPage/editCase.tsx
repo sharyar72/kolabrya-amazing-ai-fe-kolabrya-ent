@@ -27,7 +27,7 @@ interface EditCaseProps {
 }
 
 const EditCase = ({ rowDetail, onClose, fileData, getFileData }: EditCaseProps) => {
-    const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
+    const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const [currentRowDetail, setCurrentRowDetail] = useState(rowDetail);
     const [caseName, setCaseName] = useState(rowDetail?.caseName || '');
@@ -825,7 +825,7 @@ const isFileTypeAllowed = (file: File): boolean => {
                                                                                         className="bg-[#e6f4ff] items-center text-[10px] mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between p-1"
                                                                                     >
                                                                                         <span  onClick={() => {
-                                                                                            navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/download-file/${currentRowDetail?.caseUuid}/${cases?.fileName}`)
+                                                                                            navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/download-file/${currentRowDetail?.caseUuid}/${cases?.fileName}`)
                                                                                         }}>
                                                                                              {cases?.fileName?.length < 20 ? cases?.fileName : `${cases?.fileName.slice(0, 20)}...`}
                                                                                         </span>

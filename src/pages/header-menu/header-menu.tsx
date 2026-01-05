@@ -1,5 +1,5 @@
 const HeaderMenu = () => {
-  const baseUrl = process.env.REACT_APP_AMAZING_BASE_URL;
+  const baseUrl = import.meta.env.VITE_AMAZING_BASE_URL;
   const aboutUrl = baseUrl+'/about-9'
   const pricingPlans = baseUrl+'/plans-pricing'
   const security = baseUrl+'/security-1'

@@ -31,7 +31,7 @@ interface FeedbackProps {
 
 const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: FeedbackProps) => {
     const [showEditor, setEditor] = useState(false);
-    const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
+    const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const [assignees, setAssignees] = useState(['']);
 
     const { userType } = useAppSelector((state) => state.userReducer.value);

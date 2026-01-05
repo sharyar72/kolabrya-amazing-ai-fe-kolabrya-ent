@@ -48,7 +48,7 @@ const CaseVisual: React.FC<CaseVisualProps> = ({ }) => {
     const loadingRef = useRef<HTMLDivElement>(null);
     const [showUploadCase, setShowUploadCase] = useState(false)
     const [showDropDown, setShowDropDown] = useState(true);
-    const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
+    const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const { caseuuid } = useParams();
     const [continousText, setContinousText] = useState('')
     const [chatData, setChatData] = useState([]);

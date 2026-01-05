@@ -54,7 +54,7 @@ const AnalysisComponentInsurance: React.FC<AnalysisComponentInsuranceProps> = ({
         (state) => state?.userReducer?.value
     );
     const { libraryCase: libraryName, audioCase: audioName, transcript } = useAppSelector(state => state.files);
-    const cite = process.env.REACT_APP_CITATION_BUTTON;
+    const cite = import.meta.env.VITE_CITATION_BUTTON;
 
     // --- Hooks (largely unchanged) ---
     useEffect(() => {

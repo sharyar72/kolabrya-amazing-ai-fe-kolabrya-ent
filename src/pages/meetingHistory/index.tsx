@@ -163,7 +163,7 @@ const Meetinghistory = () => {
     dispatch(downloadMeeting(botId))
       .then((response) => {
         if (response.code === 200) {
-          navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/transcription/${response?.body?.fileName}`);
+          navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/transcription/${response?.body?.fileName}`);
           setTranscriptLoading(false)
         }
       })

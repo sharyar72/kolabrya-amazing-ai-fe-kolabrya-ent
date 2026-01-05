@@ -72,7 +72,7 @@ const ExternalDocumentInsurance: React.FC<ExternalDocumentProps> = ({ magic, onC
         fileInputRef?.current?.click();
     };
 
-    const fileLimit = subscription ? Number(process.env.REACT_APP_DOCUMENT_LIMIT) : Number(process.env.REACT_APP_DOCUMENT_LIMIT_FREE);
+    const fileLimit = subscription ? Number(import.meta.env.VITE_DOCUMENT_LIMIT) : Number(import.meta.env.VITE_DOCUMENT_LIMIT_FREE);
 
     console.log({ fileLimit });
 

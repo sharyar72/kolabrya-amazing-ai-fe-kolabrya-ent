@@ -23,8 +23,8 @@ type ExternalAuthIntegrationProps = {
 };
 
 const ExternalAuthIntegration = ({ type, settingError, userType }: ExternalAuthIntegrationProps) => {
-  const GoogleclientId = process.env.REACT_APP_GOOGLE_CLIENT_ID as string;
-  const AzureclientId = process.env.REACT_APP_AZURE_CLIENT_ID as string;
+  const GoogleclientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
+  const AzureclientId = import.meta.env.VITE_AZURE_CLIENT_ID as string;
   const dispatch = useAppDispatch();
 
   const authHandler = (err: any, data: any) => {
