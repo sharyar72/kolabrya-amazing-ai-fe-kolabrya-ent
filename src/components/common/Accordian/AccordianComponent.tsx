@@ -32,7 +32,7 @@ const Accordion: React.FC<AccordionProps> = ({
   return (
     <div className="rounded-lg m-3">
       {/* Accordion Header */}
-      <div
+      {/* <div
         id={`accordion-${sectionId}`}
         className={`${isOpen ? "bg-[#003864] rounded-t-2xl text-white" : "bg-[#E7F6FF] rounded-2xl text-black"} text-center px-3 justify-between p-1 cursor-pointer flex items-center`}
         onClick={() => {
@@ -48,11 +48,11 @@ const Accordion: React.FC<AccordionProps> = ({
         <div>
           {isOpen ? <IoIosArrowUp className="text-lg" /> : <IoIosArrowDown className="text-lg" />}
         </div>
-      </div>
+      </div> */}
 
       {/* Accordion Body */}
-      {isOpen && (
-        <div id={`section-${sectionId}`} className="p-4 bg-white border rounded-md transition-all duration-300">
+      {!isOpen && (
+        <div id={`section-${sectionId}`} className="p-4 bg-white  rounded-md transition-all duration-300">
           {children}
           {isRequired && (
             <div className="flex justify-end">

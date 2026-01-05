@@ -1,5 +1,5 @@
 import { Box, Button, Divider, FormControl, FormControlLabel, Radio, RadioGroup, Tooltip, Typography } from '@mui/material'
-import DashboardLayoutCard from 'components/common/DashboardLayoutCard/dashboard-layout-cards'
+
 import { GetMenuItems } from 'components/Menu-Items/menu-items'
 import { DashboardLayout } from 'layout'
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined'
@@ -19,15 +19,18 @@ import CommonModal from 'components/common/Modal/common-modal'
 import { postAgent } from 'utils/promptutlls'
 import AnalysisComponent from 'components/common/AnalysisComponent/analysisComponent'
 import { useSelector } from 'react-redux'
+import AddIcon from '@mui/icons-material/Add';
 let retryKolabrya = false;
 let errorHandling = false
+
 let isCancel = false;
+// let isCancel = false;
 const ExternalDocument = () => {
     const { closeSideBar, concate_step, subscription } = useAppSelector(
         (state) => state?.userReducer?.value
     );
-  
-    
+
+
     const [errorMessage, setErrorMessage] = useState('');
     const waitForDelay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
     const { handleSubmit, control, reset } = useForm({
@@ -323,7 +326,7 @@ const ExternalDocument = () => {
                 const transcriptArray = Array.from(transcript || []);
                 const transcriptNames = transcriptArray.map(item => item?.name).join(', ');
                 const questionText = buildQuestionText(formData, promptQuestion, query) || '';
-                if(selectedValue){
+                if (selectedValue) {
                     formData.append('prompt', selectedValue);
                 }
                 formData.append('question', transcriptNames);
@@ -587,6 +590,37 @@ const ExternalDocument = () => {
         initializeCitation();
     }, []);
 
+
+    // ... other imports
+
+    const formatBytes = (bytes: number, decimals = 2) => {
+        if (!+bytes) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    };
+
+    const formatDate = (date: any) => {
+        if (!date) return '';
+        return new Date(date).toLocaleDateString();
+    }
+
+    // ... existing code ...
+
+    const newButton = (
+        <Button
+            onClick={handleButtonClick}
+            startIcon={<AddIcon />}
+            variant="contained"
+            className='!bg-[#0090FF] !text-[12px] !capitalize'
+            sx={{ height: '32px' }}
+        >
+            New
+        </Button>
+    );
+
     return (
 
         <Box
@@ -596,156 +630,165 @@ const ExternalDocument = () => {
                     xs: "90%",
                     sm: "45% 53%",
                     md: "40% 58%",
-                    lg: closeSideBar ? "38% 60%" : "34% 64%",
+                    lg: closeSideBar ? "38% 60%" : "34% 65%",
                 },
-                gap: 2,
+                // gap: 2,
                 width: "100%",
                 height: "80vh", // Ensure it's always 85vh
                 minHeight: "80vh", // Prevent it from shrinking below 85vh
             }}
         >
             {/* LEFT COLUMN */}
-            <DashboardLayoutCard height={75} padding={15} title="Document Assistant">
-                <Box>
-                    <div className='flex justify-center'>
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            multiple
-                            style={{ display: 'none' }}
-                            onChange={handleFileChange}
-                        />
-                        <Button
-                            onClick={handleButtonClick}
-                            startIcon={<FileUploadOutlinedIcon />}
-                            variant="contained"
-                            className='!bg-[#0090FF] text-[12px]'
-                        >
-                            Upload Document
-                        </Button>
-                    </div>
-                    <div className="flex gap-1 flex-wrap mt-2">
-                        {transcript &&
-                            transcript.map((file, index) =>
-                                file ? (
-                                    <Tooltip key={index} title={file.name}>
-                                        <div className="bg-[#e6f4ff] items-center text-[10px] mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between p-1">
-                                            <Typography
-                                                sx={{
-                                                    opacity: buttonDisable ? "0.5" : 1,
-                                                    pointerEvents: buttonDisable ? "none" : "auto",
-                                                    fontSize: "12px",
-                                                    display: "flex",
-                                                    gap: "10px",
-                                                    alignItems: "center",
-                                                    borderRadius: "8px",
-                                                }}
-                                            >
-                                                {file.name || ""}
-                                            </Typography>
-                                            <CloseIcon
-                                                sx={{ fontSize: "14px" }}
-                                                className="cursor-pointer ml-1"
-                                                onClick={() => removeFile(index)}
-                                            />
-                                        </div>
-                                    </Tooltip>
-                                ) : null
-                            )}
-                    </div>
-                    <div className='border rounded-md p-2 mt-5' ref={boxRef}>
-                        <div className="">
+            <Box className="bg-white h-[85vh]   flex flex-col  border border-gray-100">
+                <Box className="flex justify-between items-center mb-2 p-4">
+                    <Typography sx={{ fontSize: '18px', fontWeight: 600, color: '#1C1B1F' }}>
+                        Docx Assistant
+                    </Typography>
+                    {newButton}
+                </Box>
+
+                <Box className="flex flex-col flex-grow overflow-y-scroll p-4">
+                    {/* Hidden Input for File Upload */}
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        multiple
+                        style={{ display: 'none' }}
+                        onChange={handleFileChange}
+                    />
+
+                    {/* 1. Prompt Cards (Top) */}
+                    <FormControl sx={{ mb: 2, width: '100%' }} disabled={buttonDisable || Boolean(citationText) || Boolean(continousText)}>
+                        <div className="grid grid-cols-2 gap-4">
+                            {defaulyChatPrompts?.map((option, index) => (
+                                <div
+                                    key={index}
+                                    onClick={() => {
+                                        if (!buttonDisable && !Boolean(citationText) && !Boolean(continousText)) {
+                                            if (selectedValue === option.value) {
+                                                setSelectedValue(null);
+                                            } else {
+                                                setSelectedValue(option.value);
+                                            }
+                                        }
+                                    }}
+                                    className={`cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center text-center transition-all hover:bg-gray-50 ${selectedValue === option.value ? 'border-[#0090FF] bg-blue-50' : 'border-gray-200'
+                                        }`}
+                                >
+                                    <Typography sx={{ fontSize: '10px', fontWeight: 500, color: '#1C1B1F' }}>
+                                        {option.key}
+                                    </Typography>
+                                </div>
+                            ))}
+                        </div>
+                    </FormControl>
+                    <Divider className='my-2' />
+
+                    {/* 2. Input Box (Middle) */}
+                    <div className='relative mb-4 mt-5' ref={boxRef}>
+
+                        <Box sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            bgcolor: "#F8F9FA",
+                            border: "1px solid #E9ECEF",
+                            borderRadius: "16px",
+                            padding: "12px",
+                            transition: "all 0.2s ease",
+                            '&:hover': {
+                                bgcolor: "#fff",
+                                borderColor: "#0090FF",
+                                // boxShadow: "0 4px 12px rgba(0, 144, 255, 0.1)"
+                            }
+                        }}>
                             <textarea
                                 disabled={buttonDisable || Boolean(continousText) || Boolean(citationText)}
                                 value={question}
                                 onChange={gettingQuestion}
                                 onKeyDown={(e) => {
                                     if (e.key === "Enter" && !e.shiftKey) {
-                                        e.preventDefault(); // Prevents adding a new line
-                                        sendingResponse(); // Call your submit function
+                                        e.preventDefault();
+                                        sendingResponse();
                                     }
                                 }}
                                 name="question"
-                                rows={5}
-                                className="w-full outline-none rounded-md px-2 mt-1"
-                                placeholder="Upload a file (e.g., interview notes), then enter your instructions or question for Kolabrya to analyze (e.g., summarize the interview in a narrative format). Once done, click enter."
+                                rows={3}
+                                className="w-full outline-none resize-none text-[14px] bg-transparent placeholder-gray-500 text-gray-800"
+                                placeholder="Type your instructions here..."
                             />
-                            {showFilter && filterList?.length > 0 && (
-                                <div className="border shadow-md absolute top-16 h-[100px] overflow-y-scroll z-5 w-[90%] p-1">
-                                    {filterList?.map((e: any) => (
-                                        <div
-                                            key={e.userQuery}
-                                            className="mt-1 hover:bg-[#EEF4FF] cursor-pointer p-1"
-                                            onClick={() => {
-                                                setQuestion(e.userQuery);
-                                                setFilterList([]);
-                                            }}
-                                        >
-                                            <p>{e.userQuery}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            <div className="flex justify-between items-center mt-2">
+                            <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-100">
                                 <AiAudioRecorder gettingQuestion={gettingQuestion} />
-                            </div>
-                        </div>
-                    </div>
-                    <Divider sx={{ mt: 2 }} />
-                    <Box>
-                        <Box sx={{ display: "flex", mt: 2 }}>
-                            <Typography fontWeight={600}>
-                                You can also select different options and ask Kolabrya to:
-                            </Typography>
-                            <Box>
-                                {showDropDown ? (
-                                    <IoIosArrowUp onClick={() => setShowDropDown(false)} size={'18px'} className="mt-2 cursor-pointer" />
-                                ) : (
-                                    <IoIosArrowDown onClick={() => setShowDropDown(true)} size={'18px'} className="mt-2 cursor-pointer" />
+                                {!buttonDisable && (
+                                    <button
+                                        type="submit"
+                                        disabled={buttonDisable}
+                                        onClick={sendingResponse}
+                                        className="bg-[#0090FF] hover:bg-[#0078D4] text-white p-2 rounded-full transition-colors flex items-center justify-center w-8 h-8"
+                                    >
+                                        <FaArrowRight className="h-[14px] w-[14px]" />
+                                    </button>
                                 )}
-                            </Box>
+                            </div>
                         </Box>
-                        {showDropDown && (
-                            <FormControl  sx={{ mt: 2, height: "150px", overflowY: "scroll" }} disabled={buttonDisable || Boolean(citationText) || Boolean(continousText)}>
-                                <RadioGroup
-                                 
-                                    aria-labelledby="demo-radio-buttons-group-label"
-                                    name="radio-buttons-group"
-                                    value={selectedValue}
-                                    onChange={(e) => setSelectedValue(e.target.value)}
-                                >
-                                    {defaulyChatPrompts?.map((option, index) => (
-                                        <div className="flex items-center mt-3" key={index}>
-                                            <FormControlLabel
-                                                onClick={handleDoubleClick}
-                                                sx={{ fontWeight: 500, display: "flex" }}
-                                                value={option.value}
-                                                control={<Radio />}
-                                                label={option.key}
+                        {showFilter && filterList?.length > 0 && (
+                            <div className="border shadow-md absolute top-full left-0 z-50 w-full bg-white max-h-[100px] overflow-y-auto p-1 rounded-md mt-1">
+                                {filterList?.map((e: any) => (
+                                    <div
+                                        key={e.userQuery}
+                                        className="mt-1 hover:bg-[#EEF4FF] cursor-pointer p-1 text-sm"
+                                        onClick={() => {
+                                            setQuestion(e.userQuery);
+                                            setFilterList([]);
+                                        }}
+                                    >
+                                        <p>{e.userQuery}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* 3. File List (Bottom) */}
+                    <div className="flex-grow mt-2">
+                        {transcript && transcript.length > 0 && (
+                            <div className="space-y-3">
+                                {transcript.map((file: File, index: number) => (
+                                    <div key={index} className="flex flex-col bg-white p-3 rounded-lg border border-gray-100 shadow-sm relative group">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <Typography sx={{ fontSize: '14px', fontWeight: 600, color: '#1C1B1F', lineHeight: 1.2 }}>
+                                                {file.name}
+                                            </Typography>
+                                            <CloseIcon
+                                                sx={{ fontSize: "16px" }}
+                                                className="cursor-pointer text-gray-400 hover:text-red-500 ml-2"
+                                                onClick={() => removeFile(index)}
                                             />
                                         </div>
-                                    ))}
-                                </RadioGroup>
-                            </FormControl>
+                                        <Typography sx={{ fontSize: '12px', color: '#666', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                            {/* Placeholder for potential file summary or content snippet if available in future */}
+                                            {/* Currently just showing standard placeholder text or could be file type description */}
+                                            Analysis Pending...
+                                        </Typography>
+
+                                        <div className="flex gap-2 mt-2">
+                                            <span className="bg-gray-100 text-gray-600 text-[10px] px-2 py-0.5 rounded-full border border-gray-200">
+                                                {formatBytes(file.size)}
+                                            </span>
+                                            <span className="text-gray-400 text-[10px] flex items-center">
+                                                {formatDate(file.lastModified || new Date())}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         )}
-                        <div className='flex justify-end mt-5'>
-                            {!buttonDisable && (
-                                <button
-                                    type="submit"
-                                    disabled={buttonDisable}
-                                    className="flex justify-end"
-                                    onClick={sendingResponse}
-                                >
-                                    <FaArrowRight className="h-[36px] w-[36px] me-1 text-[#0090FF]" />
-                                </button>
-                            )}
-                        </div>
-                    </Box>
+                    </div>
                 </Box>
-            </DashboardLayoutCard>
+            </Box>
 
             {/* Analysis Component */}
             <AnalysisComponent
+                isRedesigned={true}
                 postCitation={postCitation}
                 citationEnabling={citationEnabling}
                 citationText={citationText}
@@ -768,7 +811,7 @@ const ExternalDocument = () => {
                 buttonDisable={buttonDisable}
                 loadingRef={loadingRef}
                 deleteChat={() => deleteChat()}
-                name="Kolabrya's Output"
+                name="Incident Report Analysis"
                 chatContainerRef={chatContainerRef}
                 autoScrollToggle={true}
             />

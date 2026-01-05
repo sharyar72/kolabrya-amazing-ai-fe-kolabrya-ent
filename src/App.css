@@ -16,6 +16,7 @@ body,
 #root {
   margin: 0;
   width: 100%;
+  background-color: "#eef5ff";
   /* height: 100vh; */
 }
 

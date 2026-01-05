@@ -27,15 +27,15 @@ const styles: Styles<StylesClasses> = {
   },
 
   yNav: {
-    width: "200px",
+    width: "300px",
     // display: "flex",
     // flexDirection: "column",
     alignItems: "center",
    
-    borderRadius : "16px",
+    // borderRadius : "16px",
     position: "relative",
     // minHeight : "70vh",
-    height : "85vh",
+    // height : "85vh",
     // boxShadow: "4px 75px 8px -7px #b5b5b559",
     padding: "10px",
     // marginTop : "100px",
@@ -107,7 +107,7 @@ const styles: Styles<StylesClasses> = {
     transform: "translate(-50%, -50%)",
     boxShadow: 24,
     p: "20px 30px",
-    borderRadius: "8px",
+    // borderRadius: "8px",
   },
   closeIcon: {
     position: "absolute",
@@ -116,8 +116,8 @@ const styles: Styles<StylesClasses> = {
   },
   mainContainer: {
    display : "flex", 
-   paddingY : "100px" , 
-   paddingX : "10px", 
+  //  paddingY : "100px" , 
+  //  paddingX : "10px", 
    bgcolor : colors.primary ,
    gap : 1,
    height : "100vh",

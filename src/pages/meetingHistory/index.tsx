@@ -8,6 +8,7 @@ import { NetworkError, NetworkResponse } from "types/network.types";
 import { RoomService } from "services/roomservice";
 import SearchIcon from "@mui/icons-material/Search";
 import MeetingHistoryCard from "components/common/MeetingHistoryCard";
+import MeetingItemCard from "components/common/MeetingHistoryCard/MeetingItemCard";
 import Loader from "components/common/Loader/loader";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
@@ -95,7 +96,7 @@ const Meetinghistory = () => {
   const [deletePopup, setDeletePopup] = useState(false);
   const [deletePopupLoading, setDeletePopupLoading] = useState(false);
   const [transcriptLoading, setTranscriptLoading] = useState(false);
-  const [roomVideo,setRoomVideo] = useState("")
+  const [roomVideo, setRoomVideo] = useState("")
   const handleDeleteMeeting = async (botId: string) => {
     setDeletePopupLoading(true);
     dispatch(DeleteMeeting({ botId }))
@@ -140,8 +141,8 @@ const Meetinghistory = () => {
       },
       {}
     );
-    console.log({updatedFilteredMeetings});
-    
+    console.log({ updatedFilteredMeetings });
+
     setFilteredMeetings(updatedFilteredMeetings);
   }, [filter, meetingData]);
 
@@ -383,10 +384,35 @@ const Meetinghistory = () => {
                         {meeting[0]}
                       </Typography>
                       <Divider sx={{ marginTop: "20px" }} />
-                      <Table data={meeting[1] || []} columns={columns} />
+                      {/* <Table data={meeting[1] || []} columns={columns} /> */}
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 3 }}>
+                        {(meeting[1] || []).map((row: any) => (
+                          <MeetingItemCard
+                            key={row.botId}
+                            title={row.title || 'No Title'}
+                            date={formattedDateTime(row.createdAt)}
+                            duration={row.duration || "45:32"}
+                            participants={row.participants || ["Participants"]}
+                            caseName={row.caseName || "General Case"}
+                            status={row.status === 'processing' ? 'processing' : 'completed'}
+                            onPlay={() => downloadVideo(row.videoUrl)}
+                            onTranscript={() => downloadTranscript(row.botId)}
+                            onEdit={() => {
+                              setEditTitle(row.title);
+                              setEdit(true);
+                              setBotId(row.botId);
+                            }}
+                            onDelete={() => {
+                              setBotId(row.botId);
+                              setDeletePopup(true);
+                            }}
+                            onClickTitle={() => navigate(`/historydetail/${row.botId}`)}
+                          />
+                        ))}
+                      </Box>
                     </div>
                   ))}
-                  
+
                 </Box>
               </Box>
           }
