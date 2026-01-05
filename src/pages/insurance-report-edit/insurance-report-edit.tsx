@@ -1,6 +1,5 @@
-import { Button, IconButton } from '@mui/material';
+import { Button, IconButton, Box, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import DashboardLayoutCard from 'components/common/DashboardLayoutCard/dashboard-layout-cards';
 import Input from 'components/form/Input';
 import { GetMenuItems } from 'components/Menu-Items/menu-items';
 import { DashboardLayout } from 'layout';
@@ -10,6 +9,45 @@ import { toast } from 'react-toastify';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import colors from 'styles/color';
 import { useNavigate } from '@reach/router';
+import DescriptionIcon from '@mui/icons-material/Description';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import FilePresentIcon from '@mui/icons-material/FilePresent';
+import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
+import SyncIcon from '@mui/icons-material/Sync';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import FileUploadIcon from '@mui/icons-material/FileUpload';
+import VerifiedIcon from '@mui/icons-material/Verified';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import { Grid, Card, CardContent, Divider, Chip } from '@mui/material';
+const StatCard = ({ title, value, icon, color }: any) => (
+  <Card sx={{
+    borderRadius: '16px',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+    border: '1px solid #f0f0f0',
+    height: '100%',
+    transition: '0.3s',
+    '&:hover': { boxShadow: '0 8px 16px rgba(0,0,0,0.06)' }
+  }}>
+    <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, p: '24px !important' }}>
+      <Box sx={{
+        backgroundColor: `${color}10`,
+        p: 1.5,
+        borderRadius: '12px',
+        display: 'flex'
+      }}>
+        {React.cloneElement(icon, { sx: { color: color, fontSize: 32 } })}
+      </Box>
+      <Box>
+        <Typography variant="body2" color="text.secondary" fontWeight={500}>
+          {title}
+        </Typography>
+        <Typography variant="h5" fontWeight={700}>
+          {value}
+        </Typography>
+      </Box>
+    </CardContent>
+  </Card>
+);
 
 const InsuranceReportEdit = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -22,6 +60,7 @@ const InsuranceReportEdit = () => {
   const [dragOver, setDragOver] = useState(false);
 
   const downloadFile = async (fileuuid: string, downloadFileuuid: string) => {
+    // Assuming this URL construction is correct based on your original code
     await navigate(
       `${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/doc-inhance/${fileuuid}/${downloadFileuuid}`
     );
@@ -59,6 +98,7 @@ const InsuranceReportEdit = () => {
 
   const handleUploadClick = () => {
     if (fileInputRef.current) {
+      // Reset value to allow uploading the same file again after removal
       fileInputRef.current.value = '';
       fileInputRef.current.click();
     }
@@ -79,15 +119,15 @@ const InsuranceReportEdit = () => {
 
       const { data } = await HttpService.CoreApiPost(`doc-enhance/create`, formData);
 
-      toast.success('Enhancement request sent!');
+      toast.success('Enhancement request sent! Processing document...');
       setFile(null);
       setPrompt('');
       getAllEnhanceDocument();
 
       console.log('Enhance Response:', data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      toast.error('Error enhancing document');
+      toast.error(err?.response?.data?.message || 'Error enhancing document');
     } finally {
       setLoading(false);
     }
@@ -159,170 +199,271 @@ const InsuranceReportEdit = () => {
     getAllEnhanceDocument();
   }, []);
 
+  const totalDocs = enhanceDocument.length;
+  const processedDocs = enhanceDocument.filter((doc) => doc.isProcessed === 1).length;
+  const processingDocs = enhanceDocument.filter((doc) => doc.isProcessed === 0).length;
+  const failedDocs = enhanceDocument.filter((doc) => doc.isProcessed === 2).length;
+
+
   return (
     <DashboardLayout menuItems={GetMenuItems()}>
-      <DashboardLayoutCard title="Document Enhancement">
-        <div className="max-w-lg mx-auto mt-10 p-6 border flex flex-col gap-5 rounded-lg shadow-md bg-white">
-          <h2 className="text-lg font-semibold">Select your file to be enhanced:</h2>
+      <Box sx={{ p: 4 }}>
 
-          {/* File input with drag & drop */}
-          <div
-            onClick={handleUploadClick}
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            className={`mt-2 py-5 px-4 border-2 border-dashed rounded-lg text-center cursor-pointer transition 
-              ${dragOver ? 'border-blue-400 bg-blue-50' : 'border-gray-300 hover:bg-gray-50'}`}
-          >
-            <input
-              type="file"
-              accept=".doc,.docx"
-              onChange={handleFileChange}
-              ref={fileInputRef}
-              className="hidden"
-            />
+        {/* Top Header */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4 }}>
+          <Box>
+            <Typography variant="h4" sx={{ fontWeight: 800, color: '#001a41', mb: 0.5 }}>
+              Document Enhancement
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              AI-powered document and image enhancement for investigation materials
+            </Typography>
+          </Box>
 
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="mx-auto mb-2 h-8 w-8 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M12 12V4m0 0L8 8m4-4l4 4"
-              />
-            </svg>
+        </Box>
 
-            <p className="text-gray-600">
-              Drag & Drop or <span className="text-blue-500 underline">Choose file</span>
-            </p>
-            <p className="text-xs text-gray-400">DOCX</p>
-          </div>
+        {/* hidden input */}
+        <input
+          type="file"
+          accept=".doc,.docx"
+          onChange={handleFileChange}
+          ref={fileInputRef}
+          className="hidden"
+        />
 
-          {/* Selected file preview */}
-          {file && (
-            <div className="flex items-center justify-between bg-[#e6f4ff] border border-[#0090FF] rounded-md px-3 py-2 mt-2">
-              <span className="text-sm text-gray-800 truncate">{file.name}</span>
-              <IconButton size="small" onClick={handleRemoveFile}>
-                <CloseIcon fontSize="small" />
-              </IconButton>
-            </div>
-          )}
+        {/* Summary Cards */}
+        <Grid container spacing={3} sx={{ mb: 5 }}>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard title="Total Documents" value={totalDocs} icon={<DescriptionIcon />} color="#0090FF" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard title="Enhanced" value={processedDocs} icon={<AutoFixHighIcon />} color="#28a745" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard title="Processing" value={processingDocs} icon={<SyncIcon />} color="#ffc107" />
+          </Grid>
+          <Grid item xs={12} sm={6} md={3}>
+            <StatCard title="Failed Documents" value={failedDocs} icon={<ErrorOutlineIcon />} color="#dc3545" />
+          </Grid>
+        </Grid>
 
-          {/* Prompt input */}
-          <div>
-            <label className="block font-medium mb-1">Prompt</label>
-            <Input
-              placeholder="Type your instructions for Kolabrya to enhance your Document..."
-              multiline
-              rows={5}
-              fullWidth
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              name=""
-            />
-          </div>
+        <Grid container spacing={4}>
+          {/* Left Column: Document Library */}
+          <Grid item xs={12} md={6.5}>
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                Document Library
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Manage and enhance your investigation documents
+              </Typography>
+            </Box>
 
-          {/* Enhanced Documents List */}
-          <div>
-            <div className="flex justify-between items-center">
-              <label className="block font-medium mb-2">Enhanced Documents</label>
-              {showDocument ? (
-                <IoIosArrowUp
-                  className="cursor-pointer"
-                  onClick={() => setShowDocument(false)}
-                  size={20}
-                />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {enhanceDocument?.length > 0 ? (
+                enhanceDocument.map((doc: any) => (
+                  <Card key={doc.requestUuid} sx={{
+                    borderRadius: '12px',
+                    border: '1px solid #f0f0f0',
+                    boxShadow: 'none',
+                    '&:hover': { border: '1px solid #0090FF10', backgroundColor: '#fafafa' }
+                  }}>
+                    <CardContent sx={{ p: '20px !important' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ backgroundColor: '#f5f5f5', p: 1, borderRadius: '8px', display: 'flex' }}>
+                          <DescriptionIcon sx={{ color: '#555' }} />
+                        </Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="subtitle1" fontWeight={700} noWrap>
+                            {doc.fileName}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', gap: 2, mt: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                            {doc.prompt && (
+                              <Typography component="span" variant="caption" color="text.secondary" noWrap sx={{ textOverflow: 'ellipsis', fontStyle: 'italic' }}>
+                                Prompt: "{doc.prompt.trim()}"
+                              </Typography>
+                            )}
+                            {doc.jobUuid && (
+                              <>
+                                <Typography component="span" variant="caption" color="text.secondary">•</Typography>
+                                <Typography component="span" variant="caption" color="text.secondary" noWrap>Job ID: {doc.jobUuid}</Typography>
+                              </>
+                            )}
+                          </Typography>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          {doc.isProcessed === 1 && (
+                            <Chip
+                              label="enhanced"
+                              size="small"
+                              icon={<CheckCircleIcon sx={{ fontSize: '16px !important', color: '#28a745 !important' }} />}
+                              sx={{
+                                backgroundColor: '#e6f4ea',
+                                color: '#28a745',
+                                fontWeight: 600,
+                                borderRadius: '6px',
+                                '& .MuiChip-label': { px: 1, paddingLeft: '8px', paddingRight: '12px' }
+                              }}
+                            />
+                          )}
+                          {doc.isProcessed === 0 && (
+                            <Chip
+                              label="processing"
+                              size="small"
+                              icon={<SyncIcon sx={{ fontSize: '16px !important', color: '#ffc107 !important' }} className="animate-spin" />}
+                              sx={{
+                                backgroundColor: '#fffcf0',
+                                color: '#ffc107',
+                                fontWeight: 600,
+                                borderRadius: '6px'
+                              }}
+                            />
+                          )}
+                          {doc.isProcessed === 2 && (
+                            <Chip
+                              label="failed"
+                              size="small"
+                              icon={<ErrorOutlineIcon sx={{ fontSize: '16px !important', color: '#dc3545 !important' }} />}
+                              sx={{
+                                backgroundColor: '#fdecea',
+                                color: '#dc3545',
+                                fontWeight: 600,
+                                borderRadius: '6px'
+                              }}
+                            />
+                          )}
+
+                          {doc.isProcessed === 1 && (
+                            <Button
+                              variant="text"
+                              size="small"
+                              onClick={() => downloadFile(doc.requestUuid, doc.downloadFile)}
+                              sx={{ fontWeight: 600, textTransform: 'none', color: colors.button }}
+                            >
+                              Download
+                            </Button>
+                          )}
+
+                          <IconButton size="small" onClick={() => handleDelete(doc.requestUuid)}>
+                            <CloseIcon fontSize="small" sx={{ color: '#999' }} />
+                          </IconButton>
+                        </Box>
+                      </Box>
+
+                    </CardContent>
+                  </Card>
+                ))
               ) : (
-                <IoIosArrowDown
-                  className="cursor-pointer"
-                  onClick={() => setShowDocument(true)}
-                  size={20}
-                />
+                <Box sx={{ p: 4, textAlign: 'center', backgroundColor: '#fafafa', borderRadius: '12px', border: '1px dashed #ddd' }}>
+                  <Typography color="text.secondary">No documents in library.</Typography>
+                </Box>
               )}
-            </div>
+            </Box>
+          </Grid>
 
-            {showDocument &&
-              (enhanceDocument?.length ? (
-                <div className="flex flex-col gap-2">
-                  {enhanceDocument.map((e: any) => (
-                    <div
-                      key={e.requestUuid}
-                      className="flex items-center justify-between bg-[#e6f4ff] border border-[#0090FF] rounded-md px-3 py-2 hover:bg-[#d9f0ff] transition"
-                    >
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-gray-800 truncate">
-                          {e.fileName}
-                        </span>
-                        <span
-                          className={`text-xs ${
-                            e.isProcessed === 1
-                              ? 'text-green-600'
-                              : e.isProcessed === 0
-                              ? 'text-orange-500'
-                              : e.isProcessed === 2
-                              ? 'text-red-500'
-                              : ''
-                          }`}
-                        >
-                          {e.isProcessed === 1
-                            ? 'Processed'
-                            : e.isProcessed === 0
-                            ? 'Processing...'
-                            : e.isProcessed === 2
-                            ? 'Failed'
-                            : null}
-                        </span>
-                      </div>
+          {/* Right Column: Prompt & Enhancement */}
+          <Grid item xs={12} md={5.5}>
+            <Card sx={{ borderRadius: '16px', border: '1px solid #f0f0f0', boxShadow: '0 4px 12px rgba(0,0,0,0.02)', position: 'sticky', top: '20px' }}>
+              <CardContent sx={{ p: 4 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
+                  Enhance Content
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  Select a file and describe how you want to enhance it.
+                </Typography>
 
-                      <div className="flex justify-between gap-2 items-center">
-                        {e?.isProcessed === 1 ? (
-                          <Button
-                            onClick={() => downloadFile(e?.requestUuid, e?.downloadFile)}
-                            variant="contained"
-                            size="small"
-                          >
-                            Download
-                          </Button>
-                        ) : null}
-                        <IconButton
-                          size="small"
-                          className="text-gray-600 hover:text-red-500"
-                          onClick={() => handleDelete(e.requestUuid)}
-                        >
-                          <CloseIcon fontSize="small" />
-                        </IconButton>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-gray-500">No documents found</p>
-              ))}
-          </div>
+                {/* File Drop Area simplified */}
+                <Box
+                  onClick={handleUploadClick}
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  sx={{
+                    py: 3,
+                    px: 2,
+                    border: '2px dashed',
+                    borderColor: dragOver ? '#0090FF' : '#eee',
+                    backgroundColor: dragOver ? '#f0f9ff' : '#fafafa',
+                    borderRadius: '12px',
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    transition: '0.2s',
+                    mb: 3
+                  }}
+                >
+                  <CloudUploadIcon sx={{ fontSize: 32, color: dragOver ? '#0090FF' : '#aaa', mb: 1 }} />
+                  <Typography variant="body2" fontWeight={600} color={dragOver ? '#0090FF' : 'text.primary'}>
+                    {file ? file.name : 'Click or drag file to upload'}
+                  </Typography>
+                  {file && (
+                    <Typography variant="caption" color="text.secondary" onClick={(e) => { e.stopPropagation(); handleRemoveFile(); }} sx={{ '&:hover': { color: 'red' }, cursor: 'pointer', textDecoration: 'underline', mt: 1, display: 'block' }}>
+                      Remove file
+                    </Typography>
+                  )}
+                </Box>
 
-          {/* Enhance button */}
-          <Button
-            variant="contained"
-            fullWidth
-            disabled={!file || !prompt.trim() || loading}
-            onClick={handleEnhance}
-            sx={{
-              backgroundColor: !file || !prompt.trim() ? '#a0a0a0' : colors.button,
-              color: 'white',
-              '&:hover': {
-                backgroundColor: !file || !prompt.trim() ? '#a0a0a0' : colors.button,
-              },
-            }}
-          >
-            {loading ? 'Enhancing...' : 'Enhance'}
-          </Button>
-        </div>
-      </DashboardLayoutCard>
+                <Box sx={{ mb: 3 }}>
+                  <Typography variant="body2" fontWeight={600} sx={{ mb: 1, color: '#333' }}>
+                    Enhancement Prompt
+                  </Typography>
+                  <Input
+                    placeholder="e.g. 'Summarize key findings and highlight medical terminology'..."
+                    multiline
+                    rows={6}
+                    fullWidth
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    name="prompt"
+                    sx={{
+                      backgroundColor: '#fff',
+                      borderRadius: '12px',
+                      border: '1px solid #e0e0e0',
+                      padding: '10px'
+                    }}
+                  />
+                </Box>
+
+                <Button
+                  variant="contained"
+                  fullWidth
+                  disabled={!file || !prompt.trim() || loading}
+                  onClick={handleEnhance}
+                  size="large"
+                  sx={{
+                    py: 1.5,
+                    backgroundColor: colors.button,
+                    borderRadius: '10px',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: '16px',
+                    boxShadow: 'none',
+                    '&:hover': { backgroundColor: '#0070cc', boxShadow: 'none' },
+                    '&:disabled': { backgroundColor: '#e0e0e0', color: '#aaa' }
+                  }}
+                >
+                  {loading ? <SyncIcon className="animate-spin" /> : 'Enhance Document'}
+                </Button>
+
+                <Box sx={{ mt: 3, p: 2, backgroundColor: '#fcfcfc', borderRadius: '12px', border: '1px solid #f0f0f0' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                    <AutoFixHighIcon sx={{ fontSize: 16, color: '#666' }} />
+                    <Typography variant="caption" fontWeight={700} color="text.secondary">
+                      TIPS FOR BETTER RESULTS
+                    </Typography>
+                  </Box>
+                  <Typography variant="caption" color="text.secondary" component="div">
+                    • Be specific about the tone and format.<br />
+                    • Mention key sections to focus on.<br />
+                    • Specify any data points to extract.
+                  </Typography>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+      </Box>
     </DashboardLayout>
   );
 };

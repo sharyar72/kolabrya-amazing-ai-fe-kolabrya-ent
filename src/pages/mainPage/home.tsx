@@ -1,11 +1,11 @@
 // Home.tsx
 import { useEffect, useState } from 'react';
-import { Box, Button, Modal, CircularProgress, Typography, Tooltip } from "@mui/material";
+import { Box, Button, Modal, CircularProgress, Typography, Tooltip, TextField, InputAdornment } from "@mui/material";
 import Table from "components/common/table/table";
 import { DashboardLayout } from "layout";
 
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
-import { MdOutlineRemoveRedEye } from "react-icons/md";
+import { MdOutlineDelete, MdOutlineRemoveRedEye } from "react-icons/md";
 import FeedbackPopup from "./feedbackPopup";
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchCases, selectCases, selectLoading, selectError, deleteCase, fetchHomeCases } from '../../store/slices/case-slice';
@@ -27,14 +27,15 @@ import WorkPlaceInvestigationContainer from 'components/WorkPlaceInvestigationCo
 import { GetMenuItems } from 'components/Menu-Items/menu-items';
 import { set_case_uuid } from 'store/slices/user-slice';
 import AddCaseContainer from 'components/AddCaseContainer';
+import { FiEdit } from 'react-icons/fi';
+import SearchIcon from '@mui/icons-material/Search'; // Import Search Icon
+
 interface DynamicSelectProps {
   row: any;
   updateStatus: (selectedCaseTypeUuid: string, caseUuid: string) => void;
 }
 
 const DynamicSelect: React.FC<DynamicSelectProps> = ({ row, updateStatus }) => {
-
-
   return (
     <div className=" flex gap-1 items-center">
       <div className='relative'>
@@ -86,18 +87,37 @@ const Home = () => {
   const { userType } = useAppSelector((state) => state.userReducer.value);
   // New state to track if the selection UI has been shown
   const [selectionMade, setSelectionMade] = useState(false);
+  
+  // --- START: Search State and Handlers ---
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(event.target.value);
+  };
+  // --- END: Search State and Handlers ---
+
 
   useEffect(() => {
     dispatch(fetchHomeCases());
   }, [dispatch]);
 
 
-  const formattedData = casesData?.length && casesData?.map((item) => ({
+  // --- START: Filtering Logic ---
+  const filteredCases = casesData?.length
+    ? casesData.filter((item: any) =>
+        item.caseName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.status.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : [];
+    
+  const formattedData = filteredCases.map((item: any) => ({
     ...item,
     caseName: item.caseName,
     date: `${new Date(item.createdAt).getDate()}/${new Date(item.createdAt).getMonth() + 1}/${new Date(item.createdAt).getFullYear()}`,
     status: item.status,
   }));
+  // --- END: Filtering Logic ---
+
 
   const getFileData = async () => {
     try {
@@ -163,7 +183,7 @@ const Home = () => {
       accessor: 'caseName',
       label: 'Case Name',
       header: 'Case Name',
-      center: true,
+      
       cell: (row: any) => (
         <div className=''>
           <a
@@ -190,6 +210,17 @@ const Home = () => {
       )
     },
     {
+      accessor: 'noOfFiles',
+      label: 'No of Files',
+      header: 'No of Files',
+      // center : true,
+      cell: (row: any) => (
+        <div className=''>
+         {row?.caseFiles?.length}
+        </div>
+      )
+    },
+    {
       accessor: 'date',
       label: 'Date Opened',
       header: 'Date Opened',
@@ -204,7 +235,7 @@ const Home = () => {
           row={row}
           updateStatus={updateStatus}
         />
-      ),
+      )
     },
     {
       accessor: 'status',
@@ -213,31 +244,13 @@ const Home = () => {
       center: true,
       cell: (row: any) => (
         <div className='flex items-center gap-3'>
-          <div className={`inline-flex rounded-md shadow-sm justify-center gap-1 p-1 bg-[${colors.button}]`} role="group">
-            <button
-              onClick={() => handleEdit(row)}
-              type="button"
-              className={`px-2 py-1 text-xs font-medium ${editCase ? `bg-white text-[${colors.button}] rounded-md` : `text-white bg-[${colors.button}] rounded-r-md`} focus:z-10 focus:ring-1 hover:bg-white hover:text-blue-600 hover:rounded-md`}
-            >
-              Edit
-            </button>
+          <div className={`inline-flex rounded-md shadow-sm justify-center gap-1 p-1 `} role="group">
+            <FiEdit  onClick={() => handleEdit(row)}/>
           </div>
           {userType === "assistant-user" && row?.userType === 'Assistant Users' ? (
-            <button
-              onClick={() => handleDelete(row.caseUuid)}
-              type="button"
-              className="px-2 py-[7px] text-xs font-medium text-white bg-red-500 rounded-md focus:z-10 focus:ring-1"
-            >
-              Delete
-            </button>
+              <MdOutlineDelete size={20} className='text-red-500'  onClick={() => handleDelete(row.caseUuid)} />
           ) : (userType === "assistant" || userType === "admin" || userType === "user") ? (
-            <button
-              onClick={() => handleDelete(row.caseUuid)}
-              type="button"
-              className="px-2 py-[7px] text-xs font-medium text-white bg-red-500 rounded-md focus:z-10 focus:ring-1"
-            >
-              Delete
-            </button>
+              <MdOutlineDelete size={20} className='text-red-500' onClick={() => handleDelete(row.caseUuid)} />
           ) : null}
 
         </div>
@@ -291,15 +304,7 @@ const Home = () => {
     <DashboardLayout menuItems={GetMenuItems()} heading='Home'>
       {
         workPlaceInvestigationPopup ?
-          <DashboardLayoutCard
-            height={85}
-            title={showCase ? 'Add Case' : 'Select Case Type'}
-            backArrow={true}
-            backArrowClick={() => {
-              setWorkPlaceInvestigationPopup(false)
-              setShowCase(false)
-            }}
-          // progressValue={showCase ? formProgress : undefined}
+          <Box
           >
             {!showCase ? (
               <WorkPlaceInvestigationContainer
@@ -318,28 +323,55 @@ const Home = () => {
                 updateProgress={(progress) => setFormProgress(progress)}
               />
             )}
-          </DashboardLayoutCard> :
+          </Box> :
           <>
             <Box className="">
-              <DashboardLayoutCard height={85} title='Case File Library'>
+              <Box>
+                <Box sx={{background : colors?.secondary , alignItems : "center", padding : "15px" , textAlign : "center" , color : "white" , borderRadius : "8px" , fontSize : "20px" , fontWeight : 600}}>
+                  Case File Library
+                </Box>
 
+                <Box sx={{background : "white" , padding : "20px" , paddingY : "25px", borderRadius : "8px" , my : 3  }}>
+                 <Box className="flex justify-between items-center mb-4">
+                   <p className="font-semibold ">Upload case files and store them in the library for future use.</p>
+                    <Button 
+                          onClick={() => setWorkPlaceInvestigationPopup(true)} 
+                          variant="contained" // Use contained variant for the blue button look
+                          sx={{
+                            color: "#fff",
+                            bgcolor: "#0090FF",
+                            '&:hover': {
+                              bgcolor: "#007acc", // Darker shade on hover
+                            },
+                          }}
+                        >
+                            <AddOutlinedIcon /> Add Case
+                        </Button>
+                 </Box>
+                  <Box className="">
+                      {/* --- START: Search Input Field --- */}
+                      <TextField
+                          variant="outlined"
+                          size="small"
+                          placeholder="Search cases..."
+                          value={searchTerm}
+                          onChange={handleSearchChange}
+                          sx={{ width: '100%',
+                         
+                          }}
+                          InputProps={{
+                              startAdornment: (
+                                  <InputAdornment position="start">
+                                      <SearchIcon />
+                                  </InputAdornment>
+                              ),
+                          }}
+                      />
+                      {/* --- END: Search Input Field --- */}
 
-
-                <>
-                  <p className="font-semibold">Upload case files and store them in the library for future use.</p>
-                  <Button onClick={() => setWorkPlaceInvestigationPopup(true)} sx={{
-                    color: "#fff",
-                    bgcolor: "#0090FF",
-                    mt: 2,
-                    mb: 2,
-                    '&:hover': {
-                      color: "#fff",
-                      bgcolor: "#0090FF",
-                      mt: 2,
-                      mb: 2,
-                    },
-                  }}><AddOutlinedIcon /> Add Case</Button>
-                </>
+                    
+                  </Box>
+                </Box>
 
 
                 <Box>
@@ -347,7 +379,7 @@ const Home = () => {
 
                 </Box>
 
-              </DashboardLayoutCard>
+              </Box>
             </Box>
             {/* {showCase ? <FeedbackPopup getFileData={getFileData} fileData={fileData} onClose={() => setShowCase(false)} /> : null} */}
             {deletedCase ? <DeleteCase id={id} emptyId={() => setId('')} onClose={() => setDeletedCase(false)} /> : null}

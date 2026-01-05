@@ -1,4 +1,4 @@
-import { Box, CircularProgress, Input, Stack, Switch, Tooltip, Typography } from "@mui/material";
+import { Box, CircularProgress, IconButton, Input, Stack, Switch, Tooltip, Typography } from "@mui/material";
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import ReactMarkdown from 'react-markdown';
 import React, { RefObject, useEffect, useRef, useState } from "react";
@@ -8,6 +8,10 @@ import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import ProgressBar from "../progressBar";
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import AudioRecorder from "components/voice-recorder";
+import SmartToyIcon from '@mui/icons-material/SmartToy';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { handleKeyPress, projectName } from "utils/functions";
 import TextTyper from "../TextTyper/text-typer";
 import UserInput from "components/userInput/userInput";
@@ -47,10 +51,13 @@ interface AnalysisComponentProps {
     citationEnabling?: Boolean;
     postCitation?: () => void;
     caseName?: string;
-    autoScrollToggle?: boolean
+    autoScrollToggle?: boolean;
+    isRedesigned?: boolean;
+    defaulyChatPrompts?: any[];
+    onSelectPrompt?: (val: string) => void;
 }
 
-const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScrollToggle, postCitation, citationEnabling, settingCitation, citationText, reportComponent, activeTab, sendingResponse, streamingText, errorMessage, textFormatting, caidiLoading, text, isLoading, showResponse, name, deleteChat, chatContainerRef, chatData, loadingRef, buttonDisable, resetTrigger, triggerChanging, continousText, onSubmit, question, concate_step, gettingText, settingRecordQuestion }) => {
+const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, defaulyChatPrompts, isRedesigned, caseName, autoScrollToggle, postCitation, citationEnabling, settingCitation, citationText, reportComponent, activeTab, sendingResponse, streamingText, errorMessage, textFormatting, caidiLoading, text, isLoading, showResponse, name, deleteChat, chatContainerRef, chatData, loadingRef, buttonDisable, resetTrigger, triggerChanging, continousText, onSubmit, question, concate_step, gettingText, settingRecordQuestion }) => {
     const { email: userName, deleteChatLoader } = useAppSelector(
         (state) => state?.userReducer?.value
     );
@@ -302,93 +309,192 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
         <Box sx={{
             bgcolor: "#ffffff",
             position: "relative",
-
-            overflowY: "auto",
-            pb: "10px",
+            display: "flex",
+            flexDirection: "column",
+            height: "100%",
+            overflow: "hidden", // Prevent outer scroll 
+            pb: "0px",
             borderRadius: "6px",
-            boxShadow: "rgba(99, 99, 99, 0.2) 0px 2px 8px 0px",
+            // boxShadow: "rgba(99, 99, 99, 0.2) 0px 2px 8px 0px",
             // padding: "0 20px",
 
         }} >
-            <Box className="rounded-tl-md rounded-tr-md flex justify-between" sx={{
-                                    bgcolor: colors.secondary,
-                                    position: "sticky",
-                                    width: "100%",
-                                    top: 0,
-                                    left: 0,
-                                    padding:  "15px 10px ",
-                                    mb: "15px",
-                                    zIndex: 5,
-                                    color: "white"
-                                }}>
-                <Typography className="text-white flex gap-2 ">
-                    {`${name} `}
-                    {caseName ? (
-                        <Tooltip title={caseName}>
-                            <p className='cursor-pointer'>
-                                {`> ${caseName?.length > 20 ? caseName?.slice(0, 15) + '...' : caseName}`}
-                            </p>
-                        </Tooltip>
-                    ) : libraryName[0]?.caseName ? (
-                        <Tooltip title={libraryName[0]?.caseName}>
-                            <p className='cursor-pointer'>
-                                {`> ${libraryName[0]?.caseName?.length > 20 ? libraryName[0]?.caseName?.slice(0, 15) + '...' : libraryName[0]?.caseName}`}
-                            </p>
-                        </Tooltip>
-                    ) : ''}
-                </Typography>
-
-                <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                    {text && (
-                        <Typography color={'white'}>
-                            {text}
+            {isRedesigned ? (
+                <Box sx={{
+                    bgcolor: "#fff",
+                    position: "sticky",
+                    width: "100%",
+                    top: 0,
+                    left: 0,
+                    padding: "15px 24px",
+                    mb: "15px",
+                    zIndex: 5,
+                    borderBottom: '1px solid #f0f0f0',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center'
+                }}>
+                    <Box>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: '#1C1B1F', fontSize: '18px' }}>
+                            {name || "Incident Report Analysis"}
                         </Typography>
-                    )}
-
-                    {/* 👇 Auto Scroll Toggle */}
-                    {autoScrollToggle ? <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Typography sx={{ fontSize: "12px", color: "white", fontWeight: 500 }}>
-                            Auto Scroll
+                        <Typography variant="body2" sx={{ color: '#666', fontSize: '14px' }}>
+                            AI-powered document analysis and insights
                         </Typography>
-                        <Switch
-                            size="small"
+                    </Box>
 
-                            checked={isScrolling}
-                            onChange={(e) => dispatch(setDocumentTextScrolling(e.target.checked))} // 👈 your state setter
-                            sx={{
-                                '& .MuiSwitch-switchBase': {
-                                    color: '#fff',
-                                },
-                                '& .MuiSwitch-switchBase.Mui-checked': {
-                                    color: '#0068B4',
-                                },
-                                '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                                    backgroundColor: '#fff',
-                                },
-                                '& .MuiSwitch-track': {
-                                    backgroundColor: '#fff',
-                                },
-                            }}
-                        />
-                    </Box> : null}
+                    <Box sx={{ display: 'flex', gap: 1.5 }}>
 
-                    {/* 🔄 Clear Chat Icon */}
-                    <Tooltip title="Clear">
-                        <RestartAltIcon
+                        <button
                             onClick={deleteChat}
-                            fontSize="medium"
-                            sx={{ color: "#ffffff", cursor: "pointer" }}
-                        />
-                    </Tooltip>
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                        >
+                            <RefreshIcon sx={{ fontSize: 18 }} />
+                            Refresh
+                        </button>
+                    </Box>
                 </Box>
-            </Box>
+            ) : (
+                <Box className="rounded-tl-md rounded-tr-md flex justify-between" sx={{
+                    bgcolor: colors.secondary,
+                    position: "sticky",
+                    width: "100%",
+                    top: 0,
+                    left: 0,
+                    padding: "15px 10px ",
+                    mb: "15px",
+                    zIndex: 5,
+                    color: "white"
+                }}>
+                    <Typography className="text-white flex gap-2 ">
+                        {`${name} `}
+                        {caseName ? (
+                            <Tooltip title={caseName}>
+                                <p className='cursor-pointer'>
+                                    {`> ${caseName?.length > 20 ? caseName?.slice(0, 15) + '...' : caseName}`}
+                                </p>
+                            </Tooltip>
+                        ) : libraryName[0]?.caseName ? (
+                            <Tooltip title={libraryName[0]?.caseName}>
+                                <p className='cursor-pointer'>
+                                    {`> ${libraryName[0]?.caseName?.length > 20 ? libraryName[0]?.caseName?.slice(0, 15) + '...' : libraryName[0]?.caseName}`}
+                                </p>
+                            </Tooltip>
+                        ) : ''}
+                    </Typography>
+
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                        {text && (
+                            <Typography color={'white'}>
+                                {text}
+                            </Typography>
+                        )}
+
+                        {/* 👇 Auto Scroll Toggle */}
+                        {autoScrollToggle ? <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                            <Typography sx={{ fontSize: "12px", color: "white", fontWeight: 500 }}>
+                                Auto Scroll
+                            </Typography>
+                            <Switch
+                                size="small"
+
+                                checked={isScrolling}
+                                onChange={(e) => dispatch(setDocumentTextScrolling(e.target.checked))} // 👈 your state setter
+                                sx={{
+                                    '& .MuiSwitch-switchBase': {
+                                        color: '#fff',
+                                    },
+                                    '& .MuiSwitch-switchBase.Mui-checked': {
+                                        color: '#0068B4',
+                                    },
+                                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                                        backgroundColor: '#fff',
+                                    },
+                                    '& .MuiSwitch-track': {
+                                        backgroundColor: '#fff',
+                                    },
+                                }}
+                            />
+                        </Box> : null}
+
+                        {/* 🔄 Clear Chat Icon */}
+                        <Tooltip title="Clear">
+                            <RestartAltIcon
+                                onClick={deleteChat}
+                                fontSize="medium"
+                                sx={{ color: "#ffffff", cursor: "pointer" }}
+                            />
+                        </Tooltip>
+                    </Box>
+                </Box>
+            )}
 
             {deleteChatLoader ?
                 <div className="flex justify-center items-center py-48">
                     <CircularProgress size={100} />
                 </div>
                 :
-                <Box ref={chatContainerRef} sx={{ height: "67vh", overflowY: "scroll" }}>
+                <Box ref={chatContainerRef} sx={{ flexGrow: 1, overflowY: "auto", p: isRedesigned ? 3 : 0, height: '100%' }}>
+
+                    {isRedesigned && !chatData?.length && !buttonDisable && (
+                        <Box sx={{
+                            height: '100%',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 4,
+                            px: 4
+                        }}>
+                            <Box sx={{
+                                // width: 80, height: 80, borderRadius: '24px', bgcolor: '#f0f7ff',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0090FF'
+                            }}>
+                                <img src="./images/agent.svg" className="h-20 w-20" />
+                            </Box>
+                            <Box sx={{ textAlign: 'center' }}>
+                                <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>How can I help you today?</Typography>
+                                <Typography variant="body2" color="text.secondary">Select a prompt below or ask anything about your documents</Typography>
+                            </Box>
+
+                            <Box sx={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(2, 1fr)',
+                                gap: 2,
+                                width: '100%',
+                                maxWidth: '600px'
+                            }}>
+                                {defaulyChatPrompts?.slice(0, 4).map((prompt, idx) => (
+                                    <Box
+                                        key={idx}
+                                        onClick={() => onSelectPrompt?.(prompt.value)}
+                                        sx={{
+                                            p: 2.5,
+                                            borderRadius: '16px',
+                                            border: '1px solid #f0f0f0',
+                                            cursor: 'pointer',
+                                            transition: '0.2s',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 1,
+                                            '&:hover': {
+                                                bgcolor: '#f8f9fa',
+                                                borderColor: '#0090FF',
+                                                transform: 'translateY(-2px)'
+                                            }
+                                        }}
+                                    >
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#333' }}>
+                                            {prompt.key}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            Click to use this prompt configuration
+                                        </Typography>
+                                    </Box>
+                                ))}
+                            </Box>
+                        </Box>
+                    )}
 
                     {chatData?.length ? chatData?.map((data: any, index: number) => {
 
@@ -396,6 +502,68 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
 
 
 
+
+                        if (isRedesigned) {
+                            return (
+                                <Box key={data.id} sx={{ mb: 4, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                    {/* User Message */}
+                                    <Box sx={{ alignSelf: 'flex-end', maxWidth: '80%', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                                        <Box sx={{ bgcolor: '#0068B4', color: 'white', p: 3, borderRadius: '20px 20px 0 20px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}>
+                                            <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                                                {data?.userQuery || data?.question}
+                                            </Typography>
+                                            {/* Static attachment for demo as in the image */}
+
+
+                                        </Box>
+                                        <Typography variant="caption" sx={{ mt: 1, color: 'text.secondary', fontWeight: 500 }}>10:30 AM</Typography>
+                                    </Box>
+
+                                    {/* AI Message */}
+                                    <Box sx={{ alignSelf: 'flex-start', maxWidth: '90%', display: 'flex', gap: 2 }}>
+                                        <Box sx={{
+                                            width: 36, height: 36, borderRadius: '8px',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                                        }}>
+                                            <img src="/images/agent.svg" alt="AI" />
+                                        </Box>
+                                        <Box sx={{ flexGrow: 1 }}>
+                                            <Box sx={{ bgcolor: '#F8F9FA', p: 3, borderRadius: '0 20px 20px 20px', border: '1px solid #f0f0f0', position: 'relative' }}>
+                                                <Box className="text-box" style={{ userSelect: 'text' }}>
+                                                    {streamingText && index === chatData.length - 1 ? (
+                                                        <TextTyper
+                                                            text={answerText}
+                                                            interval={1}
+                                                            chatContainerRef={chatContainerRef}
+                                                            autoScroll={isRedesigned ? true : (autoScrollToggle && isScrolling)}
+                                                        />
+                                                    ) : (
+                                                        <ReactMarkdown rehypePlugins={[rehypeRaw]}>
+                                                            {answerText
+                                                                .replace(/#{1,6}\s*(.*?)(?=\n|$)/g, (match: string, title: string) => {
+                                                                    return `\n**${title}**\n`;
+                                                                })
+                                                                .replace(/Confidence Score:\s*(\d+)%/g, '<span style="display:inline-flex; align-items:center; background:#e6f4ff; color:#0090FF; padding:2px 10px; border-radius:12px; font-weight:600; font-size:12px; margin-left:10px;">$1% confidence</span>')
+                                                                .replace(/^\s*[-*]\s+/gm, '<span style="color:#2E7D32; margin-right:8px;">✓</span> ')
+                                                            }
+                                                        </ReactMarkdown>
+                                                    )}
+                                                </Box>
+                                                <Box sx={{ display: "flex", justifyContent: "end", gap: 1, mt: 2 }}>
+                                                    <CopyToClipboard
+                                                        text={answerText}
+                                                        onCopy={() => toast.success("Analysis copied successfully")}
+                                                    >
+                                                        <IconButton size="small"><RestartAltIcon sx={{ transform: 'rotate(90deg)', fontSize: 18 }} /></IconButton>
+                                                    </CopyToClipboard>
+                                                    <IconButton size="small" onClick={() => downloadDocx(answerText)}><FileDownloadOutlinedIcon sx={{ fontSize: 18 }} /></IconButton>
+                                                </Box>
+                                            </Box>
+                                        </Box>
+                                    </Box>
+                                </Box>
+                            );
+                        }
 
                         return (
                             <div className="mt-2 px-[25px]" key={data.id}>
@@ -422,15 +590,15 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
                                                     text={answerText}
                                                     interval={1}
                                                     chatContainerRef={chatContainerRef}
-                                                    {...(autoScrollToggle && { autoScroll: isScrolling })}
+                                                    autoScroll={isRedesigned ? true : (autoScrollToggle && isScrolling)}
                                                 />
 
                                             ) : (
-                                               <>
+                                                <>
                                                     {/* {activeTab !== "file-analysis" */}
                                                     {/* && */}
                                                     <UserInput userInput={`${answerText}`} />
-                                                      <button
+                                                    <button
                                                         onClick={() => {
                                                             const isHTML = /<\/?[a-z][\s\S]*>/i.test(answerText);
                                                             if (!isHTML) {
@@ -445,7 +613,7 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
                                                     >
                                                         Download
                                                     </button>
-                                                  
+
                                                     {/* } */}
                                                 </>
                                             )
@@ -467,7 +635,7 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
                                                     {/* {activeTab !== "file-analysis" */}
                                                     {/* && */}
                                                     <UserInput userInput={`${answerText}`} />
-                                                      <button
+                                                    <button
                                                         onClick={() => {
                                                             const isHTML = /<\/?[a-z][\s\S]*>/i.test(answerText);
                                                             if (!isHTML) {
@@ -482,7 +650,7 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
                                                     >
                                                         Download
                                                     </button>
-                                                  
+
                                                     {/* } */}
                                                 </>
                                             )
@@ -567,41 +735,74 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ caseName, autoScr
                 </Box>
             }
             {(concate_step && !(activeTab === "text-enhancement")) && (
-                <div className="p-2 mt-auto">
-                    <Input
-                        placeholder="You can improve the result by providing additional instructions .."
-                        disabled={buttonDisable || Boolean(question) || Boolean(citationText)}
-                        sx={{ border: "2px solid #0090FF" }}
-                        multiline
-                        maxRows={5}
-                        value={continousText}
-                        onKeyPress={(e) => handleKeyPress(e, onSubmit)} // Passing the event
-                        onChange={(e) => gettingText(e)}
-                        className="w-full bg-[#fff] outline-none"
-                        endAdornment={
-                            <div className="flex gap-3">
-                                {settingRecordQuestion && (
-                                    <AudioRecorder
-                                        buttonDisable={buttonDisable || Boolean(caidiLoading)}
-                                        settingRecordQuestion={settingRecordQuestion}
-                                    />
-                                )}
-                                <ArrowForwardIcon
-                                    onClick={() => {
-                                        if (!buttonDisable || !caidiLoading) onSubmit();
-                                    }}
-                                    fontSize="medium"
-                                    sx={{
-                                        color: buttonDisable || caidiLoading ? "#B0BEC5" : "#0090FF", // Gray color if disabled
-                                        cursor: buttonDisable || caidiLoading ? "not-allowed" : "pointer", // Not-allowed cursor if disabled
-                                        pointerEvents: buttonDisable || caidiLoading ? "none" : "auto", // Disable click events when disabled
-                                    }}
+                <Box sx={{
+                    p: isRedesigned ? 3 : 2,
+                    mt: 'auto',
+                    borderTop: isRedesigned ? '1px solid #f0f0f0' : 'none',
+                    position: 'relative',
+                    flexShrink: 0,
+                    bgcolor: '#fff'
+                }}>
+                    <Box sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        bgcolor: isRedesigned ? "#F8F9FA" : "transparent",
+                        border: isRedesigned ? "1px solid #E9ECEF" : "2px solid #0090FF",
+                        borderRadius: isRedesigned ? "24px" : "4px",
+                        padding: isRedesigned ? "8px 16px" : "0",
+                        transition: "all 0.2s ease",
+                        '&:hover': isRedesigned ? {
+                            bgcolor: "#fff",
+                            borderColor: "#0090FF",
+                            boxShadow: "0 4px 12px rgba(0, 144, 255, 0.1)"
+                        } : {}
+                    }}>
+                        <Input
+                            disableUnderline
+                            placeholder={isRedesigned ? "Ask me to analyze documents, summarize cases, or provide insights..." : "You can improve the result by providing additional instructions .."}
+                            disabled={buttonDisable || Boolean(question) || Boolean(citationText)}
+                            sx={{
+                                flex: 1,
+                                fontSize: '14px',
+                                color: '#1C1B1F',
+                                '& input::placeholder': {
+                                    color: '#6c757d',
+                                    opacity: 1
+                                }
+                            }}
+                            multiline
+                            maxRows={5}
+                            value={continousText}
+                            onKeyPress={(e) => handleKeyPress(e, onSubmit)}
+                            onChange={(e) => gettingText(e)}
+                            className="bg-transparent outline-none"
+                        />
+                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', ml: 2 }}>
+                            {settingRecordQuestion && (
+                                <AudioRecorder
+                                    buttonDisable={buttonDisable || Boolean(caidiLoading)}
+                                    settingRecordQuestion={settingRecordQuestion}
                                 />
-
-                            </div>
-                        }
-                    />
-                </div>
+                            )}
+                            <IconButton
+                                onClick={() => {
+                                    if (!buttonDisable || !caidiLoading) onSubmit();
+                                }}
+                                sx={{
+                                    bgcolor: buttonDisable || caidiLoading ? "#E9ECEF" : "#0090FF",
+                                    color: "white",
+                                    '&:hover': { bgcolor: "#0078D4" },
+                                    width: 32,
+                                    height: 32,
+                                    transition: "all 0.2s ease"
+                                }}
+                                disabled={buttonDisable || caidiLoading}
+                            >
+                                <ArrowForwardIcon sx={{ fontSize: 18 }} />
+                            </IconButton>
+                        </Box>
+                    </Box>
+                </Box>
             )}
 
 

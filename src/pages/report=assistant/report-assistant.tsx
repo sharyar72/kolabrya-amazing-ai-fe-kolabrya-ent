@@ -1113,10 +1113,10 @@ const ReportAssistant: React.FC<WorkplaceInvestigationProps> = ({ changeComponen
                 <form className="">
                     <FormControl sx={{ bgcolor: "#ffffff", width: "100%", height: "85vh", overflowY: "scroll", borderRadius: "6px", position: "relative", boxShadow: "rgba(99, 99, 99, 0.2) 0px 2px 8px 0px" }}>
                         <ToggleComponent changeComponent={changeComponent} currentComponent={currentComponent} />
-                      
+
                         <Box sx={{ padding: "10px" }}>
 
-                         <AnalysisToggle tabs={tabs} handleTabChange={handleReportChange} activeTab={reportComponent}/>
+                            <AnalysisToggle tabs={tabs} handleTabChange={handleReportChange} activeTab={reportComponent} />
 
                         </Box>
 
@@ -1327,7 +1327,7 @@ const ReportAssistant: React.FC<WorkplaceInvestigationProps> = ({ changeComponen
                                                                 <UserInput userInput={data?.response ? JSON.parse(data.response)?.RedlinedText : ""} />
                                                             </p>
                                                             {data?.response ? JSON.parse(data?.response)?.Comments ? <div className="w-[25%] shadow-sm  rounded-md">
-                                                                <p className={`text-xs w-full bg-[${colors.secondary}] rounded-t-md text-white p-1 m-0`}>
+                                                                <p className={`text-xs w-full rounded-t-md text-white p-1 m-0`} style={{ backgroundColor: colors.secondary }}>
                                                                     Kolabrya Comments
                                                                 </p>
                                                                 <div className="text-xs flex-1 p-2 m-0  rounded-b-md">

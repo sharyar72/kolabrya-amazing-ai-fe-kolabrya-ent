@@ -150,94 +150,97 @@ const GenerateReport: React.FC<GenerateReportProps> = ({ handleReportEdit, onClo
   return (
     <div>
       <DocumentNavbar menuItems={GetDashboardMenuItems()}>
-      <Box>
-              
-              {step === 1 && (
+        <Box>
+
+          {step === 1 && (
+            <div>
+              <p className='text-center'>
+                Please verify the accuracy of the allegation table from the case intake process before proceeding with your investigation report. Ensure all related files are attached to the case file library. For instance, if a witness is listed, include their interview notes. If specific interview notes are unavailable, remove the party's name from the case file before generating reports.
+              </p>
+              <div className='p-5 flex flex-col items-center justify-center gap-5 mt-5'>
+                <UserInput userInput={data?.dashboardData?.allegationTable?.graphData?.graphData} />
+              </div>
+              <p className='text-center mt-5'>
+                To edit the allegations, go to <b>Edit</b> under <b>Actions</b> in the case file library.
+              </p>
+              <div className='flex flex-col justify-center items-center gap-3 mt-3'>
+                <button
+                  onClick={nextStep}
+                  className={`p-1 px-10 font-medium text-white rounded-full`}
+                  style={{ backgroundColor: colors?.button }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div>
+
+              <EditGenerateFile generatingFalse={() => setGenerateScreen(false)} backStepHandler={() => setStep(step - 1)} stepHandler={() => setStep(step + 1)} editTrue={editTrue} editing={editing} caseUuid={caseUuid} />
+
+            </div>
+          )}
+
+          {step === 3 && (
+            loading ? (
+              <div className='flex justify-center items-center h-[50vh]'>
+                <Box sx={{ padding: "15px" }}>
+                  <Typography sx={{ fontSize: 16, color: 'black' }}>
+                    Kolabrya is generating a table of contents for your workplace investigation report. This process may take several minutes. Please don't close this window—you can minimize the tab if needed.
+
+                  </Typography>
+                  <ProgressBar interval={3000} />
+                </Box>
+              </div>
+            ) :
+
+              generateLoading ? (
+                <div className='flex justify-end items-center h-[50vh]'>
+                  <Box sx={{ padding: "15px" }}>
+                    <Typography sx={{ fontSize: 16, color: 'black' }}>
+                      Kolabrya is generating your report. Please don't close this window, but you can minimize the tab and continue with your other work. Once the report is ready, you can download it as a Word document.
+                    </Typography>
+                    <div className='mt-5'>
+                      <LinearProgressWithLabel value={progress || 0} />
+                    </div>
+                  </Box>
+                </div>
+              ) : (
                 <div>
-                  <p className='text-center'>
-                    Please verify the accuracy of the allegation table from the case intake process before proceeding with your investigation report. Ensure all related files are attached to the case file library. For instance, if a witness is listed, include their interview notes. If specific interview notes are unavailable, remove the party's name from the case file before generating reports.
+                  <p className="text-center text-lg font-semibold text-gray-800">
+                    {generateScreen ? "Your report has been successfully generated. Click below to download it." : "Please review and confirm the table of contents for the report."}
+
                   </p>
-                  <div className='p-5 flex flex-col items-center justify-center gap-5 mt-5'>
-                    <UserInput userInput={data?.dashboardData?.allegationTable?.graphData?.graphData} />
+                  <div className="flex justify-center text-sm font-medium mt-5">
+                    <div className={`p-4 ms-5 w-[60%] scrollWrapper max-h-[45vh] overflow-y-auto border border-gray-200 rounded-lg shadow-sm`}>
+                      <UserInput userInput={reporting} />
+                    </div>
                   </div>
-                  <p className='text-center mt-5'>
-                    To edit the allegations, go to <b>Edit</b> under <b>Actions</b> in the case file library.
-                  </p>
-                  <div className='flex flex-col justify-center items-center gap-3 mt-3'>
+
+                  <div className="flex justify-between items-center mt-10">
+                    <FaArrowLeft
+                      onClick={() => setStep(step - 1)}
+                      className={`cursor-pointer`}
+                      style={{ color: colors.secondary }}
+                    />
                     <button
-                      onClick={nextStep}
-                      className={`bg-[${colors?.button}] p-1 px-10 font-medium text-white rounded-full`}
+                      disabled={generateLoading}
+                      onClick={generateScreen ? downloadReport : generateReport}
+                      className={`p-1 px-10 font-medium text-white rounded-full`}
+                      style={{ backgroundColor: colors?.button }}
                     >
-                      Next
+                      {generateScreen ? "Download" : "Generate"}
                     </button>
+                    <div></div>
                   </div>
                 </div>
-              )}
-
-              {step === 2 && (
-                <div>
-
-                  <EditGenerateFile  generatingFalse={()=>setGenerateScreen(false)} backStepHandler={() => setStep(step - 1)} stepHandler={() => setStep(step + 1)} editTrue={editTrue} editing={editing} caseUuid={caseUuid} />
-
-                </div>
-              )}
-
-              {step === 3 && (
-                loading ? (
-                  <div className='flex justify-center items-center h-[50vh]'>
-                    <Box sx={{ padding: "15px" }}>
-                      <Typography sx={{ fontSize: 16, color: 'black' }}>
-                        Kolabrya is generating a table of contents for your workplace investigation report. This process may take several minutes. Please don't close this window—you can minimize the tab if needed.
-
-                      </Typography>
-                      <ProgressBar interval={3000} />
-                    </Box>
-                  </div>
-                ) :
-
-                  generateLoading ? (
-                    <div className='flex justify-end items-center h-[50vh]'>
-                      <Box sx={{ padding: "15px" }}>
-                        <Typography sx={{ fontSize: 16, color: 'black' }}>
-                          Kolabrya is generating your report. Please don't close this window, but you can minimize the tab and continue with your other work. Once the report is ready, you can download it as a Word document.
-                        </Typography>
-                        <div className='mt-5'>
-                          <LinearProgressWithLabel value={progress || 0} />
-                        </div>
-                      </Box>
-                    </div>
-                  ) : (
-                    <div>
-                      <p className="text-center text-lg font-semibold text-gray-800">
-                        {generateScreen ? "Your report has been successfully generated. Click below to download it." : "Please review and confirm the table of contents for the report."}
-                        
-                      </p>
-                      <div className="flex justify-center text-sm font-medium mt-5">
-                        <div className={`p-4 ms-5 w-[60%] scrollWrapper max-h-[45vh] overflow-y-auto border border-gray-200 rounded-lg shadow-sm`}>
-                          <UserInput userInput={reporting} />
-                        </div>
-                      </div>
-
-                      <div className="flex justify-between items-center mt-10">
-                        <FaArrowLeft
-                          onClick={() => setStep(step - 1)}
-                          className={`cursor-pointer text-[${colors.secondary}]`}
-                        />
-                        <button
-                          disabled={generateLoading}
-                          onClick={generateScreen ? downloadReport : generateReport}
-                          className={`bg-[${colors?.button}] p-1 px-10 font-medium text-white rounded-full`}
-                        >
-                          {generateScreen ? "Download" : "Generate"}
-                        </button>
-                        <div></div>
-                      </div>
-                    </div>
-                  )
-              )}
-            </Box>
+              )
+          )}
+        </Box>
       </DocumentNavbar>
-    
+
       {/* <DashboardLayout menuItems={GetDashboardMenuItems()}>
         <DashboardLayoutCard
           buttonContent={<p className='text-white'>Step {step} of 3</p>}

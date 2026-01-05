@@ -1,4 +1,3 @@
-
 import { Input } from "@mui/material";
 import React, { useEffect, useState } from "react";
 
@@ -10,120 +9,133 @@ interface Allegation {
   respondents: string[];
   witnesses: string[];
 }
+
 interface AllegationState {
-  sectionId: string,
-  requestUuid: string,
-  handleInputChange: (e: any, sectionId: any, requestUuid: any, formattedText: boolean) => void,
+  sectionId: string;
+  requestUuid: string;
+  handleInputChange: (
+    e: any,
+    sectionId: string,
+    requestUuid: string,
+    formattedText: boolean
+  ) => void;
   inputText?: string | null;
 }
 
-const AllegationEntryForm: React.FC<AllegationState> = ({ sectionId, inputText, requestUuid, handleInputChange }) => {
+const AllegationEntryForm: React.FC<AllegationState> = ({
+  sectionId,
+  inputText,
+  requestUuid,
+  handleInputChange,
+}) => {
   const parseAllegationText = (text: string) => {
-
-
-    const lines = text.split("\n").map(line => line.trim()).filter(line => line);
+    const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
     const allegations: any[] = [];
-    let currentAllegation: any = null;
+    let current: any = null;
 
-    lines.forEach(line => {
-        if (line.startsWith("Allegation")) {
-            if (currentAllegation) {
-                allegations.push(currentAllegation);
-            }
-            const match = line.match(/Allegation (\d+):\s*(.*)/);
-            if (match) {
-                currentAllegation = {
-                    id: Number(match[1]),
-                    description: match[2] || "",  // Empty description bhi allow ho
-                    issues: [],
-                    complainants: [],
-                    respondents: [],
-                    witnesses: []
-                };
-            }
-        } else if (currentAllegation) {
-            if (line.startsWith("Issue")) {
-                const match = line.match(/Issue \d+: (.+)/);
-                if (match) {
-                    currentAllegation.issues.push(match[1]);
-                }
-            } else if (line.startsWith("Complainant:")) {
-                currentAllegation.complainants = line.replace("Complainant:", "").trim().split(", ").filter(Boolean);
-            } else if (line.startsWith("Respondent:")) {
-                currentAllegation.respondents = line.replace("Respondent:", "").trim().split(", ").filter(Boolean);
-            } else if (line.startsWith("Witness:")) {
-                currentAllegation.witnesses = line.replace("Witness:", "").trim().split(", ").filter(Boolean);
-            }
+    lines.forEach((line) => {
+      if (line.startsWith("Allegation")) {
+        if (current) allegations.push(current);
+        const match = line.match(/Allegation (\d+):\s*(.*)/);
+        if (match) {
+          current = {
+            id: Number(match[1]),
+            description: match[2] || "",
+            issues: [],
+            complainants: [],
+            respondents: [],
+            witnesses: [],
+          };
         }
+      } else if (current) {
+        if (line.startsWith("Issue")) {
+          const m = line.match(/Issue \d+: (.+)/);
+          if (m) current.issues.push(m[1]);
+        } else if (line.startsWith("Complainant:")) {
+          current.complainants = line.replace("Complainant:", "").trim().split(", ");
+        } else if (line.startsWith("Respondent:")) {
+          current.respondents = line.replace("Respondent:", "").trim().split(", ");
+        } else if (line.startsWith("Witness:")) {
+          current.witnesses = line.replace("Witness:", "").trim().split(", ");
+        }
+      }
     });
 
-    if (currentAllegation) {
-        allegations.push(currentAllegation);
-    }
-
+    if (current) allegations.push(current);
     return allegations;
-};
+  };
 
   const [allegations, setAllegations] = useState<Allegation[]>(
-    inputText?.length ? parseAllegationText(inputText) :
-      [{
-        id: 1,
-        description: "",
-        issues: [""],
-        complainants: [""],
-        respondents: [""],
-        witnesses: [""],
-      }],
+    inputText?.length
+      ? parseAllegationText(inputText)
+      : [
+          {
+            id: 1,
+            description: "",
+            issues: [""],
+            complainants: [""],
+            respondents: [""],
+            witnesses: [""],
+          },
+        ]
   );
 
-  const handleAllegationChange = (index: number, value: string) => {
-    setAllegations((prev) => {
-      const updated = [...prev];
-      updated[index].description = value;
-      return updated;
-    });
-  };
+  const formatAllegation = (a: Allegation) =>
+    `Allegation ${a.id}: ${a.description}\n` +
+    a.issues.map((x, i) => `Issue ${i + 1}: ${x}`).join("\n") +
+    "\n" +
+    `Complainant: ${a.complainants.join(", ")}\n` +
+    `Respondent: ${a.respondents.join(", ")}\n` +
+    `Witness: ${a.witnesses.join(", ")}`;
+
+  useEffect(() => {
+    const formatted = allegations.map(formatAllegation).join("\n\n");
+    handleInputChange(formatted, sectionId, requestUuid, true);
+  }, [allegations]);
 
   const handleFieldChange = (
     type: keyof Omit<Allegation, "id" | "description">,
-    allegationIndex: number,
-    fieldIndex: number,
+    aIndex: number,
+    fIndex: number,
     value: string
   ) => {
     setAllegations((prev) => {
-      const updated = [...prev];
-      if (Array.isArray(updated[allegationIndex][type])) {
-        (updated[allegationIndex][type] as string[])[fieldIndex] = value;
-      }
-      return updated;
+      const copy = [...prev];
+      (copy[aIndex][type] as string[])[fIndex] = value;
+      return copy;
     });
   };
 
-  const addField = (type: keyof Omit<Allegation, "id" | "description">, index: number) => {
+  const addField = (
+    type: keyof Omit<Allegation, "id" | "description">,
+    index: number
+  ) => {
     setAllegations((prev) => {
-      const updated = [...prev];
-      if (Array.isArray(updated[index][type])) {
-        (updated[index][type] as string[]).push("");
-      }
-      return updated;
+      const copy = [...prev];
+      (copy[index][type] as string[]).push("");
+      return copy;
     });
   };
 
-  const removeField = (type: keyof Omit<Allegation, "id" | "description">, allegationIndex: number, fieldIndex: number) => {
+  const removeField = (
+    type: keyof Omit<Allegation, "id" | "description">,
+    aIndex: number,
+    fIndex: number
+  ) => {
     setAllegations((prev) => {
-      const updated = [...prev];
-      if (Array.isArray(updated[allegationIndex][type])) {
-        updated[allegationIndex][type] = (updated[allegationIndex][type] as string[]).filter((_, i) => i !== fieldIndex);
-      }
-      return updated;
+      const copy = [...prev];
+      copy[aIndex][type] = (copy[aIndex][type] as string[]).filter(
+        (_, i) => i !== fIndex
+      );
+      return copy;
     });
   };
 
   const addAllegation = () => {
-    setAllegations((prev) => [
-      ...prev,
+    setAllegations((p) => [
+      ...p,
       {
-        id: prev.length + 1,
+        id: p.length + 1,
         description: "",
         issues: [""],
         complainants: [""],
@@ -134,125 +146,123 @@ const AllegationEntryForm: React.FC<AllegationState> = ({ sectionId, inputText, 
   };
 
   const removeAllegation = (index: number) => {
-    setAllegations((prev) => prev.filter((_, i) => i !== index));
+    setAllegations((p) => p.filter((_, i) => i !== index));
   };
 
-  useEffect(() => {
-    const formattedText = allegations.map(formatAllegation).join("\n\n")
-
-    handleInputChange(formattedText, sectionId, requestUuid, true)
-
-  }, [allegations]);
-
-  const formatAllegation = (allegation: Allegation) => {
-    return `Allegation ${allegation.id}: ${allegation.description}\n` +
-      allegation.issues.map((issue, i) => `Issue ${i + 1}: ${issue}`).join("\n") + "\n" +
-      `Complainant: ${allegation.complainants.join(", ")}\n` +
-      `Respondent: ${allegation.respondents.join(", ")}\n` +
-      `Witness: ${allegation.witnesses.join(", ")}`;
+  const labels = {
+    issues: {
+      label: "Issue/Incident/Occurrence",
+      placeholder:
+        "Briefly describe the issue or enter issue title (brief one line)",
+    },
+    complainants: {
+      label: "Complainant",
+      placeholder:
+        "Enter Complainant’s Name (Must Match Uploaded Documents)",
+    },
+    respondents: {
+      label: "Respondent/Subject",
+      placeholder:
+        "Enter Respondent/Subject’s Name (Must Match Uploaded Documents)",
+    },
+    witnesses: {
+      label: "Witness",
+      placeholder: "Enter Witness’s Name (Must Match Uploaded Documents)",
+    },
   };
-
-
-
-
-
-
-
-
-
-  const handleInputPlaceholderAndLabel = (label: string) => {
-    switch (label) {
-      case "issues":
-        return {
-          label: "Issue/Incident/Occurrence",
-          placeholder: "Briefly describe the issue or enter issue title (brief one line)"
-        }
-      case "complainants":
-        return {
-          label: "Complainant",
-          placeholder: "Enter Complainant’s Name (Must Match Uploaded Documents)"
-        }
-      case "respondents":
-        return {
-          label: "Respondent/Subject",
-          placeholder: "Enter Respondent/Subject’s Name (Must Match Uploaded Documents)"
-        }
-      case "witnesses":
-        return {
-          label: "Witness",
-          placeholder: "Enter Witness’s Name (Must Match Uploaded Documents)"
-        }
-      default:
-        return {
-          label: "Label",
-          placeholder: "Placeholder"
-        }
-    }
-  }
-
 
   return (
-    <div className="space-y-4">
-      {allegations.map((allegation, index) => (
-        <div key={allegation.id} className="border rounded-lg p-4 shadow-sm bg-white">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="text-lg font-medium">Allegation {index + 1}</h3>
-            {allegations.length > 1 && (
-              <button
-                className="text-sm text-red-500 hover:text-red-700"
-                onClick={() => removeAllegation(index)}
+    <div className="space-y-5">
+      <div className="">
+        {allegations.map((a, index) => (
+          <div
+            key={a.id}
+            className=" border border-gray-200 rounded-xl p-5 shadow-sm  w-full"
+          >
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-gray-800 col-span-2">
+                Allegation {index + 1}
+              </h3>
+
+              {allegations.length > 1 && (
+                <button
+                  className="text-red-500 text-sm hover:underline"
+                  onClick={() => removeAllegation(index)}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+
+            {/* Description */}
+            <Input
+              multiline
+              className="w-full bg-white border rounded-md px-3 py-2 mt-3 text-sm shadow-sm"
+              placeholder="Enter Allegation Title (e.g., Workplace Misconduct)"
+              value={a.description}
+              onChange={(e) => {
+                const val = e.target.value;
+                setAllegations((prev) => {
+                  const copy = [...prev];
+                  copy[index].description = val;
+                  return copy;
+                });
+              }}
+            />
+
+            {/* Dynamic Fields */}
+            {(
+              ["issues", "complainants", "respondents", "witnesses"] as Array<
+                keyof Omit<Allegation, "id" | "description">
               >
-                ✖ Remove
-              </button>
-            )}
-          </div>
+            ).map((type) => (
+              <div key={type} className="mt-4">
+                <label className="text-sm font-medium text-gray-700">
+                  {labels[type].label}
+                </label>
 
-          <Input
-            multiline
-            type="text"
-            className="w-full border rounded-md px-3 py-2 text-sm focus:ring focus:ring-blue-200"
-            placeholder="Enter Allegation Title (e.g., Workplace Misconduct)"
-            value={allegation.description}
-            onChange={(e) => handleAllegationChange(index, e.target.value)}
-          />
-
-          {(["issues", "complainants", "respondents", "witnesses"] as (keyof Omit<Allegation, "id" | "description">)[]).map((type) => (
-            <div key={type} className="mt-3">
-              <label className="text-xs font-medium text-gray-600">{handleInputPlaceholderAndLabel(type).label}</label>
-              {Array.isArray(allegation[type]) &&
-                (allegation[type] as string[]).map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 mt-1">
+                {(a[type] as string[]).map((field, fIndex) => (
+                  <div className="flex gap-2 mt-2" key={fIndex}>
                     <Input
-                      type="text"
                       multiline
-                      className="w-full border rounded-md px-3 py-1 text-sm focus:ring focus:ring-blue-200"
-                      placeholder={handleInputPlaceholderAndLabel(type).placeholder}
-                      value={item}
-                      onChange={(e) => handleFieldChange(type, index, i, e.target.value)}
+                      className="w-full bg-white border rounded-md px-3 py-2 text-sm shadow-sm"
+                      placeholder={labels[type].placeholder}
+                      value={field}
+                      onChange={(e) =>
+                        handleFieldChange(type, index, fIndex, e.target.value)
+                      }
                     />
-                    {allegation[type].length > 1 && (
+
+                    {a[type].length > 1 && (
                       <button
-                        className="text-xs text-red-500 hover:text-red-700"
-                        onClick={() => removeField(type, index, i)}
+                        className="text-red-500 text-xs hover:underline"
+                        onClick={() => removeField(type, index, fIndex)}
                       >
                         ✖
                       </button>
                     )}
                   </div>
                 ))}
-              <button className="text-xs text-blue-500 hover:text-blue-700 mt-1" onClick={() => addField(type, index)}>
-                + Add {type}
-              </button>
-            </div>
-          ))}
-        </div>
-      ))}
 
-      <button className="w-full bg-blue-600 text-white text-sm px-4 py-2 rounded-md shadow-md hover:bg-blue-700" onClick={addAllegation}>
+                <button
+                  className="text-blue-600 text-xs mt-1 hover:underline"
+                  onClick={() => addField(type, index)}
+                >
+                  + Add {labels[type].label}
+                </button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <button
+        onClick={addAllegation}
+        className="w-full bg-blue-600 text-white py-2 rounded-md shadow hover:bg-blue-700 text-sm"
+      >
         + Add Allegation
       </button>
     </div>
-
   );
 };
 

@@ -1,5 +1,5 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { Box, Button, CircularProgress, Dialog, Tooltip, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, Tooltip, Typography, Tabs, Tab, Paper, TextField } from '@mui/material';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { ChangeEventHandler, useEffect, useRef, useState } from 'react';
 import { toast } from "react-toastify";
@@ -21,6 +21,7 @@ import colors from 'styles/color';
 import { IoMdAdd } from 'react-icons/io';
 import { FileDataDetail } from 'utils/interfaces';
 import { stringify } from 'querystring';
+
 interface FeedbackProps {
     onClose: () => void;
     fileData: FileDataDetail[];
@@ -32,7 +33,6 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
     const [showEditor, setEditor] = useState(false);
     const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
     const [assignees, setAssignees] = useState(['']);
-
 
     const { userType } = useAppSelector((state) => state.userReducer.value);
     const [parentElement, setParentElement] = useState();
@@ -66,8 +66,27 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
     const [files, setFiles] = useState<(File[] | undefined)[]>([]);
     const [casefilesData, setCasefilesData] = useState<any[]>([]);
     const [openSections, setOpenSections] = useState<string[]>([]); // Track open sections
-    // New state to track active section for sidebar highlighting
-    const [activeSection, setActiveSection] = useState<string>("case-name");
+    
+    // --- NEW: Active Tab State ---
+    const [activeTab, setActiveTab] = useState(0);
+
+    // --- Sidebar Items Logic Reused for Tabs ---
+    const sidebarItems = [
+        { id: "case-name", title: "Name your case", required: true },
+
+        ...(userType === "assistant"
+            ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
+            : []),
+
+        ...accordionData.map((section: any) => ({
+            id: section.requestUuid,
+            title: section.title,
+            required: section.required,
+            originalData: section // Keeping reference to original data for rendering
+        })),
+
+        { id: "upload-files", title: "Upload Files", required: true },
+    ];
 
     // Function to toggle accordion state
     const toggleAccordion = (sectionId: string) => {
@@ -77,39 +96,35 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                 : [...prevState, sectionId]
         );
     };
+
     const handleAssigneeChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
         const newAssignees = [...assignees];
-        newAssignees[index] = event.target.value; // 'event.target.value' ab aasaani se access ho jaega
+        newAssignees[index] = event.target.value; 
         setAssignees(newAssignees);
     };
-
+    
     const addAssignee = () => {
-        // Add a new empty string to the array to create a new input field
         setAssignees([...assignees, '']);
     };
 
     const removeAssignee = (index: number) => {
-        // Filter out the assignee at the specified index
         const newAssignees = assignees.filter((_, i) => i !== index);
         setAssignees(newAssignees);
     };
+
     const handleUploadFileChange = (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
         const selectedFiles = event.target.files;
         if (selectedFiles) {
             const updatedFiles = [...files];
             const newFileIndexes: number[] = [];
 
-            // Check if the current number of files plus the selected files exceeds the limit
             if (updatedFiles.length + selectedFiles.length > fileLimit) {
                 toast.error(`You can only upload up to ${fileLimit} files.`);
                 return;
             }
 
-            // Loop through each selected file and handle them individually
             for (let i = 0; i < selectedFiles.length; i++) {
                 const file = selectedFiles[i];
-
-                // Validate file extension (must be lowercase)
                 const fileNameParts = file.name.split(".");
                 if (fileNameParts.length > 1) {
                     const extension = fileNameParts[fileNameParts.length - 1];
@@ -117,33 +132,26 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                         toast.error(
                             `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
                         );
-                        continue; // Skip this file
+                        continue; 
                     }
                 }
 
-                // Check if the file type is allowed
                 if (!isFileTypeAllowed(file)) {
                     toast.error(`${file.name} is not an allowed file type.`);
                     continue;
                 }
 
-                const fileIndex = updatedFiles.length; // New index for the current file
-
-                // Add the new file to the array
+                const fileIndex = updatedFiles.length;
                 updatedFiles.push([file]);
                 newFileIndexes.push(fileIndex);
             }
 
-            setFiles(updatedFiles); // Update the state with all files
+            setFiles(updatedFiles);
 
-            // Check if the requestUuid already exists in casefilesData
             const existingData = casefilesData.find((data) => data.requestUuid === requestUuid);
-
             if (existingData) {
-                // If it exists, update its fileIndexes
                 existingData.fileIndexes = [...existingData.fileIndexes, ...newFileIndexes];
             } else {
-                // Otherwise, create a new entry
                 const newEntry = {
                     requestUuid,
                     fileIndexes: newFileIndexes,
@@ -155,17 +163,12 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
 
     const handleUploadFileButtonClick = (index: number) => {
         if (fileInputRefs.current[index]) {
-            fileInputRefs.current[index]?.click(); // Trigger the file input click
+            fileInputRefs.current[index]?.click();
         }
     };
 
-
-
-
-    // Calculate progress, avoid division by zero
     const totalCount = totalQuestions > 0 ? (queryDataCount / totalQuestions) * 100 : 0;
 
-    // Report progress to parent component whenever it changes
     useEffect(() => {
         if (updateProgress) {
             updateProgress(totalCount);
@@ -176,27 +179,22 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         try {
             setAccordianLoader(true)
             const response = await HttpService.CoreApiGet("case-queries/get")
-
             setAccordianData(response?.data?.body)
             setAccordianLoader(false)
-
         } catch (error) {
-
+            console.error(error)
         }
     }
+    
     useEffect(() => {
         getQueryData();
         getFileData()
     }, [])
+
     const handleRemoveFile = (fileIndex: number, requestUuid: string) => {
-
-
-        // Step 1: Remove the file index from the specific requestUuid
         const updatedCasefilesData = casefilesData.map((data) => {
             if (data.requestUuid === requestUuid) {
-                // Remove the file index from the fileIndexes of the current requestUuid
                 const newFileIndexes = data.fileIndexes.filter((index: number) => index !== fileIndex);
-
                 return {
                     ...data,
                     fileIndexes: newFileIndexes,
@@ -205,12 +203,10 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
             return data;
         });
 
-        // Step 2: Update the fileIndexes for other requestUuids if they have a higher index
         const shiftedCasefilesData = updatedCasefilesData.map((data) => {
-            // For every requestUuid, adjust all indexes greater than the removed index
             const updatedFileIndexes = data.fileIndexes.map((index: number) => {
                 if (index > fileIndex) {
-                    return index - 1; // Shift indexes down by 1
+                    return index - 1; 
                 }
                 return index;
             });
@@ -221,16 +217,13 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
             };
         });
 
-        // Step 3: Filter out the case data where no files are left
         const filteredCasefilesData = shiftedCasefilesData.filter(
             (data) => data.fileIndexes.length > 0
         );
 
-        // Step 4: Ensure that the indexes across all fileIndexes are unique (no duplication)
         const allIndexes = filteredCasefilesData.flatMap((data) => data.fileIndexes);
-        const uniqueIndexes = [...new Set(allIndexes)]; // Remove duplicates
+        const uniqueIndexes = [...new Set(allIndexes)]; 
 
-        // Step 5: Update the casefilesData with unique indexes
         const finalCasefilesData = filteredCasefilesData.map((data) => {
             const updatedFileIndexes = data.fileIndexes.filter((index: number) => uniqueIndexes.includes(index));
             return {
@@ -239,207 +232,140 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
             };
         });
 
-        // Step 6: Update the state with the updated casefilesData
         setCasefilesData(finalCasefilesData);
-
-
-        // Step 7: Remove the file from the files array
         setFiles((prevFiles) => {
             const newFilesArray = prevFiles.filter((_, index) => index !== fileIndex);
-
-
             return newFilesArray;
         });
     };
 
-
     const allRequiredFieldsFilled = () => {
-        // Iterate through accordionData to check for missing child IDs
         const invalidField = accordionData?.reduce((foundInvalid: any, section: any) => {
-            if (foundInvalid) return foundInvalid; // Exit early if an invalid field is already found
+            if (foundInvalid) return foundInvalid; 
 
             if (section.required) {
-                // Check if any child requestUuids in the current section are missing from queryData
                 const missingChild = section.questions.find((question: any) => {
-                    // Check if the question's requestUuid exists in queryData but doesn't have a valid answer
                     const childExistsInQueryData = queryData.some(
                         (item: any) => item.requestUuid === question.requestUuid && !(item.response?.answer)
                     );
-                    return !childExistsInQueryData; // If a child does not exist or is missing an answer, return it
+                    return !childExistsInQueryData; 
                 });
 
                 if (missingChild) {
-                    return missingChild; // Return the first missing child field
+                    return missingChild;
                 }
             }
-
-            return null; // Continue searching if no invalid fields are found
+            return null;
         }, null);
-
+        
         if (invalidField) {
-            const { requestUuid, id: fieldElementId } = invalidField; // Get requestUuid and element ID
-
-            // Find the parent section of the invalid field
+            const { requestUuid } = invalidField;
             const parentSection = accordionData?.find((section: any) =>
                 section.questions.some((question: any) => question.requestUuid === requestUuid)
             );
-
             const parentSectionId = parentSection ? (parentSection as any).requestUuid : null;
-
-            // Open the accordion section if it's not already open
-            if (parentSectionId && !openSections.includes(parentSectionId)) {
-                toggleAccordion(parentSectionId);
-            }
-
-            // Focus on the invalid question inside the section
+            
+            // Logic to switch to the correct Tab if validation fails
             if (parentSectionId) {
-                setParentElement(parentSectionId); // Set the parent element
-
-                // Find the element by its ID
-                const element = (window as any).document.getElementById(`accordion-${parentSectionId}`);
-
-
-                if (element) {
-
-                    element.scrollIntoView({ behavior: "smooth", block: "center" });
-
-                    // Optional: Set focus to the invalid field to make it more noticeable
-                    element.focus();
+                const tabIndex = sidebarItems.findIndex(item => item.id === parentSectionId);
+                if (tabIndex !== -1) {
+                    setActiveTab(tabIndex);
+                    // Add a small timeout to allow render before focusing
+                    setTimeout(() => {
+                         const element = (window as any).document.getElementById(`accordion-${parentSectionId}`);
+                         if(element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }, 100);
                 }
             }
-
-            return false; // Validation failed due to missing field
+            return false;
         }
-
-        return true; // Validation passed if all required fields are filled
+        return true;
     };
 
-
-
-
-
-    // const allRequiredFieldsFilled = accordionData?.reduce((result: boolean, section: any) => {
-    //   if (section.required) {
-    //     // Check if all questions in this section are "required" in queryData
-    //     const isAllRequired = section.questions.every((question: any) => {
-    //       return queryData.some((item) => item.requestUuid === question.requestUuid);
-    //     });
-
-    //     // If any section has a question missing, return false immediately
-    //     if (!isAllRequired) {
-    //       return false;
-    //     }
-    //   }
-    //   return result;
-    // }, true); // Initial value is true, will return false if any issue is found
-
-    // Function to handle data coming from child
     const handleQueryDataChange = (newData: any) => {
-        // Check if the requestUuid exists in the queryData array
         const existingIndex = queryData.findIndex(item => item.requestUuid === newData.requestUuid);
         if (existingIndex !== -1) {
-            // Update existing data if found
             const updatedData = [...queryData];
             updatedData[existingIndex] = newData;
             setQueryData(updatedData);
         } else {
-            // Add new data if not found
             setQueryData(prevData => [...prevData, newData]);
         }
     };
+
     const handleFindAndReplace = () => {
         const quill = quillRef.current?.getEditor();
-
-        // Check if quill is defined
         if (!quill) {
             console.error("Quill editor is not initialized");
-            return; // Exit early if quill is undefined
+            return; 
         }
 
-        const text = quill.getText(); // Get the editor text
-        const regex = new RegExp(findTerm, 'gi'); // Create a case-insensitive regex
-        const matches = text.match(regex); // Find matches
-        const count = matches ? matches.length : 0; // Count occurrences or set to 0 if no matches
-        // setOccurrenceCount(count); // Update the state with the count
+        const text = quill.getText();
+        const regex = new RegExp(findTerm, 'gi');
+        const matches = text.match(regex);
+        // const count = matches ? matches.length : 0;
+        // setOccurrenceCount(count);
 
-
-        const newText = text.replace(regex, replaceTerm); // Replace the found terms
-
-        // Set the new content to the editor
+        const newText = text.replace(regex, replaceTerm);
         quill.setText(newText);
-
-        // Set the selection at the end of the new text
-        const length = newText.length; // Get the new length
+        const length = newText.length;
         quill.setSelection(length, 0);
         setFindTerm("")
         setReplaceTerm("")
-        setOccurrenceCount(0)// Set the cursor position at the end
+        setOccurrenceCount(0)
     };
-
-
-
 
     const handleFindChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const term = event.target.value;
         setFindTerm(term);
-        updateOccurrenceCount(term); // Update the count whenever the find term changes
+        updateOccurrenceCount(term);
     };
 
-    // Define the type for the term parameter
     const updateOccurrenceCount = (term: string) => {
         const quill = quillRef.current?.getEditor();
         if (!quill) return;
-
         const text = quill.getText();
-        const regex = new RegExp(term, 'gi'); // Create a case-insensitive regex
+        const regex = new RegExp(term, 'gi');
         const matches = text.match(regex);
-        const count = matches ? matches.length : 0; // Count occurrences or set to 0 if no matches
-        setOccurrenceCount(count); // Update the state with the count
+        const count = matches ? matches.length : 0; 
+        setOccurrenceCount(count);
     };
-
 
     const handleButtonClick = () => {
-
-        fileInputRef?.current?.click();  // Trigger the file input click
+        fileInputRef?.current?.click();
     };
-    const handleUploadButtonClick = () => {
 
-        fileUploadRef?.current?.click();  // Trigger the file input click
+    const handleUploadButtonClick = () => {
+        fileUploadRef?.current?.click();
     };
 
     const handleEditChange = () => {
         setEditPopup(!editPopup)
     }
+
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         setEditPopup(false);
         setEditor(true)
         if (file) {
-            const extension = file.name.split('.').pop()?.toLowerCase(); // Get the file extension
-
-            // Store the uploaded file name
+            const extension = file.name.split('.').pop()?.toLowerCase();
             setUploadedFileName(file.name);
-
             if (extension === 'docx') {
-                const arrayBuffer = await file.arrayBuffer(); // Get ArrayBuffer from file
-
-                // Convert DOCX to HTML using mammoth
+                const arrayBuffer = await file.arrayBuffer();
                 try {
                     const result = await mammoth.convertToHtml({ arrayBuffer });
                     const htmlContent = result.value;
-
-                    setEditorContent(htmlContent || ''); // Ensure content is a string
-
+                    setEditorContent(htmlContent || ''); 
                 } catch (error) {
                     console.error("Error converting DOCX to HTML:", error);
                 }
             } else if (extension === 'txt') {
                 const reader = new FileReader();
                 reader.onload = () => {
-                    const textContent = reader.result as string; // Ensure it's treated as string
+                    const textContent = reader.result as string;
                     const editFile = window.confirm('Do you want to edit the uploaded text file?');
                     if (editFile) {
-                        setEditorContent(textContent || ''); // Ensure content is a string
+                        setEditorContent(textContent || '');
                     }
                 };
                 reader.readAsText(file);
@@ -448,18 +374,16 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
             }
         }
     };
-    const document = <UserInput userInput={editorContent} />
 
     const handleSave = async () => {
-        const fileName = uploadedFileName ? uploadedFileName.replace(/\.[^/.]+$/, '') + '_updated.docx' : 'file_updated.docx';
+        const fileName = uploadedFileName ?
+            uploadedFileName.replace(/\.[^/.]+$/, '') + '_updated.docx' : 'file_updated.docx';
 
         if (!editorContent) {
             toast.error("Editor content is empty. Please add content to save.");
             return;
         }
 
-
-        // Create a new Document
         const doc = new Document({
             sections: [{
                 properties: {},
@@ -472,40 +396,23 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                 ],
             }],
         });
-
-        // Generate the buffer and create a Blob
         const blob = await Packer.toBlob(doc);
         const docxFile = new File([blob], fileName, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-
-        // Add the newly created file to your file list
         const updatedFileList = [...fileList, docxFile].filter((file, index, self) =>
             index === self.findIndex(f => f.name === file.name)
         );
-
-        // Update state
         setFileList(updatedFileList);
         setFileName(updatedFileList.map(file => file.name));
-
-        // Reset editor content
         setEditorContent('');
         setEditor(false);
-
-
     };
-
-
-
-
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = event.target.files;
-
         if (files) {
             let error = false;
             const newAudioFiles: File[] = [];
             const newFiles: File[] = [];
-
-            // Check the total number of files
             if (files.length + fileList.length > 20) {
                 error = true;
                 toast.error("You can upload a maximum of 20 files.");
@@ -518,15 +425,12 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                         );
                         return;
                     }
-
-                    // Check if the file is an audio file and separate it
                     if (
                         selectedFile.type === "audio/mpeg" ||   // MP3
                         selectedFile.type === "audio/mp4" ||    // M4A
                         selectedFile.type === "audio/x-m4a" ||  // Alternate M4A
                         selectedFile.type === "video/mp4"       // MP4
                     ) {
-                        // Check audio file limit
                         if (newAudioFiles.length + audioFile.length >= 2) {
                             error = true;
                             toast.error("You can upload a maximum of 2 audio files.");
@@ -537,41 +441,31 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                         newFiles.push(selectedFile);
                     }
                 });
-
                 if (!error) {
                     setFileList([...fileList, ...newFiles]);
                     setAudioFile([...audioFile, ...newAudioFiles]);
-
                     const fileNames = newFiles.map((file) => file.name);
                     const audioFileNames = newAudioFiles.map((file) => file.name);
-
                     setFileName([...fileName, ...fileNames]);
                     setAudioFileName([...audioFileName, ...audioFileNames]);
                 }
             }
-
             event.target.value = '';
-            setEditPopup(false) // Reset the input value to allow re-uploading the same file(s)
+            setEditPopup(false) 
         }
     };
-const isFileTypeAllowed = (file: File): boolean => {
-    const allowedFileTypes = [
-        'application/pdf',
-        'application/msword', // .doc
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
-        'text/plain',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'message/rfc822', 
-        // 'video/mp4',
-        // 'video/webm',
-        // 'audio/wav',
-        // 'audio/mpeg',
-        // 'audio/mp4',
-    ];
-    
-    return allowedFileTypes.includes(file.type);
-};
 
+    const isFileTypeAllowed = (file: File): boolean => {
+        const allowedFileTypes = [
+            'application/pdf',
+            'application/msword', 
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
+            'text/plain',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'message/rfc822', 
+        ];
+        return allowedFileTypes.includes(file.type);
+    };
 
     const handleFileRemove = (index: number, isAudioFile = false) => {
         if (isAudioFile) {
@@ -582,16 +476,10 @@ const isFileTypeAllowed = (file: File): boolean => {
             setFileName(prevFileNames => prevFileNames.filter((_, i) => i !== index));
         }
     };
-    console.log({ userType });
-
-
 
     const handleFormSubmission = async () => {
-        // if (!summary) {
-        //   toast.error('Summary is required');
-        //   return;
         const validAssignees = assignees.filter(email => email.trim() !== '');
-        // }
+        
         if (!caseName) {
             toast.error('Case Name is required');
             return;
@@ -601,7 +489,6 @@ const isFileTypeAllowed = (file: File): boolean => {
         }
 
         if (files?.length === 0) {
-            //  (fileList.length === 0 && audioFile.length === 0) {
             toast.error('At least one file is required');
             return;
         }
@@ -612,7 +499,6 @@ const isFileTypeAllowed = (file: File): boolean => {
 
         setLoading(true);
         const formData: any = new FormData();
-        // formData.append('summary', summary);
         formData.append('caseName', caseName);
         if(userType === 'assistant'){
              formData.append("assignees", JSON.stringify(assignees))
@@ -623,12 +509,12 @@ const isFileTypeAllowed = (file: File): boolean => {
 
         files.forEach(file => {
             if (file && file.length > 0) {
-                formData.append('caseFiles', file[0]); // Safely append only if file[0] is a valid File
+                formData.append('caseFiles', file[0]); 
             }
         });
         formData.append("casefilesData", JSON.stringify(casefilesData))
         audioFile.forEach(file => formData.append('caseAudio', file));
-
+        
         try {
             const response = await HttpService.CoreApiPost('case/create', formData);
             if (response?.data?.body?.message) {
@@ -638,24 +524,9 @@ const isFileTypeAllowed = (file: File): boolean => {
             onClose();
         } catch (error: any) {
             toast.error(error?.response?.data?.message || 'An error occurred while submitting the form.');
-
-
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-        event.preventDefault();
-        event.stopPropagation();
-    };
-
-    const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
-        event.preventDefault();
-        event.stopPropagation();
-
-        const files = event.dataTransfer.files;
-        handleFileChange({ target: { files } } as React.ChangeEvent<HTMLInputElement>);
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -665,440 +536,332 @@ const isFileTypeAllowed = (file: File): boolean => {
         } else {
             setCaseName(value);
         }
-
     };
 
-    // A function to handle sidebar item click
-    const handleSidebarItemClick = (sectionId: string) => {
-        setActiveSection(sectionId);
+    // Helper to render the active content based on sidebarItems logic
+    const renderActiveContent = () => {
+        const activeItem: any = sidebarItems[activeTab];
 
-        // For case name and upload files, which are not accordions
-        if (sectionId === "case-name" || sectionId === "upload-files") {
-            const element = (window as any).document.getElementById(`section-${sectionId}`);
-            if (element) {
-                // Add temporary highlight effect class
-                element.classList.add('bg-blue-50');
-                element.classList.add('border-l-4');
-                element.classList.add('border-blue-500');
+        if (!activeItem) return null;
 
-                // Scroll the element to the top of the view
-                element.scrollIntoView({ behavior: "smooth", block: "start" });
-
-                // Remove highlight effect after 2 seconds
-                setTimeout(() => {
-                    element.classList.remove('bg-blue-50');
-                    element.classList.remove('border-l-4');
-                    element.classList.remove('border-blue-500');
-                }, 2000);
-
-                // Focus the case name input if it's the case name section
-                if (sectionId === "case-name") {
-                    const caseNameInput = (window as any).document.querySelector('#section-case-name input');
-                    if (caseNameInput) {
-                        (caseNameInput as HTMLInputElement).focus();
-                    }
-                }
-            }
-            return;
-        }
-
-        // For accordion sections
-        const accordionSection = accordionData.find((section: any) => section.requestUuid === sectionId);
-        if (accordionSection) {
-            // First scroll to the accordion header which is always in the DOM
-            const headerElement = (window as any).document.getElementById(`accordion-${sectionId}`);
-            if (headerElement) {
-                headerElement.scrollIntoView({ behavior: "smooth", block: "start" });
-
-                // Open the accordion if it's not already open
-                if (!openSections.includes(sectionId)) {
-                    toggleAccordion(sectionId);
-                }
-
-                // Define a function to check if section element exists and scroll to it
-                const scrollToSectionWhenReady = () => {
-                    const sectionElement = (window as any).document.getElementById(`section-${sectionId}`);
-                    if (sectionElement) {
-                        // Add temporary highlight effect class
-                        sectionElement.classList.add('bg-blue-50');
-                        sectionElement.classList.add('border-l-4');
-                        sectionElement.classList.add('border-blue-500');
-
-                        // Scroll the element to the top of the view
-                        sectionElement.scrollIntoView({ behavior: "smooth", block: "start" });
-
-                        // Remove highlight effect after 2 seconds
-                        setTimeout(() => {
-                            sectionElement.classList.remove('bg-blue-50');
-                            sectionElement.classList.remove('border-l-4');
-                            sectionElement.classList.remove('border-blue-500');
-                        }, 2000);
-
-                        // Try to focus the first input
-                        setTimeout(() => {
-                            const inputElement = sectionElement.querySelector('input');
-                            if (inputElement) {
-                                inputElement.focus();
-                            }
-                        }, 100);
-                    } else {
-                        // If section not found yet, try again after a delay
-                        setTimeout(scrollToSectionWhenReady, 100);
-                    }
-                };
-
-                // Start checking for the section element after a delay to give time for the accordion to open
-                setTimeout(scrollToSectionWhenReady, 500);
-            }
-        }
-    };
-
-    // Generate sidebar items based on accordion data
-    const sidebarItems = [
-        { id: "case-name", title: "Name your case", required: true },
-
-        ...(userType === "assistant"
-            ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
-            : []),
-
-        ...accordionData.map((section: any) => ({
-            id: section.requestUuid,
-            title: section.title,
-            required: section.required,
-        })),
-
-        { id: "upload-files", title: "Upload Files", required: true },
-    ];
-
-
-    // Calculate progress
-    const totalSections = sidebarItems.length;
-    const completedSections = queryData.length > 0 ? (caseName ? 2 : 1) : (caseName ? 1 : 0);
-    const progressPercentage = (completedSections / totalSections) * 100;
-
-    return (
-        <div className="bg-white rounded-lg h-full">
-            <div className='flex' style={{ height: '100%' }}>
-                {/* Sidebar */}
-                <div className='w-1/4 border-r bg-gray-50 overflow-y-auto'>
-                    <div className='px-4 py-3'>
-                        <h3 className='font-semibold text-lg mb-4'>Case Setup</h3>
-                        <ul className='space-y-2'>
-                            {sidebarItems.map((item) => (
-                                <li
-                                    key={item.id}
-                                    className={`p-2 rounded cursor-pointer transition-all duration-200 ${activeSection === item.id
-                                        ? 'bg-blue-100 border-l-4 border-blue-500 pl-3'
-                                        : 'hover:bg-gray-200 hover:border-l-2 hover:border-blue-300'
-                                        }`}
-                                    onClick={() => handleSidebarItemClick(item.id)}
-                                >
-                                    <div className='flex items-center justify-between'>
-                                        <span className={`font-medium ${activeSection === item.id ? 'text-blue-700' : ''}`}>{item.title}</span>
-                                        {item.required && <span className='text-red-500'>*</span>}
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </div>
-
-                {/* Main content */}
-                <div className='w-3/4 overflow-y-auto p-4'>
-                    <div className='mb-1 p-3 rounded-md transition-all duration-300' id="section-case-name">
-                        <p className='font-semibold text-xl mb-4'>Name your case:</p>
+        // 1. Case Name Section
+        if (activeItem.id === 'case-name') {
+            return (
+                <div id="section-case-name" className='animate-fade-in w-full'>
+                    <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
+                        <p className='font-semibold text-xl mb-4 text-gray-800'>Name your case <span className='text-red-500'>*</span></p>
                         <div className='w-full'>
                             <input
                                 placeholder='Enter Your Case Name'
                                 value={caseName}
                                 onChange={e => handleChange(e)}
-                                className='w-full rounded-md border-[#0090FF] p-2 border border-3'
+                                className='w-full rounded-md border-[#0090FF] p-3 border outline-none focus:ring-2 focus:ring-blue-100 transition-all'
                             />
                         </div>
-                        <Typography sx={{ color: "#800000", fontSize: 14, mt: 2, textAlign: 'justify' }}>
+                        <Typography sx={{ color: "#800000", fontSize: 14, mt: 3, textAlign: 'justify' }} className="bg-red-50 p-3 rounded-md">
                             For the best AI results, please ensure your responses follow the format provided in the examples for each question.
-                            Please note that only sections marked with * are mandatory. All other fields are optional and can be filled out if relevant to you.
+                            Please note that only sections marked with * are mandatory.
+                            All other fields are optional and can be filled out if relevant to you.
                         </Typography>
-                    </div>
-                    {userType === "assistant" && <div id='assigne-name' className='mb-8 p-1 rounded-md transition-all duration-300' >
-                        <p className='font-semibold text-xl mb-4'>Assign To </p>
-                        <div className='space-y-3'>
+                    </Paper>
+                </div>
+            );
+        }
+
+        // 2. Assignee Section (Assistant Only)
+        if (activeItem.id === 'assignee-name') {
+            return (
+                <div id='assigne-name' className='animate-fade-in'>
+                    <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
+                        <p className='font-semibold text-xl mb-4 text-gray-800'>Assign To <span className='text-red-500'>*</span></p>
+                        <div className='space-y-4 max-w-2xl'>
                             {assignees?.map((email, index) => (
-                                <div key={index} className='flex items-center gap-2'>
+                                <div key={index} className='flex items-center gap-3'>
                                     <input
                                         type="email"
                                         placeholder='Enter Assignee Email'
                                         value={email}
                                         onChange={(e) => handleAssigneeChange(index, e)}
-                                        className='w-full rounded-md border-[#0090FF] p-2 border border-3'
+                                        className='w-full rounded-md border-[#0090FF] p-2 border outline-none'
                                     />
                                     <button
                                         type="button"
-                                        onClick={
-                                            index === assignees.length - 1
-                                                ? addAssignee
-                                                : () => removeAssignee(index)
-                                        }
-                                        className="transition-transform duration-200 ease-in-out"
+                                        onClick={index === assignees.length - 1 ? addAssignee : () => removeAssignee(index)}
+                                        className="transition-transform duration-200 ease-in-out hover:scale-110"
                                     >
                                         {index === assignees.length - 1 ? (
-                                            <AddCircleOutlineIcon className="text-blue-500 hover:text-blue-700" />
+                                            <AddCircleOutlineIcon className="text-blue-500" fontSize="large" />
                                         ) : (
-                                            <RemoveCircleOutlineIcon className="text-red-500 hover:text-red-700" />
+                                            <RemoveCircleOutlineIcon className="text-red-500" fontSize="large" />
                                         )}
                                     </button>
                                 </div>
                             ))}
                         </div>
-                    </div>}
-                    {/* Accordion sections */}
-                    <div className='space-y-4'>
-                        <DetailAccordian
-                            parentElement={parentElement}
-                            openSections={openSections}
-                            toggleAccordion={toggleAccordion}
-                            accordianLoader={accordianLoader}
-                            accordionData={accordionData}
-                            onQueryDataChange={handleQueryDataChange}
-                        />
-                    </div>
+                    </Paper>
+                </div>
+            );
+        }
 
-                    {/* File Upload Section */}
-                    <div id="section-upload-files" className='mt-8 p-3 rounded-md transition-all duration-300'>
-                        {showEditor ? (
-                            <div className="w-full max-w-full overflow-x-auto mb-5 px-4 py-1 ">
-                                <p className='text-[#FF0000] text-[14px]'>
-                                    <span className='text-[#800000]'>Note : </span>
-                                    Do not add a space after the last character of a word or sentence. Also, ensure that file names are unrelated to the actual content. For instance, if it's an interview with Zarah, the file name should not include 'Zarah' (e.g., 'zarah.docx').
+        // 3. Upload Files Section
+        if (activeItem.id === 'upload-files') {
+            return (
+                <div id="section-upload-files" className='animate-fade-in'>
+                    <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
+                        <h3 className="font-semibold text-xl mb-4 text-gray-800">Upload Files <span className='text-red-500'>*</span></h3>
+                        
+                        {/* Editor View */}
+                        {showEditor && (
+                            <div className="w-full mb-5 bg-gray-50 p-4 rounded-lg border">
+                                <p className='text-[#FF0000] text-[14px] mb-3'>
+                                    <span className='text-[#800000] font-bold'>Note : </span>
+                                    Do not add a space after the last character of a word or sentence. 
                                 </p>
-                                <div className='mt-5 grid grid-cols-3 gap-3 p-2' >
-                                    <input
-                                        type="text"
-                                        value={findTerm}
-                                        onChange={handleFindChange}
-                                        placeholder="Find"
-                                        className='rounded-md border-[#0090FF] p-2 border border-3 outline-none'
-                                    />
-                                    <input
-                                        type="text"
-                                        value={replaceTerm}
-                                        onChange={(e) => setReplaceTerm(e.target.value)}
-                                        placeholder="Replace"
-                                        className='rounded-md border-[#0090FF] p-2 border border-3 outline-none'
-                                    />
+                                <div className='grid grid-cols-3 gap-3 mb-4' >
+                                    <input type="text" value={findTerm} onChange={handleFindChange} placeholder="Find" className='rounded-md border p-2' />
+                                    <input type="text" value={replaceTerm} onChange={(e) => setReplaceTerm(e.target.value)} placeholder="Replace" className='rounded-md border p-2' />
                                     <button className='bg-[#0090FF] rounded-md text-white' onClick={handleFindAndReplace}>Replace</button>
                                 </div>
-                                <p>Count : {occurrenceCount}</p>
-                                <ReactQuill
-                                    value={editorContent}
-                                    onChange={setEditorContent}
-                                    className="w-full"
-                                    ref={quillRef}
-                                />
-                                <div className='flex justify-center'>
-                                    <button className='bg-[#0090FF] rounded-md text-white p-1 px-3 mt-3' onClick={handleSave}>Save File</button>
-                                </div>
-                            </div>
-                        ) : null}
-
-                        {showOldUi ? (
-                            <div className="bg-gray-50 px-4 py-1 flex justify-center sm:px-6 mt-5">
-                                <div className='block mx-auto gap-2'>
-                                    <div className='flex gap-2 justify-center'>
-                                        <div>
-                                            <Box
-                                                onClick={handleEditChange}
-                                                sx={{
-                                                    width: "370px",
-                                                    mt: 1,
-                                                    bgcolor: "#e6f4ff",
-                                                    padding: 2,
-                                                    borderRadius: "6px",
-                                                    border: "1px dashed #0090FF",
-                                                    cursor: 'pointer',
-                                                    '&:hover': {
-                                                        bgcolor: "#e6f4ff",
-                                                    }
-                                                }}
-                                            >
-                                                <p className='text-center text-sm font-medium'>
-                                                    <span className='text-[#0090FF]'>Upload</span> files or drag and drop here
-                                                </p>
-                                                <p className='text-center text-xs font-medium mt-3'>
-                                                    You can add docx, pdf, pptx, mp3, and txt <br />
-                                                </p>
-                                            </Box>
-                                        </div>
-                                    </div>
-                                    <div className='flex flex-wrap gap-1'>
-                                        {fileName.map((file, index) => (
-                                            <Tooltip title={file} key={index}>
-                                                <div className='bg-[#e6f4ff] items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between'>
-                                                    {file?.length < 20 ? (
-                                                        <span className='p-2 text-[10px] break-words'>{file}</span>
-                                                    ) : (
-                                                        <span className='p-2 text-[10px] break-words'>{file?.slice(0, 20)}...</span>
-                                                    )}
-                                                    <CloseIcon fontSize='small' onClick={() => handleFileRemove(index, false)} />
-                                                </div>
-                                            </Tooltip>
-                                        ))}
-                                        {audioFileName.map((file, index) => (
-                                            <Tooltip title={file} key={index}>
-                                                <div className='bg-[#e6f4ff] mt-2 border-[#0090FF] border cursor-pointer items-center flex justify-between rounded-md'>
-                                                    {file?.length < 20 ? (
-                                                        <span className='p-2 text-[10px] break-words'>{file}</span>
-                                                    ) : (
-                                                        <span className='p-2 text-[10px] break-words'>{file?.slice(0, 20)}...</span>
-                                                    )}
-                                                    <CloseIcon fontSize='small' onClick={() => handleFileRemove(index, true)} />
-                                                </div>
-                                            </Tooltip>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className='text-center mt-5 block mx-auto'>
-                                <p className='text-xl font-semibold mb-3'>Upload Files</p>
-                                <p className='text-xs mb-3'>Click +  to upload.
-                                    <br />
-                                    Supported formats: DOCX, PDF, and TXT.
-                                    <br />
-                                    Currently, there's a limit of {fileLimit} files per case. If you have more than {fileLimit} files, consider combining them into a single document. Ensure each section is clearly labeled to assist the AI in accurately interpreting the content.
-                                </p>
-                                <Typography sx={{ color: "#800000", fontSize: 12, m: 2, textAlign: 'justify' }}>
-                                    Note: Please avoid using special characters (e.g., ., -, /, &, @) or spaces in file names. Use only letters, numbers, and underscores (_) for best compatibility.
-                                </Typography>
-                                <div>
-                                    {fileData?.length ? fileData?.map((e: any, index: number) => (
-                                        <div className="flex flex-col gap-3 mt-5" key={index}>
-                                            <p>{e?.title}</p>
-                                            <div>
-                                                <input
-                                                    type="file"
-                                                    multiple
-                                                    className="hidden"
-                                                    ref={(el: HTMLInputElement | null) => {
-                                                        if (fileInputRefs.current) {
-                                                            fileInputRefs.current[index] = el;
-                                                        }
-                                                    }}
-                                                    onChange={(event) => handleUploadFileChange(event, index, e?.requestUuid)}
-                                                />
-                                                <button
-                                                    onClick={() => handleUploadFileButtonClick(index)}
-                                                    className={`text-[${colors.button}] rounded-md p-2 border-2 border-dashed w-full text-center border-[${colors.button}]`}
-                                                >
-                                                    <IoMdAdd className="block mx-auto text-2xl" />
-                                                </button>
-                                            </div>
-                                            {casefilesData?.map((outerFile, outerIndex) => {
-                                                // Skip entries that don't match the current requestUuid
-                                                if (outerFile?.requestUuid !== e?.requestUuid) return null;
-
-                                                return (
-                                                    <div className="flex gap-3 flex-wrap" key={`outer-${outerFile.requestUuid}`}>
-                                                        {outerFile?.fileIndexes?.map((file: number, index: number) => {
-                                                            // Safely access file data
-                                                            const fileData = files?.[file]; // Access files array at index `file`
-                                                            const fileName = Array.isArray(fileData) && fileData[0]?.name // Access first file in array
-                                                                ? fileData[0].name
-                                                                : "Unnamed File"; // Adjust fallback if no name exists
-
-                                                            return (
-                                                                <Tooltip title={fileName} key={`${outerFile.requestUuid}-${index}`}>
-                                                                    <div className="bg-[#e6f4ff] items-center text-[10px] mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between p-1">
-                                                                        {fileName.length > 20
-                                                                            ? `${fileName.slice(0, 15)}...`
-                                                                            : fileName}
-                                                                        <CloseIcon
-                                                                            sx={{ fontSize: "12px" }}
-                                                                            className="cursor-pointer ml-1"
-                                                                            onClick={() => handleRemoveFile(file, outerFile?.requestUuid)}
-                                                                        />
-                                                                    </div>
-                                                                </Tooltip>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )) : null}
+                                <p className="mb-2 text-sm text-gray-600">Count : {occurrenceCount}</p>
+                                <ReactQuill value={editorContent} onChange={setEditorContent} className="w-full bg-white" ref={quillRef} />
+                                <div className='flex justify-center mt-4'>
+                                    <button className='bg-[#0090FF] rounded-md text-white px-4 py-2 hover:bg-blue-600' onClick={handleSave}>Save File</button>
                                 </div>
                             </div>
                         )}
-                    </div>
 
-                    {/* Submit Button */}
-                    <div className="px-4 py-3 sm:flex justify-center sm:px-6 mt-4 mb-6">
-                        <Button
-                            onClick={handleFormSubmission}
-                            disabled={loading}
-                            sx={{
-                                backgroundColor: "#0090FF",
-                                color: "#fff",
-                                '&:hover': {
-                                    backgroundColor: "#0066cc",
-                                },
-                                padding: "10px 20px",
-                                borderRadius: "6px",
-                            }}
-                        >
-                            {loading ? <>Save <CircularProgress size={24} sx={{ color: "#fff" }} /></> : 'Save'}
-                        </Button>
-                    </div>
+                        {/* Old UI Logic */}
+                        {showOldUi ? (
+                            <div className="bg-gray-50 p-8 rounded-lg border-2 border-dashed border-blue-200 text-center">
+                                <Box onClick={handleEditChange} sx={{ cursor: 'pointer', maxWidth: '400px', mx: 'auto' }}>
+                                    <p className='text-lg font-medium text-gray-700'>
+                                        <span className='text-[#0090FF]'>Upload</span> files or drag and drop here
+                                    </p>
+                                    <p className='text-sm text-gray-400 mt-2'>Supported: docx, pdf, pptx, mp3, txt</p>
+                                </Box>
+                                
+                                <div className='flex flex-wrap gap-2 justify-center mt-6'>
+                                    {fileName.map((file, index) => (
+                                        <Tooltip title={file} key={index}>
+                                            <div className='bg-blue-50 border border-blue-200 text-blue-800 rounded px-3 py-1 flex items-center gap-2'>
+                                                <span className='text-xs truncate max-w-[150px]'>{file}</span>
+                                                <CloseIcon fontSize='small' className="cursor-pointer hover:text-red-500" onClick={() => handleFileRemove(index, false)} />
+                                            </div>
+                                        </Tooltip>
+                                    ))}
+                                    {audioFileName.map((file, index) => (
+                                        <Tooltip title={file} key={index}>
+                                            <div className='bg-purple-50 border border-purple-200 text-purple-800 rounded px-3 py-1 flex items-center gap-2'>
+                                                <span className='text-xs truncate max-w-[150px]'>{file}</span>
+                                                <CloseIcon fontSize='small' className="cursor-pointer hover:text-red-500" onClick={() => handleFileRemove(index, true)} />
+                                            </div>
+                                        </Tooltip>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            // New Dynamic File Upload UI
+                            <div className='text-center mt-2'>
+                                <p className='text-sm text-gray-500 mb-4'>Click + to upload. Supported formats: DOCX, PDF, and TXT.</p>
+                                <div className="space-y-6 text-left">
+                                    {fileData?.length ? fileData?.map((e: any, index: number) => (
+                                        <div className="border rounded-lg p-4 bg-gray-50" key={index}>
+                                            <div className="flex justify-between items-center mb-2">
+                                                <p className="font-medium text-gray-700">{e?.title}</p>
+                                                <div className="flex items-center">
+                                                    <input
+                                                        type="file"
+                                                        multiple
+                                                        className="hidden"
+                                                        ref={(el: HTMLInputElement | null) => {
+                                                            if (fileInputRefs.current) { fileInputRefs.current[index] = el; }
+                                                        }}
+                                                        onChange={(event) => handleUploadFileChange(event, index, e?.requestUuid)}
+                                                    />
+                                                    <button
+                                                        onClick={() => handleUploadFileButtonClick(index)}
+                                                        className="text-[#0090FF] hover:bg-blue-100 p-2 rounded-full transition-colors"
+                                                    >
+                                                        <IoMdAdd className="text-xl" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Render Files for this section */}
+                                            <div className="flex gap-2 flex-wrap">
+                                                {casefilesData?.map((outerFile, outerIndex) => {
+                                                    if (outerFile?.requestUuid !== e?.requestUuid) return null;
+                                                    return (
+                                                        <div key={`outer-${outerFile.requestUuid}`} className="contents">
+                                                            {outerFile?.fileIndexes?.map((file: number, index: number) => {
+                                                                const fileData = files?.[file];
+                                                                const fileName = Array.isArray(fileData) && fileData[0]?.name ? fileData[0].name : "Unnamed File";
+                                                                return (
+                                                                    <Tooltip title={fileName} key={`${outerFile.requestUuid}-${index}`}>
+                                                                        <div className="bg-white border border-gray-200 rounded px-2 py-1 flex items-center gap-2 shadow-sm">
+                                                                            <span className="text-xs text-gray-600 truncate max-w-[150px]">{fileName}</span>
+                                                                            <CloseIcon sx={{ fontSize: "14px" }} className="cursor-pointer text-gray-400 hover:text-red-500" onClick={() => handleRemoveFile(file, outerFile?.requestUuid)} />
+                                                                        </div>
+                                                                    </Tooltip>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )) : <p className="text-gray-400 text-sm">No specific file categories found.</p>}
+                                </div>
+                            </div>
+                        )}
+                    </Paper>
+                </div>
+            );
+        }
+
+        // 4. Dynamic Sections (Accordion Data)
+        // Check if the current ID exists in accordionData
+        const isDynamicSection = accordionData.some((sec: any) => sec.requestUuid === activeItem.id);
+        
+        if (isDynamicSection) {
+            // We find the specific section data from accordionData
+            const currentSectionData = accordionData.filter((sec: any) => sec.requestUuid === activeItem.id);
+            
+            return (
+                <div className='animate-fade-in'>
+                     <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
+                        <div className="mb-4 pb-2 border-b">
+                            <h3 className="font-semibold text-xl text-gray-800">{activeItem.title}</h3>
+                            {activeItem.required && <span className="text-xs text-red-500 font-medium">Required *</span>}
+                        </div>
+                        
+                        {/* Reuse DetailAccordian but pass ONLY the current section.
+                           This creates the "Tabbed Form" effect where you only see questions for this tab.
+                        */}
+                        <DetailAccordian
+                            parentElement={parentElement}
+                            openSections={openSections} // You might want to auto-open this section ID here
+                            toggleAccordion={toggleAccordion}
+                            accordianLoader={accordianLoader}
+                            accordionData={currentSectionData} // Passing filtered array of 1 item
+                            onQueryDataChange={handleQueryDataChange}
+                        />
+                    </Paper>
+                </div>
+            );
+        }
+
+        return null;
+    };
+
+
+    return (
+        <div className="bg-gray-100 h-full flex flex-col font-sans">
+            {/* --- HEADER --- */}
+            <div className="bg-white px-6 py-4 border-b flex justify-between items-center sticky top-0 z-20 shadow-sm">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-800">Create Investigation Case</h1>
+                    <p className="text-sm text-gray-500 mt-1">Complete case information for professional workplace investigation</p>
+                </div>
+                <div className="flex gap-3 items-center">
+                    <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-semibold border border-blue-100">
+                         {/* Case ID placeholder */}
+                         INV-2025-DRAFT
+                    </span>
+                    <Button 
+                        onClick={onClose}
+                        variant="outlined"
+                        sx={{ textTransform: 'none', color: '#666', borderColor: '#e5e7eb' }}
+                    >
+                        Cancel
+                    </Button>
+                    <Button 
+                        onClick={handleFormSubmission}
+                        disabled={loading}
+                        variant="contained"
+                        sx={{ 
+                            bgcolor: '#0090FF', 
+                            textTransform: 'none', 
+                            boxShadow: 'none',
+                            '&:hover': { bgcolor: '#0070c9', boxShadow: 'none' }
+                        }}
+                    >
+                        {loading ? <CircularProgress size={20} sx={{ color: "#fff" }} /> : 'Create Case'}
+                    </Button>
                 </div>
             </div>
 
-            {/* File Edit Dialog */}
-            <Dialog open={editPopup}>
+            {/* --- HORIZONTAL TABS (Replaces Sidebar) --- */}
+            <div className="bg-white border-b sticky top-[80px] z-10 px-6">
+                <Tabs 
+                    value={activeTab} 
+                    onChange={(_, newValue) => setActiveTab(newValue)}
+                    variant="scrollable"
+                    scrollButtons="auto"
+                    sx={{
+                        '& .MuiTabs-indicator': { backgroundColor: '#0090FF', height: '3px' },
+                        '& .MuiTab-root': { 
+                            textTransform: 'none', 
+                            fontSize: '14px', 
+                            fontWeight: 600, 
+                            minHeight: '60px',
+                            color: '#6b7280',
+                            '&.Mui-selected': { color: '#0090FF' }
+                        }
+                    }}
+                >
+                    {sidebarItems.map((item, index) => (
+                        <Tab 
+                            key={item.id} 
+                            label={
+                                <div className="flex items-center gap-1">
+                                    {item.title}
+                                    {item.required && <span className="text-red-500 text-lg leading-3">*</span>}
+                                </div>
+                            } 
+                        />
+                    ))}
+                </Tabs>
+            </div>
+
+            {/* --- CONTENT AREA (Card Style) --- */}
+            <div className="flex-1 overflow-y-auto p-6 bg-white  mx-auto w-full">
+                {renderActiveContent()}
+            </div>
+
+            {/* --- HIDDEN INPUTS & MODALS (Preserved) --- */}
+            <input type="file" ref={fileInputRef} multiple style={{ display: "none" }} onChange={handleFileChange} />
+            <input type="file" ref={fileUploadRef} multiple style={{ display: "none" }} onChange={handleFileUpload} />
+
+             <Dialog open={editPopup}>
                 <Box sx={{ padding: "24px", width: "431px", borderRadius: "12px" }}>
                     <Box sx={{ fontSize: "14px", fontWeight: 400, color: "#0F1826" }}>
                         <Box sx={{ display: "flex", justifyContent: "end" }}><CloseIcon onClick={() => setEditPopup(false)} className='text-sm cursor-pointer my-1' /></Box>
-                        <span className='font-semibold'>Would you like to anonymize the file before uploading? (.docx files only and one file at a time)</span> <br />
+                        <span className='font-semibold'>Would you like to anonymize the file before uploading?
+                        (.docx files only and one file at a time)</span> <br />
                         You have the option to replace any personally identifiable information (PII) directly in your browser, ensuring that your data remains private before it is uploaded to Kolabrya.
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: "20px" }}>
                         <Box>
-                            <input
-                                type="file"
-                                ref={fileUploadRef}
-                                multiple
-                                style={{ display: "none" }}
-                                onChange={handleFileUpload}
-                            />
-                            <Button
+                             <Button
                                 onClick={handleUploadButtonClick}
                                 sx={{
-                                    padding: "5px",
+                                    padding: "5px 15px",
                                     color: "#fff",
                                     fontSize: 12,
                                     bgcolor: "#0B5FFF",
-                                    "&:hover": {
-                                        backgroundColor: "#fff",
-                                        color: "#0b5fff",
-                                        border: "1px solid #0b5fff",
-                                    },
+                                    "&:hover": { backgroundColor: "#004ecb" },
                                 }}
                             >
                                 Yes
                             </Button>
                         </Box>
                         <Box>
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                multiple
-                                style={{ display: "none" }}
-                                onChange={handleFileChange}
-                            />
                             <Button
                                 onClick={handleButtonClick}
                                 sx={{
                                     border: "1px solid #D2D6DB",
-                                    padding: "5px",
+                                    padding: "5px 15px",
                                     color: "#333333",
                                     fontSize: 12,
                                 }}

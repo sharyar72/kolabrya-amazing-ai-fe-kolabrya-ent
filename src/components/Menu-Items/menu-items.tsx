@@ -18,15 +18,15 @@ export const GetMenuItems = () => {
 
   if (subscriptionType === 3) {
     menuItems = [
-      {
-        name: "",
-        iconSrc: "/images/close.svg",
-        onClick: () => dispatch(set_sidebar_value(false)),
-        isTooltip: true,
-        tooltipTitle: "Close Sidebar",
-        isVisible: true,
-        subscriptionRequired: false,
-      },
+      // {
+      //   name: "",
+      //   iconSrc: "/images/close.svg",
+      //   onClick: () => dispatch(set_sidebar_value(false)),
+      //   isTooltip: true,
+      //   tooltipTitle: "Close Sidebar",
+      //   isVisible: true,
+      //   subscriptionRequired: false,
+      // },
       {
         name: "Case Library",
         iconSrc: "/images/home.svg",
@@ -96,15 +96,15 @@ export const GetMenuItems = () => {
     ];
   } else {
     menuItems = [
-      {
-        name: "",
-        iconSrc: "/images/close.svg",
-        onClick: () => dispatch(set_sidebar_value(false)),
-        isTooltip: true,
-        tooltipTitle: "Close Sidebar",
-        isVisible: true,
-        subscriptionRequired: false,
-      },
+      // {
+      //   name: "",
+      //   iconSrc: "/images/close.svg",
+      //   onClick: () => dispatch(set_sidebar_value(false)),
+      //   isTooltip: true,
+      //   tooltipTitle: "Close Sidebar",
+      //   isVisible: true,
+      //   subscriptionRequired: false,
+      // },
       {
         name: "Case Library",
         iconSrc: "/images/home.svg",

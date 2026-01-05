@@ -85,10 +85,10 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
                 ;
                 return getResponse?.data?.body;
             } catch (err: any) {
-              
+
 
                 if (err?.response?.data?.body?.retry === true) {
-                
+
                     await waitForDelay(15000); // Wait for 15 seconds before retrying
                     return await checkStatus(); // Call retry again
                 } else {
@@ -105,17 +105,17 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
 
             try {
                 const statusData = await checkStatus();
-               
+
 
                 if (statusData && statusData.status === 0) {
-                  
+
                     await waitForDelay(15000); // 15-second delay before retrying
 
 
                     await retry(); // Recursive call
 
                 } else {
-                
+
 
                     setStreamingText(true);
                     await setChatData(statusData);
@@ -127,10 +127,10 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
             } catch (err: any) {
                 console.error("Error checking status:", err);
                 setButtonDisable(false); // Stop loader on error
-               
+
                 await waitForDelay(15000);
 
-              
+
                 await retry();
 
             }
@@ -184,7 +184,7 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
             dispatch(delete_loader_status(false))
         });
     };
-    
+
     const LayoutComponent = caseuuid ? DocumentNavbar : DashboardLayout;
     const menuItems = caseuuid ? GetDashboardMenuItems() : GetMenuItems();
 
@@ -206,10 +206,10 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
                     gap: 2,
                     height: "100vh",
                     width: "100%",
-                    alignItems : "baseline"
+                    alignItems: "baseline"
                 }}>
                     <Box className='w-full h-full  flex flex-col py-[17px] bg-[#ffffff]  rounded-xl shadow-lg'>
-                        <Box className={`bg-[${colors.secondary}] flex justify-between items-center p-4 rounded-t-xl`}>
+                        <Box className={`flex justify-between items-center p-4 rounded-t-xl`} style={{ backgroundColor: colors.secondary }}>
                             <Typography
                                 sx={{
                                     textAlign: "left",
@@ -222,8 +222,8 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
                                 Text Enhancement
                             </Typography>
                         </Box>
-                        <Box sx={{ padding: "12px", borderRadius: "10px", marginX: "12px", marginTop: "30px" , border : "1px solid " }} >
-                            <textarea  onKeyPress={(e) => handleKeyPress(e, sendingResponse)} disabled={buttonDisable} onChange={(e) => setQuestion(e.target.value)} className="w-full outline-none p-2" rows={13} value={question} placeholder="Here, you can enter text along with specific instructions. For example, you might ask to revise a paragraph and make it more concise "></textarea>
+                        <Box sx={{ padding: "12px", borderRadius: "10px", marginX: "12px", marginTop: "30px", border: "1px solid " }} >
+                            <textarea onKeyPress={(e) => handleKeyPress(e, sendingResponse)} disabled={buttonDisable} onChange={(e) => setQuestion(e.target.value)} className="w-full outline-none p-2" rows={13} value={question} placeholder="Here, you can enter text along with specific instructions. For example, you might ask to revise a paragraph and make it more concise "></textarea>
                             <Box sx={{ display: "flex", justifyContent: "space-between", paddingY: 1 }}>
                                 <button type="button" disabled={buttonDisable} >
                                     <AudioRecorder buttonDisable={buttonDisable} settingRecordQuestion={settingRecordQuestion} />
@@ -245,7 +245,7 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
                     </Box>
 
                     <Box className="w-full h-full  flex flex-col py-2 bg-[#ffffff]  rounded-xl shadow-lg">
-                        <Box className={`bg-[${colors.secondary}] flex justify-between items-center p-4 rounded-t-xl`}>
+                        <Box className={`flex justify-between items-center p-4 rounded-t-xl`} style={{ backgroundColor: colors.secondary }}>
                             <Typography className="text-white flex gap-2 font-semibold text-xl " sx={{ fontSize: "18px" }} >
                                 Kolabrya's Output
                             </Typography>

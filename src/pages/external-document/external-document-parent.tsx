@@ -6,10 +6,10 @@ import ExternalDocument from './external-document'
 const ExternalDocumentExternal = () => {
   return (
     <>
-      <DashboardLayout menuItems={GetMenuItems()}>
-        <ExternalDocument/>
+      <DashboardLayout padding={false} menuItems={GetMenuItems()}>
+        <ExternalDocument />
       </DashboardLayout>
-      
+
     </>
   )
 }
