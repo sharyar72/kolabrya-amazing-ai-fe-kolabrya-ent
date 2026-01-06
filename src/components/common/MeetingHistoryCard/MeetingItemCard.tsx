@@ -102,33 +102,9 @@ const MeetingItemCard: React.FC<MeetingItemCardProps> = ({
                 >
                     <Typography variant="body2" sx={{ color: '#6B7280', fontSize: '14px' }}>{date}</Typography>
                     <Box component="span" sx={{ color: '#D1D5DB' }}>•</Box>
-                    <Typography variant="body2" sx={{ color: '#6B7280', fontSize: '14px' }}>{duration}</Typography>
-                    <Box component="span" sx={{ color: '#D1D5DB' }}>•</Box>
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            color: '#6B7280',
-                            fontSize: '14px',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap'
-                        }}
-                    >
-                        {participants.join(', ')}
-                    </Typography>
-                    <Box component="span" sx={{ color: '#D1D5DB' }}>•</Box>
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            color: colors.button,
-                            fontWeight: 600,
-                            fontSize: '14px',
-                            cursor: 'pointer',
-                            '&:hover': { textDecoration: 'underline' }
-                        }}
-                    >
-                        {caseName}
-                    </Typography>
+                    <Typography variant="body2" sx={{ color: '#6B7280', fontSize: '14px' }} >Duration : {duration}</Typography>
+
+
                 </Box>
             </Box>
 

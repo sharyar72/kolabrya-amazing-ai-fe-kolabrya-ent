@@ -22,18 +22,17 @@ const CommonModal: React.FC<CommonModalProps> = ({
   width,
   height,
 }) => {
- 
+
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500 bg-opacity-75"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-gray-500 bg-opacity-75"
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`relative bg-white rounded-lg shadow-xl transition-all transform ${
-          bigPopup ? "w-full lg:w-[60%] md:w-[70%] sm:w-[90%]" : "max-w-[40%]"
-        }`}
+        className={`relative bg-white rounded-lg shadow-xl transition-all transform ${bigPopup ? "w-full lg:w-[60%] md:w-[70%] sm:w-[90%]" : "max-w-[40%]"
+          }`}
         style={{
           width: width ? `${width}%` : undefined, // Apply width dynamically
           height: height ? `${height}vh` : "auto",
