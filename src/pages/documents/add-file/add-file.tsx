@@ -33,7 +33,7 @@ const AddFiles: React.FC<AddFilesProps> = ({ caseUuid, onClose, open , getData }
        const { caseFile, caseDocument, caseLoading, error, } = useAppSelector((state: RootState) => state.fileCase);
     const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const [caseDoc, setCaseDoc] = useState<any>()
-    const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
+    const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const [loading, setLoading] = useState(false)
     const [fileData, setFileData] = useState<FileDataDetail[]>([]);
     const [casefilesData, setCasefilesData] = useState<any[]>([]);

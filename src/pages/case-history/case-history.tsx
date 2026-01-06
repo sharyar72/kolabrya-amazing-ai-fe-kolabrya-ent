@@ -78,7 +78,7 @@ const CaseHistory = () => {
     console.log({ interviewData });
     // useEffect(() => {
     //     if (requestUuid) {
-    //         navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/videos/${requestUuid}.mp4`);
+    //         navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/videos/${requestUuid}.mp4`);
     //     }
     // }, [requestUuid])
     const openEdit = () => {

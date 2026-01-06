@@ -144,14 +144,14 @@ const MeetingHistoryCard = ({
   };
 
   const downloadVideo = async (botId: string) => {
-    navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/videos/${botId}.mp4`);
+    navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/videos/${botId}.mp4`);
   };
 
   const downloadTranscript = async (botId: string) => {
     dispatch(downloadMeeting(botId))
       .then((response) => {
         if (response.code === 200) {
-          navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/transcription/${response?.body?.fileName}`);
+          navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/transcription/${response?.body?.fileName}`);
         }
       })
       .catch((err) => {

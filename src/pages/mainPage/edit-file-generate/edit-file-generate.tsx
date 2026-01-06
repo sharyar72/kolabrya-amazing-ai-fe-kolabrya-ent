@@ -33,7 +33,7 @@ const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, ca
   const dispatch = useAppDispatch();
   const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const [caseDoc, setCaseDoc] = useState<any>()
-  const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
+  const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
   const [loading, setLoading] = useState(false)
   const [fileData, setFileData] = useState<FileDataDetail[]>([]);
   const [casefilesData, setCasefilesData] = useState<any[]>([]);
@@ -344,7 +344,7 @@ const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, ca
                                     className="bg-[#e6f4ff] items-center text-[10px] mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between p-1"
                                   >
                                     <span onClick={() => {
-                                      navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/download-file/${caseUuid}/${cases?.fileName}`)
+                                      navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/download-file/${caseUuid}/${cases?.fileName}`)
                                     }}>
                                       {cases?.fileName?.length < 20
                                         ? cases?.fileName

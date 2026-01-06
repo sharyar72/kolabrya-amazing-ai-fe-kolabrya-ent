@@ -26,7 +26,7 @@ interface FeedbackProps {
 
 const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
   const [showEditor, setEditor] = useState(false);
-  const fileLimit: any = process.env.REACT_APP_FILE_LIMIT;
+  const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
 
 
 

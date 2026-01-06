@@ -23,7 +23,7 @@ export const SignUpPage = () => {
     const [loader, setLoader] = useState(false);
     const { userType } = useParams();
 
-    const socailLogin = process.env.REACT_APP_SOCIAL_LOGIN;
+    const socailLogin = import.meta.env.VITE_SOCIAL_LOGIN;
     
     // Set default subscriptionType to 1 (Lawyer/Investigator) as requested.
     const DEFAULT_SUBSCRIPTION_TYPE = 1; 

@@ -41,7 +41,7 @@ const ClearThread = ({
       const response = await HttpService.CoreApiGet(`access/download-transcript/${botId}`);
       if (response.status === 200) {
       
-        navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/transcription/${response?.data?.body?.fileName}`)
+        navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/transcription/${response?.data?.body?.fileName}`)
         
       } else {
         console.error("Unexpected response status:", response.status);

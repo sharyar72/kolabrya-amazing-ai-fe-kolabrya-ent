@@ -9,7 +9,7 @@ import { useAppDispatch, useAppSelector } from 'store/store-hooks';
 const AutoLogout: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const min = process.env.REACT_APP_AUTO_LOGOUT_TIME;
+  const min = import.meta.env.VITE_AUTO_LOGOUT_TIME;
   const { subscription, subscriptionType } = useAppSelector(
     (state) => state.userReducer.value
   );

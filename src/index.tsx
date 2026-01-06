@@ -9,7 +9,7 @@ const root = ReactDOM.createRoot(document.getElementById("root") as Element);
 
 const RootComponent = () => {
   useEffect(() => { // Move useEffect inside a component
-    if (process.env.REACT_APP_NODE_ENV === "production") {
+    if (import.meta.env.VITE_NODE_ENV === "production") {
       console.clear();
       console.log = () => {};
       console.warn = () => {};

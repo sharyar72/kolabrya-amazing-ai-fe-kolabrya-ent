@@ -77,7 +77,7 @@ interface UploadFileCaseProps {
 
 const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, deleteChat, postQuestion, deleteSaveChat, caseUuid, reportComponent, showLibrary, removeFile, buttonDisable, transcript, handleFileChange, libraryName, library, onClose, fileInputRef, removeLibrary, handleButtonClick, saveResponseName, removeSaveLibraryFile, saveLibrary, audioFromLibrary, audioName, removeAudioFile, showOldUi }) => {
     const dispatch = useAppDispatch();
-    const transcriptDisplay = process.env.REACT_APP_BUTTON_DISPLAY
+    const transcriptDisplay = import.meta.env.VITE_BUTTON_DISPLAY
     const [singleCaseLoading, setSingleCaseLoading] = useState(false);
     const [singleCaseData, setSingleCaseData] = useState([])
     const casesData = useSelector(selectCases);

@@ -62,7 +62,7 @@ const InsuranceReportEdit = () => {
   const downloadFile = async (fileuuid: string, downloadFileuuid: string) => {
     // Assuming this URL construction is correct based on your original code
     await navigate(
-      `${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/doc-inhance/${fileuuid}/${downloadFileuuid}`
+      `${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/doc-inhance/${fileuuid}/${downloadFileuuid}`
     );
   };
 

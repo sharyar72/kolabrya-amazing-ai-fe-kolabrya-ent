@@ -66,7 +66,7 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
     const transcript = useAppSelector(state => state.files.transcript);
     const libraryName = useAppSelector(state => state.files.libraryCase);
     const audioName = useAppSelector(state => state.files.audioCase);
-    const cite = process.env.REACT_APP_CITATION_BUTTON
+    const cite = import.meta.env.VITE_CITATION_BUTTON
     // useEffect(() => {
     //     if (settingCitation && activeTab === "file-analysis") {
     //         if (selectedText) {

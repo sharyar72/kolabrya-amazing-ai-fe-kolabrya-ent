@@ -89,7 +89,7 @@ const SingleAudioTranscript = () => {
         try {
             const response = await HttpService.CoreApiGet(`voice/download-transcript/${requestUuid}`);
             const { data } = response;
-            navigate(`${process.env.REACT_APP_CORE_BASE_VIDEO_URL}/speech-to-text/${data?.body?.botId}/${data?.body?.fileName}`);
+            navigate(`${import.meta.env.VITE_CORE_BASE_VIDEO_URL}/speech-to-text/${data?.body?.botId}/${data?.body?.fileName}`);
         } catch (error: any) { }
     };
 
