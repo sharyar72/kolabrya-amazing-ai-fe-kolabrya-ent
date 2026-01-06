@@ -38,65 +38,65 @@ interface CaseFile {
   caseFileName: string;
   caseFileUuid: string;
 }
-const mockData = {
-  "code": 200,
-  "codeMessage": "Request successful",
-  "message": "Success",
-  "body": {
-    "2025-07-01": [
-      {
-        "roomUuid": "2e4d9299-825e-4747-894e-c40bb90d72ef",
-        "title": null,
-        "botId": "42ddc158-a349-4cf3-af96-5374a0a48ff3",
-        "createdAt": "2025-07-01 06:24:01",
-        "finalSummary": null,
-        "startTime": "2025-07-01T10:24:44.000Z",
-        "endTime": "2025-07-01T10:26:16.000Z",
-        "recallVideoStatus": 1,
-        "videoUrl": "https://prdkolabryarecallvideos.blob.core.windows.net/prd-kolabrya-recall-videos/42ddc158-a349-4cf3-af96-5374a0a48ff3.mp4?sv=2025-11-05&st=2026-01-05T15%3A28%3A48Z&se=2026-01-05T16%3A30%3A20Z&sr=b&sp=r&sig=MeYOMzvyRMQnEkM67j7MJFLd9cKbhtNGyVutUjSAN2s%3D"
-      }
-    ],
-    "2025-04-23": [
-      {
-        "roomUuid": "283fb8ec-ddc8-49c8-9f32-2032ee17ab18",
-        "title": "Breaking Through the Glass Ceiling",
-        "botId": "efcc0887-ddc8-4b61-8910-e68b3315e93e",
-        "createdAt": "2025-04-23 09:34:49",
-        "finalSummary": " ",
-        "startTime": "2025-04-23T13:35:37.000Z",
-        "endTime": "2025-04-23T13:38:06.000Z",
-        "recallVideoStatus": 1,
-        "videoUrl": "https://prdkolabryarecallvideos.blob.core.windows.net/prd-kolabrya-recall-videos/efcc0887-ddc8-4b61-8910-e68b3315e93e.mp4?sv=2025-11-05&st=2026-01-05T15%3A28%3A48Z&se=2026-01-05T16%3A31%3A17Z&sr=b&sp=r&sig=%2FRwRkTrWHluiAHfkY8kNI5WMptUh07UZ2YLfWNIIj%2FA%3D"
-      }
-    ],
-    "2025-01-16": [
-      {
-        "roomUuid": "f5c3fb06-73f2-420b-8ec9-26f7f5b5c3d2",
-        "title": "\"Addressing Misinformation and Difficult Conversations\"",
-        "botId": "5c93df17-97c8-4c35-8514-4eaa3d365374",
-        "createdAt": "2025-01-16 05:31:31",
-        "finalSummary": " ",
-        "startTime": "2025-01-16T10:32:03.000Z",
-        "endTime": "2025-01-16T11:19:18.000Z",
-        "recallVideoStatus": 2,
-        "videoUrl": "https://kolabrya.ai:3001/videos/5c93df17-97c8-4c35-8514-4eaa3d365374.mp4"
-      }
-    ],
-    "2025-01-14": [
-      {
-        "roomUuid": "52e53c42-77b7-4d1c-a4bd-2f800e5fadaf",
-        "title": "\"Overcoming Challenges: A Personal Journey\"",
-        "botId": "c936e985-b657-4536-9a72-ebb2ccfa8620",
-        "createdAt": "2025-01-14 09:08:07",
-        "finalSummary": " ",
-        "startTime": "2025-01-14T14:08:29.000Z",
-        "endTime": "2025-01-14T14:11:56.000Z",
-        "recallVideoStatus": 2,
-        "videoUrl": "https://kolabrya.ai:3001/videos/c936e985-b657-4536-9a72-ebb2ccfa8620.mp4"
-      }
-    ]
-  }
-}
+// const mockData = {
+//   "code": 200,
+//   "codeMessage": "Request successful",
+//   "message": "Success",
+//   "body": {
+//     "2025-07-01": [
+//       {
+//         "roomUuid": "2e4d9299-825e-4747-894e-c40bb90d72ef",
+//         "title": null,
+//         "botId": "42ddc158-a349-4cf3-af96-5374a0a48ff3",
+//         "createdAt": "2025-07-01 06:24:01",
+//         "finalSummary": null,
+//         "startTime": "2025-07-01T10:24:44.000Z",
+//         "endTime": "2025-07-01T10:26:16.000Z",
+//         "recallVideoStatus": 1,
+//         "videoUrl": "https://prdkolabryarecallvideos.blob.core.windows.net/prd-kolabrya-recall-videos/42ddc158-a349-4cf3-af96-5374a0a48ff3.mp4?sv=2025-11-05&st=2026-01-05T15%3A28%3A48Z&se=2026-01-05T16%3A30%3A20Z&sr=b&sp=r&sig=MeYOMzvyRMQnEkM67j7MJFLd9cKbhtNGyVutUjSAN2s%3D"
+//       }
+//     ],
+//     "2025-04-23": [
+//       {
+//         "roomUuid": "283fb8ec-ddc8-49c8-9f32-2032ee17ab18",
+//         "title": "Breaking Through the Glass Ceiling",
+//         "botId": "efcc0887-ddc8-4b61-8910-e68b3315e93e",
+//         "createdAt": "2025-04-23 09:34:49",
+//         "finalSummary": " ",
+//         "startTime": "2025-04-23T13:35:37.000Z",
+//         "endTime": "2025-04-23T13:38:06.000Z",
+//         "recallVideoStatus": 1,
+//         "videoUrl": "https://prdkolabryarecallvideos.blob.core.windows.net/prd-kolabrya-recall-videos/efcc0887-ddc8-4b61-8910-e68b3315e93e.mp4?sv=2025-11-05&st=2026-01-05T15%3A28%3A48Z&se=2026-01-05T16%3A31%3A17Z&sr=b&sp=r&sig=%2FRwRkTrWHluiAHfkY8kNI5WMptUh07UZ2YLfWNIIj%2FA%3D"
+//       }
+//     ],
+//     "2025-01-16": [
+//       {
+//         "roomUuid": "f5c3fb06-73f2-420b-8ec9-26f7f5b5c3d2",
+//         "title": "\"Addressing Misinformation and Difficult Conversations\"",
+//         "botId": "5c93df17-97c8-4c35-8514-4eaa3d365374",
+//         "createdAt": "2025-01-16 05:31:31",
+//         "finalSummary": " ",
+//         "startTime": "2025-01-16T10:32:03.000Z",
+//         "endTime": "2025-01-16T11:19:18.000Z",
+//         "recallVideoStatus": 2,
+//         "videoUrl": "https://kolabrya.ai:3001/videos/5c93df17-97c8-4c35-8514-4eaa3d365374.mp4"
+//       }
+//     ],
+//     "2025-01-14": [
+//       {
+//         "roomUuid": "52e53c42-77b7-4d1c-a4bd-2f800e5fadaf",
+//         "title": "\"Overcoming Challenges: A Personal Journey\"",
+//         "botId": "c936e985-b657-4536-9a72-ebb2ccfa8620",
+//         "createdAt": "2025-01-14 09:08:07",
+//         "finalSummary": " ",
+//         "startTime": "2025-01-14T14:08:29.000Z",
+//         "endTime": "2025-01-14T14:11:56.000Z",
+//         "recallVideoStatus": 2,
+//         "videoUrl": "https://kolabrya.ai:3001/videos/c936e985-b657-4536-9a72-ebb2ccfa8620.mp4"
+//       }
+//     ]
+//   }
+// }
 
 const dummyCaseFiles: CaseFile[] = [
   { caseFileName: "Case File A", caseFileUuid: "uuid-001" },
@@ -282,11 +282,11 @@ const Meetinghistory = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    // setMeetingData(state?.data);
-    setMeetingData(mockData?.body)
+    setMeetingData(state?.data);
+    // setMeetingData(mockData?.body)
 
     // }, [state]);
-  }, [mockData]);
+  }, [state]);
   const downloadVideo = async (videoUrl: string) => {
     navigate(videoUrl);
   };
