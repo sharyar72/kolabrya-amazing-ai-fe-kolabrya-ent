@@ -12,13 +12,14 @@ import colors from "styles/color";
 import { projectName } from "utils/functions";
 import CommonModal from "components/common/Modal/common-modal";
 import MenuIcon from '@mui/icons-material/Menu';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import DefaultModal from "components/common/DefaultModal"; // Re-importing default modal
+import { MainNavbar } from "components/common";
 
 // --- Type Definitions ---
 type MenuItem = {
   name: string,
   iconSrc: string,
+  icon?: any; // Add this line
   route?: string;
   isTooltip: boolean,
   tooltipTitle: string,
@@ -63,49 +64,11 @@ const DashboardLayout = ({
     dispatch(set_sidebar_value(!closeSideBar))
   }
 
-  // --- State and Refs for Header Menu ---
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [menubar, setMenuBar] = useState(false)
   const dispatch = useAppDispatch();
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const styles = getStyles<StylesClasses>(defaultStyles, customStyles);
 
-  // Function to close menu on outside click
-  const handleClickOutside = (event: MouseEvent) => {
-    if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-      setMenuBar(false);
-    }
-  };
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  // Logout Function
-  const logout = () => {
-    dispatch(clearUserData());
-
-    const keysToPreserve = [
-      "persist:chatLimit",
-      "persist:jurdistion_law_things",
-      "persist:userGotIt"
-    ];
-
-    Object.keys(localStorage).forEach((key) => {
-      if (!keysToPreserve.includes(key) && key !== "sessionId") {
-        localStorage.removeItem(key);
-      }
-    });
-
-    if (subscription === false && subscriptionType === 3) {
-      navigate(routes.magicSignup);
-    } else {
-      navigate(routes.login);
-    }
-  };
+  // --- END: Search State and Handlers ---
   // ------------------------------------
 
   useEffect(() => {
@@ -156,88 +119,13 @@ const DashboardLayout = ({
               justifyContent: 'flex-end',
               padding: '0 20px',
               // Dynamic width and margin to fit next to the sidebar
-              width: `calc(100% - ${closeSideBar ? "70px" : "260px"})`,
+              width: `calc(100% - ${closeSideBar ? "70px" : "240px"})`,
               // marginLeft: closeSideBar ? "70px" : "260px", 
               transition: 'margin-left 0.3s ease-in-out, width 0.3s ease-in-out',
             }}
           >
             {/* Right side items (User Profile/Logout) */}
-            <Box className="cursor-default relative" sx={{ display: 'flex', alignItems: 'center' }}>
-
-              {/* User Initials and Email Trigger */}
-              <Box onClick={() => setMenuBar(!menubar)} sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-                {image ? (
-                  <Box sx={{ width: 36, height: 36, borderRadius: '50%' }} component="img" src={image} />
-                ) : (
-                  <Box
-                    sx={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      backgroundColor: '#005da6', // Darker blue for profile initial bubble
-                      color: 'white',
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 16,
-                      flexShrink: 0
-                    }}
-                  >
-                    {initials}
-                  </Box>
-                )}
-
-                {/* Email (Visible only if enough space, usually hidden) */}
-                <Typography sx={{ mx: 2, color: 'black', fontSize: 16, display: { xs: 'none', md: 'block' } }}>{email}</Typography>
-                <KeyboardArrowDownIcon sx={{ color: 'black', fontSize: 20 }} />
-              </Box>
-
-              {/* Dropdown Menu */}
-              {menubar && (
-                <Box ref={menuRef} sx={{
-                  position: 'absolute',
-                  top: '100%',
-                  right: 0,
-                  mt: 1,
-                  backgroundColor: '#fff',
-                  boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-                  borderRadius: '6px',
-                  zIndex: 1050,
-                  minWidth: '150px'
-                }}>
-                  {subscription ? (
-                    <Typography
-                      onClick={() => { navigate('/changePassword'); setMenuBar(false); }}
-                      sx={{
-                        paddingY: 1,
-                        paddingX: 3,
-                        '&:hover': {
-                          background: "#f1f5f9",
-                          cursor: "pointer"
-                        },
-                      }}
-                    >
-                      Settings
-                    </Typography>
-                  ) : null}
-                  <Typography
-                    sx={{
-                      paddingX: 3,
-                      paddingY: 1,
-                      '&:hover': {
-                        background: "#f1f5f9",
-                        cursor: "pointer"
-                      },
-                      borderTop: subscription ? '1px solid #e2e8f0' : 'none'
-                    }}
-                    onClick={logout}
-                  >
-                    Logout
-                  </Typography>
-                </Box>
-              )}
-            </Box>
+            <MainNavbar />
           </Box>
           {/* --- END TOP NAVBAR / HEADER --- */}
 
@@ -245,7 +133,7 @@ const DashboardLayout = ({
           {/* --- SIDEBAR CONTAINER --- */}
           <Box sx={{
             // Dynamic width
-            width: closeSideBar ? "70px" : "260px",
+            width: closeSideBar ? "70px" : "240px",
             transition: 'width 0.3s ease-in-out',
             height: "100vh",
             position: "fixed", // Changed to fixed to stay on the left
@@ -330,21 +218,24 @@ const DashboardLayout = ({
             <Box {...styles("yNavItems")} >
 
               {/* --- 2. MAIN MENU ITEMS --- */}
-              {mainItems.map((item, index) => (
-                <Box onClick={() => handleMenuClick(item)} key={index}>
-                  <Menu
-                    menuItems={menuItems}
-                    name={item.name}
-                    isNew={item?.isNew}
-                    imgSrc={item.iconSrc}
-                    route={item?.route ? item.route : ''}
-                    subscriptionRequired={item?.subscriptionRequired}
-                    onNavigate={handleMenuNavigation}
-                    closeSideBar={closeSideBar} // Pass the state
-                  />
-                </Box>
-              ))}
 
+              <div className="flex-1 p-1 space-y-2">
+                {mainItems.map((item, index) => (
+                  <Box onClick={() => handleMenuClick(item)} key={index}>
+                    <Menu
+                      menuItems={menuItems}
+                      name={item.name}
+                      isNew={item?.isNew}
+                      imgSrc={item.iconSrc}
+                      icon={item?.icon}
+                      route={item?.route ? item.route : ''}
+                      subscriptionRequired={item?.subscriptionRequired}
+                      onNavigate={handleMenuNavigation}
+                      closeSideBar={closeSideBar} // Pass the state
+                    />
+                  </Box>
+                ))}
+              </div>
               {/* --- 3. DIVIDER (Hidden when closed) --- */}
               {/* {!closeSideBar && (
                  <Divider sx={{ my: 2, borderColor: '#e2e8f0' }} />
@@ -381,6 +272,7 @@ const DashboardLayout = ({
                     name={item.name}
                     isNew={item?.isNew}
                     imgSrc={item.iconSrc}
+                    icon={item?.icon}
                     route={item?.route ? item.route : ''}
                     subscriptionRequired={item?.subscriptionRequired}
                     onNavigate={handleMenuNavigation}
@@ -397,9 +289,9 @@ const DashboardLayout = ({
             {...styles('childContainer')}
             sx={{
               paddingTop: '70px', // Space for the fixed header
-              width: `calc(100% - ${closeSideBar ? "70px" : "260px"})`,
-              marginLeft: closeSideBar ? "70px" : "260px",
-              marginTop: padding ? "80px" : "70px",
+              width: `calc(100% - ${closeSideBar ? "70px" : "240px"})`,
+              marginLeft: closeSideBar ? "70px" : "240px",
+              marginTop: padding ? "70px" : "60px",
               padding: padding ? "20px" : "0px",
               transition: 'margin-left 0.3s ease-in-out, width 0.3s ease-in-out',
               height: '90vh',
@@ -426,6 +318,7 @@ const DashboardLayout = ({
 
 interface MenuProps {
   imgSrc: string;
+  icon?: any; // Add this line
   route: string;
   name: string;
   menuItems: {
@@ -439,7 +332,7 @@ interface MenuProps {
   closeSideBar: boolean; // Prop for minimized state
 }
 
-const Menu: React.FC<MenuProps> = ({ menuItems, imgSrc, route, name, isNew, subscriptionRequired, onNavigate, closeSideBar }) => {
+const Menu: React.FC<MenuProps> = ({ menuItems, imgSrc, icon: Icon, route, name, isNew, subscriptionRequired, onNavigate, closeSideBar }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -471,10 +364,10 @@ const Menu: React.FC<MenuProps> = ({ menuItems, imgSrc, route, name, isNew, subs
           flexDirection: closeSideBar ? 'column' : 'row',
           alignItems: 'center',
           gap: closeSideBar ? 0.5 : 1.5,
-          padding: closeSideBar ? "10px 0px" : "10px 8px",
+          padding: "8px 12px",
           justifyContent: closeSideBar ? 'center' : 'flex-start',
           cursor: "pointer",
-          mb: closeSideBar ? '16px' : '4px',
+          // mb: closeSideBar ? '16px' : '4px',
           '&:hover': {
             backgroundColor: isActive ? '#004a87' : '#f1f5f9',
           },
@@ -484,18 +377,36 @@ const Menu: React.FC<MenuProps> = ({ menuItems, imgSrc, route, name, isNew, subs
         }}
       >
         {/* Icon */}
-        <Box
-          component="img"
-          src={imgSrc}
-          className="w-[20px] h-[20px]"
-          sx={{
-            width: "20px",
-            height: "20px",
-            filter: isActive ? "brightness(0) invert(1)" : "none",
-            opacity: isActive ? 1 : 0.7,
-            flexShrink: 0
-          }}
-        />
+        {Icon ? (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: isActive ? '#fff' : colors?.secondary,
+              // opacity: isActive ? 1 : 0.7,
+              fontSize: '20px',
+              flexShrink: 0,
+              fontWeight: 500,
+              transition: 'all 0.3s ease'
+            }}
+          >
+            <Icon size={18} />
+          </Box>
+        ) : (
+          <Box
+            component="img"
+            src={imgSrc}
+            className="w-[20px] h-[20px]"
+            sx={{
+              width: "20px",
+              height: "20px",
+              filter: isActive ? "brightness(0) invert(1)" : "none",
+              opacity: isActive ? 1 : 0.7,
+              flexShrink: 0
+            }}
+          />
+        )}
 
         {/* Text and Badge (Hidden when sidebar is closed) */}
         {!closeSideBar && (
@@ -503,9 +414,10 @@ const Menu: React.FC<MenuProps> = ({ menuItems, imgSrc, route, name, isNew, subs
             color={isActive ? '#fff' : '#334155'}
             fontSize="14px"
             sx={{
-              fontWeight: isActive ? 600 : 500,
+              fontWeight: 500,
               flexGrow: 1,
               display: "flex",
+              fontSize: closeSideBar ? "12px" : "14px",
               alignItems: "center",
               justifyContent: 'space-between',
               whiteSpace: 'nowrap',

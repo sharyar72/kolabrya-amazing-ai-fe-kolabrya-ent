@@ -8,7 +8,7 @@ const styles: Styles<StylesClasses> = {
     // display: "flex",
     height: "100vh",
     position: "relative",
-    bgcolor : "",
+    bgcolor: "",
     // padding : "20px"
 
   },
@@ -31,7 +31,7 @@ const styles: Styles<StylesClasses> = {
     // display: "flex",
     // flexDirection: "column",
     alignItems: "center",
-   
+
     // borderRadius : "16px",
     position: "relative",
     // minHeight : "70vh",
@@ -40,7 +40,7 @@ const styles: Styles<StylesClasses> = {
     padding: "10px",
     // marginTop : "100px",
     // backgroundColor : "white",
-     paddingY: "20px",
+    paddingY: "20px",
   },
 
   container: {
@@ -51,14 +51,14 @@ const styles: Styles<StylesClasses> = {
     position: "fixed",
     height: `${headerHeight}`,
     display: "flex",
-    flexGrow : 1,
+    flexGrow: 1,
     alignItems: "center",
     padding: "0 20px",
-    width : "100%",
+    width: "100%",
     // marginBottom : '100px',
     boxShadow: "1px 7px 8px -7px #b5b5b559",
-    zIndex : 20,
-    backgroundColor :  'white'
+    zIndex: 20,
+    backgroundColor: 'white'
   },
 
   main: {
@@ -71,10 +71,10 @@ const styles: Styles<StylesClasses> = {
 
   yNavItems: {
     display: "flex",
-    
+
     flexDirection: "column",
     gap: "15px",
- 
+
     "& img": {
       cursor: "pointer",
     },
@@ -95,7 +95,7 @@ const styles: Styles<StylesClasses> = {
   },
 
   menuItem: {
-    
+
     boxSizing: "content-box",
   },
   modalWrapper: {
@@ -115,19 +115,19 @@ const styles: Styles<StylesClasses> = {
     right: 5,
   },
   mainContainer: {
-   display : "flex", 
-  //  paddingY : "100px" , 
-  //  paddingX : "10px", 
-   bgcolor : colors.primary ,
-   gap : 1,
-   height : "100vh",
-   
+    display: "flex",
+    //  paddingY : "100px" , 
+    //  paddingX : "10px", 
+    bgcolor: colors.primary,
+    gap: 1,
+    height: "100vh",
+
   },
-  childContainer : {
-    height : "85vh",
-    overflowY : "hidden",
-    overflowX : "hidden",
-    width : "100%"
+  childContainer: {
+    height: "85vh",
+    overflowY: "scroll",
+    overflowX: "hidden",
+    width: "100%"
   }
 };
 

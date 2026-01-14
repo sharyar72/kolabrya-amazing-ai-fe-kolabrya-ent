@@ -3,6 +3,52 @@ import AllegationEntryForm from "components/AllegationTable/allegation-table";
 import Accordion from "components/common/Accordian/AccordianComponent";
 import UserInput from "components/userInput/userInput";
 import React, { useEffect, useState } from "react";
+import {
+  MdOutlineQuestionAnswer,
+  MdOutlineAssignment,
+  MdOutlineFactCheck,
+  MdOutlineHistory,
+  MdOutlineGavel,
+  MdOutlineBalance,
+  MdOutlinePerson,
+  MdOutlinePolicy,
+  MdOutlineRule,
+  MdOutlineAssessment,
+  MdHelpOutline,
+  MdInfoOutline,
+  MdOutlineEdit,
+  MdOutlineDescription,
+  MdOutlineContentPaste,
+  MdOutlineFeedback,
+  MdOutlineArticle,
+  MdOutlineHelpCenter
+} from "react-icons/md";
+
+const questionIcons = [
+  <MdHelpOutline />,
+  <MdInfoOutline />,
+  <MdOutlineQuestionAnswer />,
+  <MdOutlineAssignment />,
+  <MdOutlineEdit />,
+  <MdOutlineDescription />,
+  <MdOutlineContentPaste />,
+  <MdOutlineFeedback />,
+  <MdOutlineArticle />,
+  <MdOutlineHelpCenter />
+];
+
+const sectionIcons = [
+  <MdOutlineQuestionAnswer />,
+  <MdOutlineAssignment />,
+  <MdOutlineFactCheck />,
+  <MdOutlineHistory />,
+  <MdOutlineGavel />,
+  <MdOutlineBalance />,
+  <MdOutlinePerson />,
+  <MdOutlinePolicy />,
+  <MdOutlineRule />,
+  <MdOutlineAssessment />
+];
 
 interface DetailAccordianProps {
   onQueryDataChange?: (data: any) => void;
@@ -11,7 +57,8 @@ interface DetailAccordianProps {
   parentElement?: any;
   openSections?: string[]; // Track open sections in parent
   toggleAccordion?: (sectionId: string) => void;
-  isEdit?: Boolean
+  isEdit?: Boolean;
+  queryData?: any[];
 }
 
 const DetailAccordion: React.FC<DetailAccordianProps> = ({
@@ -21,7 +68,8 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
   openSections,
   parentElement,
   toggleAccordion,
-  isEdit
+  isEdit,
+  queryData
 }) => {
   const [questions, setQuestions] = useState<any[]>([]);
 
@@ -31,17 +79,24 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
       setQuestions(
         accordionData.map((section: any) => ({
           ...section,
-          questions: section.questions.map((question: any) => ({
-            ...question,
-            response: {
-              ...question.response,
-              answer: question.response?.answer || "", // Ensure empty string by default
-            },
-          })),
+          questions: section.questions.map((question: any) => {
+            // Check if there's a pre-filled answer in queryData
+            const existingResponse = queryData?.find(
+              (item: any) => item.requestUuid === question.requestUuid
+            );
+
+            return {
+              ...question,
+              response: {
+                ...(question.response || {}),
+                answer: existingResponse?.request || question.response?.answer || "",
+              },
+            };
+          }),
         }))
       );
     }
-  }, [accordionData]);
+  }, [accordionData, queryData]);
 
   const handleInputChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | string,
@@ -94,25 +149,38 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
         </div>
       ) : questions.length ? (
         questions.map((section, sectionIndex) => (
-          <Accordion parentElement={parentElement} openSections={openSections} toggleAccordion={toggleAccordion} sectionId={section?.requestUuid} title={section.title} isRequired={section?.required}>
-            <div className={` block mx-auto w-[90%]`}>
+          <Accordion
+            parentElement={parentElement}
+            openSections={openSections}
+            open={openSections?.includes(section?.requestUuid)}
+            toggleAccordion={toggleAccordion}
+            sectionId={section?.requestUuid}
+            title={section.title}
+            isRequired={section?.required}
+            icon={sectionIcons[sectionIndex % sectionIcons.length]}
+          >
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mx-auto w-[95%] py-6`}>
               {section.questions.map((question: any, questionIndex: number) => (
-                <div key={questionIndex} className="py-3">
+                <div key={questionIndex} className={`flex flex-col ${question.textArea ? 'col-span-full' : ''}`}>
                   <label
                     htmlFor={question.id}
-                    className="block text-sm font-medium text-gray-700"
+                    className="flex items-start gap-2 text-[14px] font-semibold text-[#374151] mb-2 flex-grow"
                   >
-                    {isEdit && !(question?.response?.form) ?
-
-                      <UserInput userInput={question?.queryName} /> :
-                      (question?.response?.form || question?.textArea) ? null
-                        : question.queryName}
+                    <span className="flex-shrink-0 mt-0.5 text-[#0090FF]">
+                      {questionIcons[questionIndex % questionIcons.length]}
+                    </span>
+                    <span>
+                      {isEdit && !(question?.response?.form) ?
+                        <UserInput userInput={question?.queryName} /> :
+                        (question?.response?.form || question?.textArea) ? null
+                          : question.queryName}
+                    </span>
                   </label>
-                  {isEdit && !(question?.response?.form) ? (
-                    <>
-
+                  <div className="mt-auto">
+                    {isEdit && !(question?.response?.form) ? (
                       <Input
                         multiline
+                        disableUnderline
                         type="text"
                         value={question?.response?.answer}
                         id={question?.requestUuid}
@@ -121,31 +189,76 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                         }
                         rows={question.textArea ? 10 : 0}
                         placeholder={question?.placeholder}
-                        className="mt-3 p-2 block w-[95%] mx-auto rounded-md border border-blue-400 outline-none shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        sx={{
+                          width: '100%',
+                          backgroundColor: '#F9FAFB',
+                          border: '1px solid #E5E7EB',
+                          borderRadius: '16px',
+                          padding: '14px 18px',
+                          fontSize: '14px',
+                          color: '#1F2937',
+                          lineHeight: '1.5',
+                          transition: 'all 0.2s ease',
+                          '&.Mui-focused': {
+                            borderColor: '#0090FF',
+                            backgroundColor: '#fff',
+                            boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.08)'
+                          },
+                          '& .MuiInputBase-input': {
+                            '&::placeholder': {
+                              color: '#9CA3AF',
+                              opacity: 1
+                            }
+                          }
+                        }}
                       />
-                    </>
-                  ) : question?.textArea ? (
-                    <AllegationEntryForm
-                      inputText={question?.response?.answer?.trim?.() ? question.response.answer : null}
-                      handleInputChange={handleInputChange}
-                      sectionId={section?.requestUuid}
-                      requestUuid={question?.requestUuid}
-                    />
-                  ) : (
-                    <Input
-                      multiline
-                      required={!!section?.required} // Cleaner boolean check
-                      type="text"
-                      value={question?.response?.answer}
-                      id={question?.requestUuid}
-                      onChange={(e) =>
-                        handleInputChange(e, section?.requestUuid, question?.requestUuid)
-                      }
-                      placeholder={question?.placeholder}
-                      className="mt-3 p-2 block w-[95%] mx-auto rounded-md border border-blue-400 outline-none shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    />
-                  )}
-
+                    ) : question?.textArea ? (
+                      <div className="w-full">
+                        <AllegationEntryForm
+                          inputText={question?.response?.answer?.trim?.() ? question.response.answer : null}
+                          handleInputChange={handleInputChange}
+                          sectionId={section?.requestUuid}
+                          requestUuid={question?.requestUuid}
+                        />
+                      </div>
+                    ) : (
+                      <Input
+                        multiline
+                        disableUnderline
+                        required={!!section?.required}
+                        type="text"
+                        value={question?.response?.answer}
+                        id={question?.requestUuid}
+                        onChange={(e) =>
+                          handleInputChange(e, section?.requestUuid, question?.requestUuid)
+                        }
+                        placeholder={question?.placeholder}
+                        sx={{
+                          width: '100%',
+                          backgroundColor: '#F9FAFB',
+                          border: '1px solid #E5E7EB',
+                          borderRadius: '16px',
+                          padding: '14px 18px',
+                          fontSize: '14px',
+                          color: '#1F2937',
+                          lineHeight: '1.5',
+                          transition: 'all 0.2s ease',
+                          '&.Mui-focused': {
+                            borderColor: '#0090FF',
+                            backgroundColor: '#fff',
+                            boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.08)'
+                          },
+                          '& .MuiInputBase-input': {
+                            padding: 0,
+                            '&::placeholder': {
+                              color: '#9CA3AF',
+                              opacity: 1
+                            }
+                          }
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

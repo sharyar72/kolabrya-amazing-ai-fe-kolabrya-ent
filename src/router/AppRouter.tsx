@@ -78,10 +78,12 @@ import MedicalReport from "pages/medical-report/medical-report";
 import AISettlement from "pages/ai-settlement/ai-settlement";
 import InteractiveMap from "pages/interactive-map/interactive-map";
 import CreateBilling from "pages/create-billing/create-billing";
+import AiCaseCreationPage from "pages/ai-case-creation";
+import AddCasePage from "pages/add-case";
 
 
 const AppRouter = () => {
-  const { isLoggedIn, subscription, subscriptionType , userType } = useAppSelector(
+  const { isLoggedIn, subscription, subscriptionType, userType } = useAppSelector(
     (state) => state.userReducer.value
   );
 
@@ -145,14 +147,16 @@ const AppRouter = () => {
       <ProtectedRoute Component={MyInsuranceSummary} path={routes.myInsuranceSummaries} />
       <ProtectedRoute Component={InsuranceSummaryMagic} path={routes.magicInsuranceSummary} />
       <ProtectedRoute Component={ExternalDocumentHealthInsurance} path={routes.externalInsurance} />
-      <ProtectedRoute Component={InsuranceReportEdit} path={routes.insuranceReportEdit}/>
-      <ProtectedRoute Component={MediationReport} path={routes.medicalReport}/>
-      <ProtectedRoute Component={MedicalReport} path={routes.mediationReport}/>
-      <ProtectedRoute Component={GenerateSummaries} path={routes.generateSummaries}/>
-      <ProtectedRoute Component={AISettlement} path={routes.aiSettlement}/>
-      <ProtectedRoute Component={InteractiveMap} path={routes.InteractiveMap}/>
-      <ProtectedRoute Component={CreateBilling} path={routes.billingDetails}/>
-      <ProtectedRoute 
+      <ProtectedRoute Component={InsuranceReportEdit} path={routes.insuranceReportEdit} />
+      <ProtectedRoute Component={MediationReport} path={routes.medicalReport} />
+      <ProtectedRoute Component={MedicalReport} path={routes.mediationReport} />
+      <ProtectedRoute Component={GenerateSummaries} path={routes.generateSummaries} />
+      <ProtectedRoute Component={AISettlement} path={routes.aiSettlement} />
+      <ProtectedRoute Component={InteractiveMap} path={routes.InteractiveMap} />
+      <ProtectedRoute Component={CreateBilling} path={routes.billingDetails} />
+      <ProtectedRoute Component={AiCaseCreationPage} path={routes.aiCaseCreation} />
+      <ProtectedRoute Component={AddCasePage} path={routes.addCase} />
+      <ProtectedRoute
         path={routes.intelligentAnalysis}
         Component={WorkPlaceInvestigation}
       />
@@ -173,7 +177,7 @@ const AppRouter = () => {
         path={routes.historyDetail}
         roomId=""
       />
-      <ProtectedRoute Component={SummaryViewer} path={routes.summaryViewer}/>
+      <ProtectedRoute Component={SummaryViewer} path={routes.summaryViewer} />
       <ProtectedRoute
         Component={InsuranceMain}
         path={routes.healthInsuranceHomeInvestigation}
