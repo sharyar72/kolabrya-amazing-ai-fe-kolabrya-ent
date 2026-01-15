@@ -34,6 +34,8 @@ interface FeedbackProps {
     updateProgress?: (progress: number) => void;
     aiExtractedData?: any;
     caseUuid?: string;
+    initialCaseData?: any;
+    onDeleteFile?: (fileUuid: string, category: string) => Promise<void>;
 }
 
 interface CaseFileData {
@@ -41,7 +43,7 @@ interface CaseFileData {
     fileIndexes: number[];
 }
 
-const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid }: FeedbackProps) => {
+const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile }: FeedbackProps) => {
     const [showEditor, setEditor] = useState(false);
     const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const [assignees, setAssignees] = useState(['']);
@@ -120,7 +122,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                 : [...prevState, sectionId]
         );
     };
-    console.log({ aiExtractedData });
+    console.log({ initialCaseData });
 
 
     const handleAssigneeChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
@@ -137,6 +139,42 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
         const newAssignees = assignees.filter((_, i) => i !== index);
         setAssignees(newAssignees);
     };
+
+    useEffect(() => {
+        if (initialCaseData) {
+            if (initialCaseData.caseName) setCaseName(initialCaseData.caseName);
+
+            // Populate assignees if they exist
+            if (initialCaseData.assignees && Array.isArray(initialCaseData.assignees)) {
+                if (initialCaseData.assignees.length > 0) {
+                    if (typeof initialCaseData.assignees[0] === 'string') {
+                        setAssignees(initialCaseData.assignees);
+                    } else if (initialCaseData.assignees[0]?.email) {
+                        setAssignees(initialCaseData.assignees.map((a: any) => a.email));
+                    }
+                }
+            }
+
+            // Try to find caseQuery in caseQuery or caseData[0].caseQuery
+            const query = initialCaseData.caseQuery || initialCaseData.caseData?.[0]?.caseQuery;
+            if (query) setAccordianData(query);
+
+            // Map existing answers to queryData
+            const answers: any[] = [];
+            const targetQuery = query || accordionData;
+            targetQuery?.forEach((section: any) => {
+                section.questions?.forEach((q: any) => {
+                    if (q.response?.answer) {
+                        answers.push({
+                            requestUuid: q.requestUuid,
+                            request: q.response.answer
+                        });
+                    }
+                });
+            });
+            if (answers.length > 0) setQueryData(answers);
+        }
+    }, [initialCaseData, accordionData.length]);
 
     const handleUploadFileChange = (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
         const selectedFiles = event.target.files;
@@ -421,15 +459,12 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
 
             if (section.required) {
                 const missingChild = section.questions.find((question: any) => {
-                    const childExistsInQueryData = queryData.some(
-                        (item: any) => item.requestUuid === question.requestUuid && !(item.response?.answer)
-                    );
-                    return !childExistsInQueryData;
+                    const answerObj = queryData.find((item: any) => item.requestUuid === question.requestUuid);
+                    const hasAnswer = answerObj && answerObj.request && answerObj.request.trim() !== "";
+                    return !hasAnswer;
                 });
 
-                if (missingChild) {
-                    return missingChild;
-                }
+                if (missingChild) return missingChild;
             }
             return null;
         }, null);
@@ -742,11 +777,16 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
         if (item.id === 'case-documents') {
             return (
                 <div className="animate-fade-in w-full">
-                    <div className="bg-white border border-[#f1f5f9] rounded-[20px] p-6 mb-8 shadow-sm">
-                        <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-[16px] font-semibold text-[#1a1a1a]">
-                                Case Documents ({files.length + aiExtractedData?.caseFiles?.length})
-                            </h3>
+                    <div className="rounded-xl m-4 overflow-hidden shadow-sm border border-gray-100 bg-white transition-all duration-300 hover:shadow-md">
+                        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-white">
+                            <div className="flex items-center gap-3">
+                                <div className="text-xl bg-blue-50 text-blue-500 rounded-md p-2">
+                                    <LuFileText />
+                                </div>
+                                <h3 className="text-base font-semibold text-[#003864]">
+                                    Case Documents ({files.length + (aiExtractedData?.caseFiles?.length || 0) + (initialCaseData?.caseFiles?.length || 0)})
+                                </h3>
+                            </div>
                             <button
                                 onClick={() => {
                                     if (fileData.length > 0) {
@@ -760,7 +800,39 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                             </button>
                         </div>
 
-                        <div className="space-y-4">
+                        <div className="p-6 space-y-4">
+                            {/* Render Existing Files (for Edit Mode) */}
+                            {initialCaseData?.caseFiles?.map((file: any) => (
+                                <div key={`existing-file-${file.fileUuid}`} className="p-4 bg-white rounded-xl border border-gray-100 group">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <div className="flex items-center gap-4">
+                                            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-blue-500">
+                                                <LuFileText size={20} />
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-[14px] text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                                <p className="text-[12px] text-gray-400">Existing Document</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full border border-blue-100">
+                                                <LuCircleCheck size={14} />
+                                                <span className="text-[11px] font-bold uppercase tracking-wider">Storage</span>
+                                            </div>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (onDeleteFile) onDeleteFile(file.fileUuid, "caseFiles");
+                                                }}
+                                                className="p-1 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-md transition-colors"
+                                            >
+                                                <LuX size={18} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+
                             {casefilesData.map((category: CaseFileData) => (
                                 <div key={category.requestUuid} className="contents">
                                     {category.fileIndexes.map((fileIdx: number) => {
@@ -806,7 +878,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                                                     <div className="flex flex-wrap gap-2">
                                                         <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2.5 py-1 rounded-lg border border-blue-100 group/tag">
                                                             {/* <span className="text-[12px] font-medium">{categoryTitle}</span>
-                                                            <LuX size={12} className="cursor-pointer opacity-50 group-hover/tag:opacity-100" /> */}
+                                                        <LuX size={12} className="cursor-pointer opacity-50 group-hover/tag:opacity-100" /> */}
                                                         </div>
                                                         <button className="flex items-center gap-1 text-[12px] text-gray-400 hover:text-blue-500 font-medium transition-colors ml-1">
                                                             <LuPlus size={14} />
@@ -1110,27 +1182,256 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
         return null;
     };
 
+    const renderReviewScreen = () => {
+        return (
+            <div className="space-y-6 max-w-4xl mx-auto animate-fade-in pb-10">
+                {/* Case Info Summary */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                        <div className="flex items-center gap-2">
+                            <MdOutlineDescription className="text-blue-500 text-xl" />
+                            <h3 className="font-bold text-[#1a1a1a]">Basic Information</h3>
+                        </div>
+                        <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                    </div>
+                    <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <p className="text-[12px] font-bold text-gray-400 uppercase tracking-wider mb-1">Case Name</p>
+                            <p className="text-[15px] font-medium text-[#1a1a1a]">{caseName}</p>
+                        </div>
+                        {userType === 'assistant' && (
+                            <div>
+                                <p className="text-[12px] font-bold text-gray-400 uppercase tracking-wider mb-1">Assignees</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {assignees.filter(e => e.trim()).map((email, idx) => (
+                                        <span key={idx} className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-lg text-xs font-medium border border-blue-100">
+                                            {email}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Documents Summary */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                        <div className="flex items-center gap-2">
+                            <LuFileText className="text-blue-500 text-xl" />
+                            <h3 className="font-bold text-[#1a1a1a]">Case Documents ({files.length + (aiExtractedData?.caseFiles?.length || 0) + (initialCaseData?.caseFiles?.length || 0)})</h3>
+                        </div>
+                        <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                    </div>
+                    <div className="p-4 space-y-3">
+                        {/* Render Existing Files in Review */}
+                        {initialCaseData?.caseFiles?.map((file: any) => (
+                            <div key={`rev-ex-${file.fileUuid}`} className="flex items-center justify-between p-3 rounded-xl bg-gray-50/50 border border-gray-100">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-white rounded-lg border border-gray-200">
+                                        <LuFileText className="text-blue-500" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                        <p className="text-xs text-gray-400">Existing Document</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full border border-blue-100">
+                                    <LuCircleCheck size={14} />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Stored</span>
+                                </div>
+                            </div>
+                        ))}
+
+                        {files.map((fileArray, idx) => {
+                            const file = fileArray?.[0];
+                            if (!file) return null;
+                            return (
+                                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-gray-50/50 border border-gray-100">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-white rounded-lg border border-gray-200">
+                                            <LuFileText className="text-gray-400" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold text-[#1a1a1a] mb-0.5">{file.name}</p>
+                                            <p className="text-xs text-gray-400">{formatFileSize(file.size)}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-2.5 py-1 rounded-full border border-green-100">
+                                        <LuCircleCheck size={14} />
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">Ready</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {aiExtractedData?.caseFiles?.map((file: any, index: number) => (
+                            <div key={`ai-${index}`} className="flex items-center justify-between p-3 rounded-xl bg-gray-50/50 border border-gray-100">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-white rounded-lg border border-gray-200">
+                                        <LuFileText className="text-gray-400" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                        <p className="text-xs text-gray-400">AI Analyzed</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-2.5 py-1 rounded-full border border-green-100">
+                                    <LuCircleCheck size={14} />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Processed</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Allegations Summary (NEW) */}
+                {aiExtractedData?.allegations && Array.isArray(aiExtractedData.allegations) && aiExtractedData.allegations.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                            <div className="flex items-center gap-2">
+                                <MdOutlineAssignmentInd className="text-blue-500 text-xl" />
+                                <h3 className="font-bold text-[#1a1a1a]">Allegations</h3>
+                            </div>
+                            <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                        </div>
+                        <div className="p-6 space-y-6">
+                            {aiExtractedData.allegations.map((a: any, idx: number) => (
+                                <div key={idx} className="p-4 rounded-xl border border-blue-50 bg-blue-50/10">
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[12px] font-bold">
+                                            {idx + 1}
+                                        </div>
+                                        <h4 className="font-bold text-[#1a1a1a] text-[15px]">{a.description || a.title || "Untitled Allegation"}</h4>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        <div>
+                                            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Issues</p>
+                                            <div className="space-y-1">
+                                                {(Array.isArray(a.issues || a.incidents || a.incident) ? (a.issues || a.incidents || a.incident) : [a.issues || a.incidents || a.incident]).map((issue: any, iIdx: number) => (
+                                                    <p key={iIdx} className="text-sm text-gray-700 font-medium">• {issue}</p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-1 gap-3">
+                                            <div>
+                                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Complainants</p>
+                                                <p className="text-sm text-gray-700 font-medium">{Array.isArray(a.complainants) ? a.complainants.join(", ") : (a.complainant || "Not specified")}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Respondents</p>
+                                                <p className="text-sm text-gray-700 font-medium">{Array.isArray(a.respondents) ? a.respondents.join(", ") : (a.respondent || "Not specified")}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Witnesses</p>
+                                                <p className="text-sm text-gray-700 font-medium">{Array.isArray(a.witnesses) ? a.witnesses.join(", ") : (a.witness || "Not specified")}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Investigation Details Summary */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                        <div className="flex items-center gap-2">
+                            <HiMiniSparkles className="text-blue-500 text-xl" />
+                            <h3 className="font-bold text-[#1a1a1a]">Investigation Details</h3>
+                        </div>
+                        <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                    </div>
+                    <div className="p-6 space-y-8">
+                        {accordionData.map((section: any) => {
+                            const sectionQueries = queryData.filter(q =>
+                                section.questions.some((sq: any) => sq.requestUuid === q.requestUuid)
+                            );
+
+                            if (sectionQueries.length === 0) return null;
+
+                            return (
+                                <div key={section.requestUuid}>
+                                    <h4 className="text-[13px] font-bold text-blue-600 flex items-center gap-2 mb-4 uppercase tracking-wider">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                        {section.title}
+                                    </h4>
+                                    <div className="space-y-6">
+                                        {section.questions.map((q: any) => {
+                                            const response = queryData.find(qd => qd.requestUuid === q.requestUuid);
+                                            if (!response?.request) return null;
+
+                                            return (
+                                                <div key={q.requestUuid} className="pl-4 border-l-2 border-gray-100">
+                                                    <p className="text-[14px] font-semibold text-gray-700 mb-2">{q.question}</p>
+                                                    <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100">
+                                                        <p className="text-[14px] text-gray-600 leading-relaxed whitespace-pre-wrap">
+                                                            {response.request}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
 
     return (
         <div className='h-full bg-gray-100 flex justify-center items-center'>
             <div className="  w-[70%] bg-gray-100 flex flex-col font-sans">
                 {/* --- HEADER --- */}
                 <div className=" px-6 py-4 border-b flex justify-between items-center  shadow-sm">
-                    <div>
-                        <h1 className="text-2xl ">Create New Investigation</h1>
-                        <p className="text-sm text-gray-500 mt-1">AI has extracted information from 1 document. Review and edit as needed.
-
-                        </p>
+                    <div className="flex items-center gap-4">
+                        {showReview && (
+                            <button
+                                onClick={() => setShowReview(false)}
+                                className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+                            >
+                                <HiChevronLeft size={24} className="text-gray-600" />
+                            </button>
+                        )}
+                        <div>
+                            <h1 className="text-2xl ">{showReview ? 'Review Your Investigation' : (initialCaseData ? 'Edit Case' : 'Create New Investigation')}</h1>
+                            <p className="text-sm text-gray-500 mt-1">
+                                {showReview
+                                    ? 'Please check the details below before final submission.'
+                                    : (initialCaseData ? 'Review and update your investigation details.' : 'AI has extracted information from 1 document. Review and edit as needed.')
+                                }
+                            </p>
+                        </div>
                     </div>
                     <div className="flex gap-3 items-center">
-
                         <Button
                             onClick={() => {
-                                if (!caseName) {
+                                if (!caseName || caseName.trim() === "") {
                                     toast.error('Case Name is required');
                                     return;
                                 }
-                                handleFormSubmission();
+                                if (userType === 'assistant' && assignees.some(e => !e || e.trim() === "")) {
+                                    toast.error('All Assignees must have a valid email');
+                                    return;
+                                }
+                                if (!showReview) {
+                                    if (!allRequiredFieldsFilled()) {
+                                        toast.error("Please Complete All Fields Marked as Required");
+                                        return;
+                                    }
+                                    if (initialCaseData) {
+                                        handleFormSubmission();
+                                    } else {
+                                        setShowReview(true);
+                                    }
+                                } else {
+                                    handleFormSubmission();
+                                }
                             }}
                             disabled={loading}
                             variant="contained"
@@ -1142,7 +1443,13 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                                 '&:hover': { bgcolor: '#0070c9', boxShadow: 'none' }
                             }}
                         >
-                            {loading ? <CircularProgress size={20} sx={{ color: "#fff" }} /> : 'Create Case'}
+                            {loading ? (
+                                <CircularProgress size={20} sx={{ color: "#fff" }} />
+                            ) : (
+                                showReview
+                                    ? (initialCaseData ? 'Update Case' : 'Create Case')
+                                    : (initialCaseData ? 'Update Case' : 'Review & Submit')
+                            )}
                         </Button>
                     </div>
                 </div>
@@ -1185,7 +1492,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                     ref={containerRef}
                     className="flex-1 overflow-y-auto mx-auto w-full scroll-smooth p-6"
                 >
-                    {renderAllContent()}
+                    {showReview ? renderReviewScreen() : renderAllContent()}
                 </div>
             </div>
 

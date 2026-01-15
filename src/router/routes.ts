@@ -71,9 +71,8 @@ const routes = {
   InteractiveMap: "interactiveMap/:caseuuid",
   billingDetails: "/billing/detail",
   aiCaseCreation: '/ai-case-creation',
-  addCase: '/add-case/:caseuuid'
-
-
+  addCase: '/add-case/:caseuuid',
+  editCase: '/edit-case/:caseUuid'
 };
 
 export default routes;

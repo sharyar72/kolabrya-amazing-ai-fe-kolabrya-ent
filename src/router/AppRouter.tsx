@@ -80,6 +80,7 @@ import InteractiveMap from "pages/interactive-map/interactive-map";
 import CreateBilling from "pages/create-billing/create-billing";
 import AiCaseCreationPage from "pages/ai-case-creation";
 import AddCasePage from "pages/add-case";
+import EditCasePage from "pages/edit-case";
 
 
 const AppRouter = () => {
@@ -156,6 +157,7 @@ const AppRouter = () => {
       <ProtectedRoute Component={CreateBilling} path={routes.billingDetails} />
       <ProtectedRoute Component={AiCaseCreationPage} path={routes.aiCaseCreation} />
       <ProtectedRoute Component={AddCasePage} path={routes.addCase} />
+      <ProtectedRoute Component={EditCasePage} path={routes.editCase} />
       <ProtectedRoute
         path={routes.intelligentAnalysis}
         Component={WorkPlaceInvestigation}

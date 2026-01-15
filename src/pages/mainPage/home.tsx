@@ -11,7 +11,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchCases, selectCases, selectLoading, selectError, deleteCase, fetchHomeCases } from '../../store/slices/case-slice';
 import { useAppDispatch, useAppSelector } from 'store/store-hooks';
 import DeleteCase from './deleteCase';
-import EditCase from './editCase';
 import CaseDetails from './caseDetails';
 import { HttpService } from 'services/httpservice';
 import AgentAi from 'components/common/AgentAi/agentAiComponent';
@@ -136,8 +135,7 @@ const Home = () => {
     }
   }
   const handleEdit = (row: any) => {
-    setEditCase(true);
-    setEditDetail(row)
+    navigate(`/edit-case/${row.caseUuid}`);
   }
   console.log({ casesData });
 
@@ -403,10 +401,10 @@ const Home = () => {
         </Box>
         {/* {showCase ? <FeedbackPopup getFileData={getFileData} fileData={fileData} onClose={() => setShowCase(false)} /> : null} */}
         {deletedCase ? <DeleteCase id={id} emptyId={() => setId('')} onClose={() => setDeletedCase(false)} /> : null}
-        {editCase ? <EditCase fileData={fileData} getFileData={getFileData} onClose={() => {
+        {/* {editCase ? <EditCase fileData={fileData} getFileData={getFileData} onClose={() => {
           setEditDetail({})
           setEditCase(false)
-        }} rowDetail={editDetail} /> : null}
+        }} rowDetail={editDetail} /> : null} */}
         {/* {showCaseDetails ? <CaseDetails onClose={() => {
         setselectedCaseDetails({})
         setShowCaseDetails(false)
