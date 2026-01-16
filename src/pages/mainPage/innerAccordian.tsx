@@ -24,19 +24,6 @@ import {
   MdOutlineHelpCenter
 } from "react-icons/md";
 
-const questionIcons = [
-  <MdHelpOutline />,
-  <MdInfoOutline />,
-  <MdOutlineQuestionAnswer />,
-  <MdOutlineAssignment />,
-  <MdOutlineEdit />,
-  <MdOutlineDescription />,
-  <MdOutlineContentPaste />,
-  <MdOutlineFeedback />,
-  <MdOutlineArticle />,
-  <MdOutlineHelpCenter />
-];
-
 const sectionIcons = [
   <MdOutlineQuestionAnswer />,
   <MdOutlineAssignment />,
@@ -104,13 +91,6 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
     questionUuid: string,
     formattedText?: boolean
   ) => {
-    // const textarea = event.target;
-
-    // // Reset height to auto to recalculate the correct height
-    // textarea.style.height = "auto";
-
-    // // Set height based on the content
-    // textarea.style.height = `${textarea.scrollHeight}px`;
     const value = formattedText ? event : (event as React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>).target.value;
     const updatedQuestions = questions.map((section) => {
       if (section.requestUuid === sectionUuid) {
@@ -141,6 +121,7 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
       onQueryDataChange({ requestUuid: questionUuid, request: value });
     }
   };
+
   return (
     <div className="">
       {accordianLoader ? (
@@ -161,22 +142,23 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
           >
             <div className={`grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mx-auto w-[95%] py-6`}>
               {section.questions.map((question: any, questionIndex: number) => (
-                <div key={questionIndex} className={`flex flex-col ${question.textArea ? 'col-span-full' : ''}`}>
+                <div
+                  key={questionIndex}
+                  className={`flex flex-col p-5 bg-white border border-gray-100 rounded-2xl transition-all duration-300 hover:shadow-lg hover:border-blue-100 hover:scale-[1.01] ${question.textArea ? 'col-span-full' : ''}`}
+                >
                   <label
                     htmlFor={question.id}
-                    className="flex items-start gap-2 text-[14px] font-semibold text-[#374151] mb-2 flex-grow"
+                    className="flex items-start gap-2 text-[14px] font-medium text-[#4B5563] mb-3"
                   >
-                    <span className="flex-shrink-0 mt-0.5 text-[#0090FF]">
-                      {questionIcons[questionIndex % questionIcons.length]}
-                    </span>
                     <span>
-                      {isEdit && !(question?.response?.form) ?
-                        <UserInput userInput={question?.queryName} /> :
-                        (question?.response?.form || question?.textArea) ? null
-                          : question.queryName}
+                      {isEdit && !(question?.response?.form) ? (
+                        <UserInput userInput={question?.queryName} />
+                      ) : (question?.response?.form || question?.textArea) ? null : (
+                        question.queryName
+                      )}
                     </span>
                   </label>
-                  <div className="mt-auto">
+                  <div className="flex-grow flex flex-col justify-end">
                     {isEdit && !(question?.response?.form) ? (
                       <Input
                         multiline
@@ -191,29 +173,34 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                         placeholder={question?.placeholder}
                         sx={{
                           width: '100%',
+                          height: '100%',
                           backgroundColor: '#F9FAFB',
                           border: '1px solid #E5E7EB',
-                          borderRadius: '16px',
-                          padding: '14px 18px',
+                          borderRadius: '12px',
+                          padding: '16px 20px',
                           fontSize: '14px',
                           color: '#1F2937',
-                          lineHeight: '1.5',
-                          transition: 'all 0.2s ease',
+                          lineHeight: '1.6',
+                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                          display: 'flex',
+                          alignItems: 'start',
                           '&.Mui-focused': {
                             borderColor: '#0090FF',
                             backgroundColor: '#fff',
-                            boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.08)'
+                            boxShadow: '0 8px 30px rgba(0, 144, 255, 0.12)',
+                            transform: 'translateY(-1px)'
                           },
                           '& .MuiInputBase-input': {
+                            height: '100% !important',
                             '&::placeholder': {
                               color: '#9CA3AF',
-                              opacity: 1
+                              opacity: 0.8
                             }
                           }
                         }}
                       />
                     ) : question?.textArea ? (
-                      <div className="w-full">
+                      <div className="w-full h-full">
                         <AllegationEntryForm
                           inputText={question?.response?.answer?.trim?.() ? question.response.answer : null}
                           handleInputChange={handleInputChange}
@@ -235,24 +222,29 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                         placeholder={question?.placeholder}
                         sx={{
                           width: '100%',
+                          height: '100%',
                           backgroundColor: '#F9FAFB',
                           border: '1px solid #E5E7EB',
-                          borderRadius: '16px',
-                          padding: '14px 18px',
+                          borderRadius: '12px',
+                          padding: '16px 20px',
                           fontSize: '14px',
                           color: '#1F2937',
-                          lineHeight: '1.5',
-                          transition: 'all 0.2s ease',
+                          lineHeight: '1.6',
+                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                          display: 'flex',
+                          alignItems: 'start',
                           '&.Mui-focused': {
                             borderColor: '#0090FF',
                             backgroundColor: '#fff',
-                            boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.08)'
+                            boxShadow: '0 8px 30px rgba(0, 144, 255, 0.12)',
+                            transform: 'translateY(-1px)'
                           },
                           '& .MuiInputBase-input': {
                             padding: 0,
+                            height: '100% !important',
                             '&::placeholder': {
                               color: '#9CA3AF',
-                              opacity: 1
+                              opacity: 0.8
                             }
                           }
                         }}

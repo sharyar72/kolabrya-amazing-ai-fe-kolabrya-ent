@@ -172,7 +172,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                     }
                 });
             });
-            if (answers.length > 0) setQueryData(answers);
+            if (answers.length > 0) setQueryData(answers)
         }
     }, [initialCaseData, accordionData.length]);
 
@@ -817,7 +817,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                                         <div className="flex items-center gap-4">
                                             <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full border border-blue-100">
                                                 <LuCircleCheck size={14} />
-                                                <span className="text-[11px] font-bold uppercase tracking-wider">Storage</span>
+                                                <span className="text-[11px] font-bold uppercase tracking-wider">Saved</span>
                                             </div>
                                             <button
                                                 onClick={(e) => {
@@ -1390,12 +1390,12 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                 {/* --- HEADER --- */}
                 <div className=" px-6 py-4 border-b flex justify-between items-center  shadow-sm">
                     <div className="flex items-center gap-4">
-                        {showReview && (
+                        {(showReview || initialCaseData) && (
                             <button
-                                onClick={() => setShowReview(false)}
-                                className="p-2 hover:bg-gray-200 rounded-full transition-colors"
+                                onClick={() => showReview ? setShowReview(false) : onClose()}
+                                className="p-2 hover:bg-gray-200 rounded-full transition-colors mr-2 text-gray-600"
                             >
-                                <HiChevronLeft size={24} className="text-gray-600" />
+                                <HiChevronLeft size={24} />
                             </button>
                         )}
                         <div>

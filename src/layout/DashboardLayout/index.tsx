@@ -195,7 +195,7 @@ const DashboardLayout = ({
                       Kolabrya AI
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#64748b', fontSize: '11px' }}>
-                      Workplace Investigations
+                      Workplace <br /> Investigations
                     </Typography>
                   </Box>
                 )}

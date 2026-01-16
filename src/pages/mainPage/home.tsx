@@ -194,7 +194,7 @@ const Home = () => {
         <div className=''>
           <a
             aria-disabled={!row?.isDashboard}
-            className={`text-[${colors.secondary}] capitalize ${row?.isDashboard ? 'cursor-pointer' : 'cursor-not-allowed text-gray-500'}`}
+            className={`text-[${colors.secondary}]  capitalize ${row?.isDashboard ? 'cursor-pointer' : 'cursor-not-allowed text-gray-500'}`}
             onClick={() => {
               if (row?.isDashboard) {
 
@@ -206,13 +206,15 @@ const Home = () => {
           >
             {row?.isDashboard ? (
               <>
-                <p className='font-bold  capitalize'>{row?.caseName}</p>
+                <p className='font-bold  capitalize underline'>{row?.caseName}</p>
                 <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p>
               </>
 
             ) : (
               <Tooltip title="Kolabrya is generating your dashaboard. This may take several minutes">
-                <p className='font-bold capitalize '>{row?.caseName}</p>
+                <>
+                  <p className='font-bold capitalize underline'>{row?.caseName}</p>
+                  <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p></>
               </Tooltip>
             )}
           </a>

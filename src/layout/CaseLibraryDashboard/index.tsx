@@ -65,7 +65,12 @@ const DocumentNavbar: React.FC<DocumentNavbarProps> = ({ menuItems, children, is
         }
         setIsMoreMenuOpen(false);
     };
-
+    const backtoHome = () => {
+        dispatch(setLibraryCase([]));
+        (subscriptionType === 3 || subscriptionType === 1) ? navigate(routes.home) : navigate(routes?.healthInsuranceHomeInvestigation)
+        dispatch(clearCaseData())
+        dispatch(set_case_uuid(''))
+    }
     // --- Logic for splitting items (no changes here) ---
     const MAX_VISIBLE_ITEMS = 8; // You can adjust this number
     const visibleItems = menuItems.menuItems.slice(0, MAX_VISIBLE_ITEMS);
@@ -80,22 +85,17 @@ const DocumentNavbar: React.FC<DocumentNavbarProps> = ({ menuItems, children, is
             >
                 <div className="bg-white text-sm text-[#003864] p-3 flex justify-between items-center px-6">
                     <div className="flex gap-5 items-center">
-                        <button onClick={() => {
-                            dispatch(setLibraryCase([]));
-                            subscriptionType === 3 ? navigate(routes.home) : navigate(routes?.healthInsuranceHomeInvestigation)
-                            dispatch(clearCaseData())
-                            dispatch(set_case_uuid(''))
-                        }
-                        } className="flex gap-2 items-center text-blue-600">
+                        <button onClick={backtoHome}
+                            className="flex gap-2 items-center text-blue-600">
                             <FaArrowLeftLong />
                             Back
                         </button>
-                        <span className="text-gray-400"> Case Library Dashboard {" "} {`>`}</span>{`${caseName}`}
+                        <span onClick={backtoHome} className="text-gray-500 cursor-pointer"> Case Library Dashboard {" "} {`>`}</span>{`${caseName}`}
                     </div>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      
+
                         <Typography sx={{ mx: 2, color: 'black', fontSize: 16 }}>{email}</Typography>
-                          <Box sx={{
+                        <Box sx={{
                             backgroundColor: colors.primary,
                             fontWeight: "bold",
                             fontSize: "16px",
@@ -118,19 +118,18 @@ const DocumentNavbar: React.FC<DocumentNavbarProps> = ({ menuItems, children, is
                             const isActive = location.pathname === item.route;
                             const isDisabled = isProcessing && item.name.trim() !== "Generate Summaries";
                             const isGenerateSummariesActive = isProcessing && item.name.trim() === "Generate Summaries";
-                            
+
                             return (
                                 <button
                                     key={item.name}
                                     onClick={() => !isDisabled && handleMenuItemClick(item)}
                                     disabled={isDisabled}
-                                    className={`flex items-center space-x-1 px-4 py-2 rounded transition-all duration-200 hover:bg-[#1a4f7a] ${
-                                        isDisabled
-                                            ? "bg-[#003864] text-gray-400 cursor-not-allowed opacity-50"
-                                            : (isActive || isGenerateSummariesActive)
-                                                ? "bg-[#1a4f7a] text-white hover:bg-[#003864] hover:shadow-sm"
-                                                : "bg-[#003864] text-white shadow-sm"
-                                    }`}
+                                    className={`flex items-center space-x-1 px-4 py-2 rounded transition-all duration-200 hover:bg-[#1a4f7a] ${isDisabled
+                                        ? "bg-[#003864] text-gray-400 cursor-not-allowed opacity-50"
+                                        : (isActive || isGenerateSummariesActive)
+                                            ? "bg-[#1a4f7a] text-white hover:bg-[#003864] hover:shadow-sm"
+                                            : "bg-[#003864] text-white shadow-sm"
+                                        }`}
                                     title={isDisabled ? "Processing in progress..." : item.tooltipTitle}
                                 >
                                     <img
@@ -150,13 +149,12 @@ const DocumentNavbar: React.FC<DocumentNavbarProps> = ({ menuItems, children, is
                             <button
                                 onClick={() => !isProcessing && setIsMoreMenuOpen((prev) => !prev)}
                                 disabled={isProcessing}
-                                className={`flex items-center space-x-1 px-3 py-1 rounded ${
-                                    isProcessing
-                                        ? "bg-gray-400 text-gray-200 cursor-not-allowed opacity-60"
-                                        : isMoreMenuActive
-                                            ? "bg-white border border-gray-300 text-[#003864]"
-                                            : "hover:bg-white hover:border hover:border-gray-300 hover:text-[#003864] group"
-                                }`}
+                                className={`flex items-center space-x-1 px-3 py-1 rounded ${isProcessing
+                                    ? "bg-gray-400 text-gray-200 cursor-not-allowed opacity-60"
+                                    : isMoreMenuActive
+                                        ? "bg-white border border-gray-300 text-[#003864]"
+                                        : "hover:bg-white hover:border hover:border-gray-300 hover:text-[#003864] group"
+                                    }`}
                                 title={isProcessing ? "Processing in progress..." : "More options"}
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
