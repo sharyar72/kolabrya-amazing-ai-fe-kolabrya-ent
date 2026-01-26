@@ -99,6 +99,7 @@ const AddCasePage: React.FC = () => {
                 getFileData={getFileData}
                 aiExtractedData={aiExtractedData?.[0]}
                 caseUuid={caseuuid}
+                getCaseDetails={getCaseDetails}
             />
 
         </div>

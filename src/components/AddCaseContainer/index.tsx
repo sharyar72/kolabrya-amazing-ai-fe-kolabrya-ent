@@ -36,6 +36,7 @@ interface FeedbackProps {
     caseUuid?: string;
     initialCaseData?: any;
     onDeleteFile?: (fileUuid: string, category: string) => Promise<void>;
+    getCaseDetails?: () => Promise<void>;
 }
 
 interface CaseFileData {
@@ -43,7 +44,7 @@ interface CaseFileData {
     fileIndexes: number[];
 }
 
-const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile }: FeedbackProps) => {
+const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile, getCaseDetails }: FeedbackProps) => {
     const [showEditor, setEditor] = useState(false);
     const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const [assignees, setAssignees] = useState(['']);
@@ -81,6 +82,8 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
     const [casefilesData, setCasefilesData] = useState<CaseFileData[]>([]);
     const [openSections, setOpenSections] = useState<string[]>([]); // Track open sections
     const [showReview, setShowReview] = useState(false);
+    const [originalAiAnswers, setOriginalAiAnswers] = useState<Record<string, string>>({});
+    const [originalAiCaseName, setOriginalAiCaseName] = useState("");
 
     // --- NEW: Active Tab State and Refs ---
     const [activeTab, setActiveTab] = useState(0);
@@ -176,52 +179,99 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
         }
     }, [initialCaseData, accordionData.length]);
 
-    const handleUploadFileChange = (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
+    const handleUploadFileChange = async (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
         const selectedFiles = event.target.files;
-        if (selectedFiles) {
-            const updatedFiles = [...files];
-            const newFileIndexes: number[] = [];
+        if (!selectedFiles || selectedFiles.length === 0) return;
 
-            if (updatedFiles.length + selectedFiles.length > fileLimit) {
-                toast.error(`You can only upload up to ${fileLimit} files.`);
-                return;
-            }
+        if (files.length + selectedFiles.length > fileLimit) {
+            toast.error(`You can only upload up to ${fileLimit} files.`);
+            return;
+        }
 
-            for (let i = 0; i < selectedFiles.length; i++) {
-                const file = selectedFiles[i];
-                const fileNameParts = file.name.split(".");
-                if (fileNameParts.length > 1) {
-                    const extension = fileNameParts[fileNameParts.length - 1];
-                    if (extension !== extension.toLowerCase()) {
-                        toast.error(
-                            `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
-                        );
-                        continue;
-                    }
-                }
-
-                if (!isFileTypeAllowed(file)) {
-                    toast.error(`${file.name} is not an allowed file type.`);
+        const validFiles: File[] = [];
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const file = selectedFiles[i];
+            const fileNameParts = file.name.split(".");
+            if (fileNameParts.length > 1) {
+                const extension = fileNameParts[fileNameParts.length - 1];
+                if (extension !== extension.toLowerCase()) {
+                    toast.error(
+                        `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
+                    );
                     continue;
                 }
-
-                const fileIndex = updatedFiles.length;
-                updatedFiles.push([file]);
-                newFileIndexes.push(fileIndex);
             }
 
-            setFiles(updatedFiles);
-
-            const existingData = casefilesData.find((data) => data.requestUuid === requestUuid);
-            if (existingData) {
-                existingData.fileIndexes = [...existingData.fileIndexes, ...newFileIndexes];
-            } else {
-                const newEntry = {
-                    requestUuid,
-                    fileIndexes: newFileIndexes,
-                };
-                setCasefilesData([...casefilesData, newEntry]);
+            if (!isFileTypeAllowed(file)) {
+                toast.error(`${file.name} is not an allowed file type.`);
+                continue;
             }
+            validFiles.push(file);
+        }
+
+        if (validFiles.length === 0) return;
+
+        setLoading(true);
+        try {
+            // STEP 2: Get Pre-signed URLs (Step 1 is skipped as Case already exists)
+            const filesToPresign = validFiles.map(file => ({
+                fileName: file.name,
+                mimeType: file.type,
+                size: file.size,
+                fieldName: 'caseFiles'
+            }));
+
+            const presignedResponse = await HttpService.CoreApiPost('case/presigned-urls', {
+                caseUuid: caseUuid,
+                files: filesToPresign
+            });
+
+            const presignedData = presignedResponse?.data?.body;
+            if (!presignedData || !Array.isArray(presignedData)) {
+                throw new Error("Failed to get presigned URLs");
+            }
+
+            // STEP 3: Upload each file to Blob Storage
+            const caseFilesUploadResults = [];
+            for (let i = 0; i < presignedData.length; i++) {
+                const presignedFile = presignedData[i];
+                const originalFile = validFiles[i];
+
+                await HttpService.Put(presignedFile.uploadUrl, originalFile, {
+                    'x-ms-blob-type': 'BlockBlob',
+                    'Content-Type': 'application/octet-stream'
+                });
+
+                caseFilesUploadResults.push({
+                    fileName: presignedFile.fileName,
+                    blobPath: presignedFile.blobPath,
+                    uploadUrl: presignedFile.uploadUrl
+                });
+            }
+
+            // STEP 4: Finalize Case with Files
+            const finalizeResponse = await HttpService.CoreApiPost('case/add-file', {
+                requestUuid: caseUuid,
+                caseFiles: caseFilesUploadResults
+            });
+
+            if (finalizeResponse?.data?.body?.message) {
+                toast.success(finalizeResponse?.data?.body?.message);
+            }
+
+            // Refresh file list and re-trigger AI analysis from parent
+            await getFileData();
+            if (getCaseDetails) {
+                await getCaseDetails();
+            }
+
+        } catch (error: any) {
+            console.error("File Upload Error:", error);
+            toast.error(error?.response?.data?.message || error?.message || 'An error occurred while uploading files.');
+        } finally {
+            setLoading(false);
+            // Clear the input value so the same file can be selected again if needed
+            event.target.value = '';
         }
     };
 
@@ -279,6 +329,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
             // Case Name
             if (aiExtractedData.caseName) {
                 setCaseName(aiExtractedData.caseName);
+                setOriginalAiCaseName(aiExtractedData.caseName);
             }
 
             // Case Queries - Flatten and map the nested array provided by AI
@@ -348,6 +399,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
 
                 if (flattened.length > 0) {
                     setQueryData(flattened);
+                    setOriginalAiAnswers(aiAnswersMap);
                 }
             }
         }
@@ -694,6 +746,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
         }
         if ((userType === "assistant") && !(validAssignees.length > 0)) {
             toast.error('At Least One Assignee is required');
+            return;
         }
 
         if (files?.length === 0 && aiExtractedData?.caseFiles?.length === 0) {
@@ -706,35 +759,44 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
         }
 
         setLoading(true);
-        const formData: any = new FormData();
-        formData.append('caseName', caseName);
-
-        if (userType === 'assistant') {
-            formData.append("assignees", JSON.stringify(assignees))
-        }
-        if (queryData?.length) {
-            formData.append("caseQueries", JSON.stringify(queryData))
-        }
-
-        files.forEach(file => {
-            if (file && file.length > 0) {
-                formData.append('caseFiles', file[0]);
-            }
-        });
-        formData.append("casefilesData", JSON.stringify(casefilesData))
-
-        audioFile.forEach(file => formData.append('caseAudio', file));
 
         try {
+            // STEP 1: Filter data to only send changes
+            const payload: any = {};
+
+            // Only send caseName if it changed from the AI version
+            if (caseName !== originalAiCaseName) {
+                payload.caseName = caseName;
+            }
+
+            if (userType === 'assistant') {
+                payload.assignees = assignees;
+            }
+
+            // Filter queryData to only include what was changed or added beyond AI extraction
+            const filteredQueries = queryData.filter(item => {
+                const originalAnswer = originalAiAnswers[item.requestUuid];
+                // Include if it wasn't in original AI data OR if the answer changed
+                return originalAnswer === undefined || item.request !== originalAnswer;
+            });
+
+            if (filteredQueries.length > 0) {
+                payload.caseQueries = filteredQueries;
+            }
+
             const endPoint = userType === "assistant" ? `assistant/case/edit/${caseUuid}` : `case/update/${caseUuid}`;
-            const response = await HttpService.CoreApiPost(endPoint, formData);
+
+            // Send as JSON since files are already uploaded via immediate upload
+            const response = await HttpService.CoreApiPost(endPoint, payload);
+
             if (response?.data?.body?.message) {
                 toast.success(response?.data?.body?.message);
             }
             dispatch(fetchHomeCases());
             onClose();
         } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'An error occurred while submitting the form.');
+            console.error("Case Update Error:", error);
+            toast.error(error?.response?.data?.message || error?.message || 'An error occurred while submitting the form.');
         } finally {
             setLoading(false);
         }
