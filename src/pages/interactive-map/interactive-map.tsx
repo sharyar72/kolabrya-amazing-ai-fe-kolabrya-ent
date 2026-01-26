@@ -148,15 +148,19 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
       children: caseData.allegations.map((allegation: any) => {
         const isAllegationExpanded = expandedAllegations.includes(allegation.allegation_id);
 
+        const filteredIncidents = caseData.incidents.filter((inc: any) => inc.allegation_id === allegation.allegation_id);
+        const canExpandAllegation = filteredIncidents.length > 0;
+
         const incidents = isAllegationExpanded
-          ? caseData.incidents
-            .filter((inc: any) => inc.allegation_id === allegation.allegation_id)
+          ? filteredIncidents
             .map((inc: any) => {
               const isIncidentExpanded = expandedIncidents.includes(inc.incident_id);
 
+              const filteredParties = caseData.incident_parties.filter((ip: any) => ip.incident_id === inc.incident_id);
+              const canExpandIncident = filteredParties.length > 0;
+
               const incidentParties = isIncidentExpanded
-                ? caseData.incident_parties
-                  .filter((ip: any) => ip.incident_id === inc.incident_id)
+                ? filteredParties
                   .map((ip: any) => {
 
                     const partyRoleId = `${ip.incident_id}-${ip.party_id}`;
@@ -166,7 +170,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
                     const partyNameNode = isPartyRoleExpanded ? [{
                       name: fullPartyName,
-                      attributes: { type: "party_name", id: partyDetailsId, partyId: ip.party_id, roleId: partyRoleId, expanded: expandedPartyDetails.includes(partyDetailsId) },
+                      attributes: {
+                        type: "party_name",
+                        id: partyDetailsId,
+                        partyId: ip.party_id,
+                        roleId: partyRoleId,
+                        expanded: expandedPartyDetails.includes(partyDetailsId),
+                        canExpand: true // Party name always has statement/evidence/background children
+                      },
                       details: {
                         name: fullPartyName,
                         role: ip.role_in_incident,
@@ -206,7 +217,13 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
                     return {
                       name: `${ip.role_in_incident.charAt(0).toUpperCase() + ip.role_in_incident.slice(1)}`,
-                      attributes: { type: "incident_party_role", id: partyRoleId, expanded: isPartyRoleExpanded },
+                      attributes: {
+                        ...ip, // Spread might be too much, but let's be safe with current attributes
+                        type: "incident_party_role",
+                        id: partyRoleId,
+                        expanded: isPartyRoleExpanded,
+                        canExpand: true
+                      },
                       details: { role: ip.role_in_incident },
                       children: partyNameNode,
                     };
@@ -214,7 +231,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                 : []
               return {
                 name: inc.title,
-                attributes: { type: "incident", id: inc.incident_id, expanded: isIncidentExpanded },
+                attributes: { type: "incident", id: inc.incident_id, expanded: isIncidentExpanded, canExpand: canExpandIncident },
                 details: inc,
                 children: incidentParties,
               };
@@ -222,7 +239,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
           : [];
         return {
           name: allegation.title,
-          attributes: { type: "allegation", id: allegation.allegation_id, expanded: isAllegationExpanded },
+          attributes: { type: "allegation", id: allegation.allegation_id, expanded: isAllegationExpanded, canExpand: canExpandAllegation },
           details: { summary: allegation.summary, policy_violations: allegation.policy_violations },
           children: incidents,
         };
@@ -244,7 +261,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
       const actualCaseData = responseBody?.response;
       const status = responseBody?.status; // 0=InProgress, 1=Success, 2=Failed
 
-      console.log("Map Status:", status);
       setMapStatus(status);
 
       if (status === 1) {
@@ -300,13 +316,23 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
           width: offsetWidth,
           height: offsetHeight || 600,
         });
-        setTranslate({ x: offsetWidth / 2, y: 80 });
       }
     };
     handleResize();
+
+    // Initial centering - only run once when treeContainer is available
+    if (treeContainer.current && translate.x === 400 && translate.y === 50) {
+      setTranslate({ x: treeContainer.current.offsetWidth / 2, y: 80 });
+    }
     window.addEventListener("resize", handleResize);
 
-    // Modal Outside Click
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []); // Only run on mount
+
+  // --- Modal Outside Click ---
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (modalRef.current && !modalRef.current.contains(event.target as Node) && modalData) {
         closeModal();
@@ -318,7 +344,6 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
     }
 
     return () => {
-      window.removeEventListener("resize", handleResize);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [modalData, closeModal]);
@@ -399,7 +424,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
     return <DocumentNavbar menuItems={GetDashboardMenuItems()}>
       <div className="p-10 text-center">
         <div className="text-lg font-semibold text-red-600">{error || "No data found to build the case map."}</div>
-        <p className="text-sm text-gray-500 mt-2">Create a new case to try out this newÂ feature.</p>
+        <p className="text-sm text-gray-500 mt-2">Create a new case to try out this new feature.</p>
       </div>
     </DocumentNavbar>;
   }
@@ -418,12 +443,20 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
     const isEvidenceSummaryBox = type === "evidence_summary_box";
     const isBackgroundBox = type === "party_background_box";
 
-    const isExpandable = isAllegation || isIncident || isPartyRole || isPartyName;
+    // Show expansion only if it's marked as expandable in data
+    const canExpand = nodeDatum.attributes?.canExpand;
+    const isExpandable = (isAllegation || isIncident || isPartyRole || isPartyName) && canExpand;
     const isExpanded = nodeDatum.attributes?.expanded;
+
+    const hasDetails = !!(nodeDatum.details?.summary || nodeDatum.details?.description || (nodeDatum.details?.policy_violations && nodeDatum.details.policy_violations.length > 0));
+
+    // Show footer only if it's not a party/role node, and if it's an allegation, it must have details
+    const showFooter = !(isPartyRole || isPartyName);
 
     // --- COMPACT DIMENSIONS ---
     const width = isPartyRole ? 180 : (isPartyName ? 200 : (isKeyStatementBox || isEvidenceSummaryBox || isBackgroundBox ? 180 : 220));
-    const height = isPartyRole ? 60 : (isPartyName ? 80 : 70);
+    // Dynamic height based on whether footer is showing
+    const height = showFooter ? 75 : 55;
 
     const x = -width / 2;
     const y = -height / 2;
@@ -483,11 +516,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                 </div>
                 {/* Truncated Title */}
                 <span className="text-xs font-semibold truncate leading-tight block" title={nodeDatum.name}>
-                  {isAllegation
-                    ? nodeDatum.details?.policy_violations[0] || "Voilation"
-                    : isPartyRole
-                      ? nodeDatum.name.toUpperCase()
-                      : nodeDatum.name}
+                  {nodeDatum.name.toUpperCase()}
                 </span>
               </div>
 
@@ -502,7 +531,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
             </div>
 
             {/* Footer: Detail Button */}
-            <div className="text-left mt-1 border-t border-black/5 pt-1">
+            {showFooter && <div className="text-left mt-1 border-t border-black/5 pt-1">
               <button
                 className="text-[9px] font-bold uppercase tracking-wide cursor-pointer hover:underline"
                 style={{ color: detailColor }}
@@ -510,7 +539,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
               >
                 Show Details
               </button>
-            </div>
+            </div>}
+
           </div>
         </foreignObject>
       </g>
@@ -610,11 +640,12 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
     return null;
   };
 
+  console.log({ caseData });
 
   return (
     <DocumentNavbar menuItems={GetDashboardMenuItems()}>
       <div className="p-4 bg-gray-50 h-[75vh] relative overflow-y-auto">
-        <h2 className="text-xl font-bold mb-4 text-gray-800">Case Investigation Map: {caseData?.case_title || 'Loading...'}</h2>
+        <h2 className="text-xl font-bold mb-4 text-gray-800">Case Investigation Map</h2>
 
         <div ref={treeContainer} style={{ width: "100%", height: "75vh", border: "1px solid #e5e7eb", borderRadius: "8px", background: "white", position: 'relative', overflow: 'hidden' }}>
           {/* SVG Marker Definition for Arrows */}

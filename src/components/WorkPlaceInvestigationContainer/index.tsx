@@ -158,27 +158,79 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
         }
 
         setLoading(true);
-        const formData: any = new FormData();
-        // formData.append('caseName', caseName);
-        formData.append("isAi", "true")
-        files.forEach(file => {
-            if (file && file.length > 0) {
-                formData.append('caseFiles', file[0]);
-            }
-        });
-        // formData.append('caseName', `Investigation - ${Math.random()}`);
-        formData.append("casefilesData", JSON.stringify(casefilesData));
 
         try {
-            const response = await HttpService.CoreApiPost('case/create', formData);
-            if (response?.data?.body?.message) {
-                toast.success(response?.data?.body?.message);
+            // STEP 1: Create Case
+            const createResponse = await HttpService.CoreApiPost('case/create', { "isAi": true });
+            const caseUuid = createResponse?.data?.body?.caseUuid;
+            if (!caseUuid) {
+                throw new Error("Failed to get Case UUID");
             }
-            navigate(routes?.addCase?.replace(':caseuuid', response?.data?.body?.caseUuid));
-            // dispatch(fetchHomeCases() as any);
-            // onClose();
+
+            // STEP 2: Send File Names to Upload
+            const filesToPresign = files.flatMap((fileArr) => {
+                if (!fileArr || fileArr.length === 0) return [];
+                const file = fileArr[0];
+                return [{
+                    fileName: file.name,
+                    mimeType: file.type,
+                    size: file.size,
+                    fieldName: 'caseFiles'
+                }];
+            });
+
+            const presignedResponse = await HttpService.CoreApiPost('case/presigned-urls', {
+                caseUuid: caseUuid,
+                files: filesToPresign
+            });
+
+            const presignedData = presignedResponse?.data?.body;
+            if (!presignedData || !Array.isArray(presignedData)) {
+                throw new Error("Failed to get presigned URLs");
+            }
+
+            // STEP 3: Upload each file to Blob Storage
+            const caseFilesUploadResults = [];
+            let fileCounter = 0;
+            for (let i = 0; i < files.length; i++) {
+                const fileArr = files[i];
+                if (!fileArr || fileArr.length === 0) continue;
+
+                const originalFile = fileArr[0];
+                const presignedFile = presignedData[fileCounter];
+
+                if (!presignedFile) continue;
+
+                await HttpService.Put(presignedFile.uploadUrl, originalFile, {
+                    'x-ms-blob-type': 'BlockBlob',
+                    'Content-Type': 'application/octet-stream'
+                });
+
+                caseFilesUploadResults.push({
+                    fileName: presignedFile.fileName,
+                    blobPath: presignedFile.blobPath,
+                    uploadUrl: presignedFile.uploadUrl
+                });
+
+                fileCounter++;
+            }
+
+            // STEP 4: Finalize Case with Files
+            const finalizeResponse = await HttpService.CoreApiPost('case/add-file', {
+                requestUuid: caseUuid,
+                caseFiles: caseFilesUploadResults
+            });
+
+            if (finalizeResponse?.data?.body?.message) {
+                toast.success(finalizeResponse?.data?.body?.message);
+            }
+
+            // LAST Step: Navigate to the new case
+            navigate(routes?.addCase?.replace(':caseuuid', caseUuid));
+
         } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'An error occurred while submitting the form.');
+            console.error("AI Case Creation Error:", error);
+            toast.error(error?.response?.data?.message || error?.message || 'An error occurred while submitting the form.');
         } finally {
             setLoading(false);
         }
@@ -343,7 +395,7 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
                         <p className="text-[12px] text-gray-600 leading-relaxed px-2">
                             Review and edit all extracted information
                         </p>
-                    </div>
+                    </div>/
                 </div>
             </div></div>
     )
