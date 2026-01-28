@@ -46,8 +46,8 @@ const EditCasePage: React.FC = () => {
             await HttpService.CoreApiPost(endpoint, {
                 caseUuid: caseUuid,
                 fileUuid: id
-            });
-
+            })
+            getCaseDetails()
             // Local update of row detail to reflect deletion
             setInitialCaseData((prevDetail: any) => {
                 if (!prevDetail) return prevDetail;
@@ -105,6 +105,7 @@ const EditCasePage: React.FC = () => {
                 <AddCaseContainer
                     onClose={handleClose}
                     fileData={fileData}
+                    getCaseDetails={getCaseDetails}
                     getFileData={getFileData}
                     caseUuid={caseUuid}
                     initialCaseData={initialCaseData}

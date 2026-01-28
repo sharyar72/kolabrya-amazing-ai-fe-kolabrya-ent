@@ -261,10 +261,8 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
 
             // Refresh file list and re-trigger AI analysis from parent
             await getFileData();
-            if (getCaseDetails) {
-                await getCaseDetails();
-            }
 
+            await getCaseDetails?.();
         } catch (error: any) {
             console.error("File Upload Error:", error);
             toast.error(error?.response?.data?.message || error?.message || 'An error occurred while uploading files.');
