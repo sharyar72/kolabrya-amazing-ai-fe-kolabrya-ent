@@ -1,6 +1,6 @@
 // Home.tsx
 import { useEffect, useState } from 'react';
-import { Box, Button, Modal, CircularProgress, Typography, Tooltip, TextField, InputAdornment } from "@mui/material";
+import { Box, Button, Modal, CircularProgress, Typography, Tooltip, TextField, InputAdornment, Menu, MenuItem } from "@mui/material";
 import Table from "components/common/table/table";
 import { DashboardLayout } from "layout";
 
@@ -31,7 +31,7 @@ import { FiEdit } from 'react-icons/fi';
 import SearchIcon from '@mui/icons-material/Search'; // Import Search Icon
 import { FaRegCalendarAlt, FaRegFileAlt, FaRegTrashAlt } from 'react-icons/fa';
 import { FaRegClock } from 'react-icons/fa6';
-import { LuSparkles } from 'react-icons/lu';
+import { LuSparkles, LuFileText } from 'react-icons/lu';
 import { StandardHeader } from 'components/common';
 
 interface DynamicSelectProps {
@@ -87,6 +87,15 @@ const Home = () => {
   const { userType } = useAppSelector((state) => state.userReducer.value);
   // New state to track if the selection UI has been shown
   const [selectionMade, setSelectionMade] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const openMenu = Boolean(anchorEl);
+
+  const handleMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
 
   // --- START: Search State and Handlers ---
   const [searchTerm, setSearchTerm] = useState('');
@@ -351,20 +360,95 @@ const Home = () => {
               <Box className=" border border-gray-300 p-7 rounded-md shadow-sm " sx={{ background: "white", borderRadius: "8px", my: 3 }}>
                 <Box className="flex justify-between items-center mb-4">
                   <p className="font-semibold ">Upload case files and store them in the library for future use.</p>
-                  <Button
-                    onClick={() => navigate(routes.aiCaseCreation)}
-                    variant="contained" // Use contained variant for the blue button look
-                    sx={{
-                      color: "#fff",
-                      bgcolor: colors?.button,
-                      '&:hover': {
-                        bgcolor: colors?.button, // Darker shade on hover
-                      },
-                      gap: 1
-                    }}
-                  >
-                    <LuSparkles /> AI Powered Case Creation
-                  </Button>
+                  <Box className="flex items-center gap-2">
+                    <Button
+                      onClick={handleMenuClick}
+                      variant="contained"
+                      sx={{
+                        color: "#fff",
+                        bgcolor: colors?.button,
+                        '&:hover': {
+                          bgcolor: colors?.button,
+                        },
+                        gap: 1,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        borderRadius: '10px',
+                        px: 3,
+                        py: 1,
+                        boxShadow: '0 4px 6px -1px rgba(0, 144, 255, 0.2)'
+                      }}
+                      endIcon={<IoMdArrowDropdown />}
+                    >
+                      Add Case
+                    </Button>
+                    <Menu
+                      anchorEl={anchorEl}
+                      open={openMenu}
+                      onClose={handleMenuClose}
+                      elevation={0}
+                      anchorOrigin={{
+                        vertical: 'bottom',
+                        horizontal: 'right',
+                      }}
+                      transformOrigin={{
+                        vertical: 'top',
+                        horizontal: 'right',
+                      }}
+                      PaperProps={{
+                        sx: {
+                          mt: 1,
+                          borderRadius: '12px',
+                          border: '1px solid #E5E7EB',
+                          boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                          minWidth: '220px',
+                          overflow: 'visible',
+                          '&:before': {
+                            content: '""',
+                            display: 'block',
+                            position: 'absolute',
+                            top: 0,
+                            right: 14,
+                            width: 10,
+                            height: 10,
+                            bgcolor: 'background.paper',
+                            transform: 'translateY(-50%) rotate(45deg)',
+                            zIndex: 0,
+                          },
+                        }
+                      }}
+                    >
+                      <MenuItem
+                        onClick={() => { navigate(routes.aiCaseCreation); handleMenuClose(); }}
+                        sx={{
+                          gap: 1.5,
+                          py: 1.5,
+                          px: 2,
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          color: '#374151',
+                          '&:hover': { bgcolor: '#F3F4F6' }
+                        }}
+                      >
+                        <LuSparkles style={{ color: colors?.button, fontSize: '18px' }} /> AI Powered Case Creation
+                      </MenuItem>
+                      <MenuItem
+                        onClick={() => { navigate(routes.manualCaseCreation); handleMenuClose(); }}
+                        sx={{
+                          gap: 1.5,
+                          py: 1.5,
+                          px: 2,
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          color: '#374151',
+                          borderTop: '1px solid #f3f4f6',
+                          '&:hover': { bgcolor: '#F3F4F6' }
+                        }}
+                      >
+                        <LuFileText style={{ color: '#6366f1', fontSize: '18px' }} /> Manual Case Creation
+                      </MenuItem>
+                    </Menu>
+                  </Box>
                 </Box>
                 <Box className="">
                   {/* --- START: Search Input Field --- */}
