@@ -306,9 +306,20 @@ const EditCasePage: React.FC = () => {
                     setCaseName(caseData.caseName || '');
                     setAssignees(caseData.assignees || ['']);
                     
-                    // Populate query data if available
-                    if (caseData.caseQueries) {
-                        setQueryData(caseData.caseQueries);
+                    // Populate query data if available - transform the nested structure to flat array
+                    if (caseData.caseQuery) {
+                        const flatQueryData: any[] = [];
+                        caseData.caseQuery.forEach((section: any) => {
+                            section.questions?.forEach((question: any) => {
+                                if (question.response?.answer) {
+                                    flatQueryData.push({
+                                        requestUuid: question.requestUuid,
+                                        request: question.response.answer
+                                    });
+                                }
+                            });
+                        });
+                        setQueryData(flatQueryData);
                     }
                 }
             } else if (data && !Array.isArray(data)) {
@@ -323,9 +334,20 @@ const EditCasePage: React.FC = () => {
                     setCaseName(caseData.caseName || '');
                     setAssignees(caseData.assignees || ['']);
                     
-                    // Populate query data if available
-                    if (caseData.caseQueries) {
-                        setQueryData(caseData.caseQueries);
+                    // Populate query data if available - transform the nested structure to flat array
+                    if (caseData.caseQuery) {
+                        const flatQueryData: any[] = [];
+                        caseData.caseQuery.forEach((section: any) => {
+                            section.questions?.forEach((question: any) => {
+                                if (question.response?.answer) {
+                                    flatQueryData.push({
+                                        requestUuid: question.requestUuid,
+                                        request: question.response.answer
+                                    });
+                                }
+                            });
+                        });
+                        setQueryData(flatQueryData);
                     }
                 }
             }
