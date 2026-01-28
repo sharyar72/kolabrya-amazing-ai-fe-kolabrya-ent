@@ -144,10 +144,8 @@ const Home = () => {
     }
   }
   const handleEdit = (row: any) => {
-    navigate(`/edit-case/${row.caseUuid}`);
-  }
-  console.log({ casesData });
-
+    navigate(`/edit-case/${row.caseUuid}?isAi=${row.isAi}`);
+  };
 
   useEffect(() => {
     const checkCases = () => {

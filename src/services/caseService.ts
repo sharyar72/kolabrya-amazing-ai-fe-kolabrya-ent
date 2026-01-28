@@ -33,15 +33,16 @@ export class CaseService {
     }
     public static async  submitFormData(payload: any) {
         try {
-          const response = HttpService.CoreApiPost('case-interview/create' , payload)
-      
-         
-          return response
+          const response = HttpService.CoreApiPost('case-interview/create', payload);
+            return response;
         } catch (error) {
-          return error
+          return error;
         }
-      };
-      
+    }
 
-      
+    // Get case details for editing - conditional API based on isAi flag
+    public static async getCaseForEdit(caseUuid: string, isAi: boolean) {
+        const endpoint = isAi ? `case-creation/${caseUuid}` : `case/get-case/${caseUuid}`;
+        return HttpService.CoreApiGet(endpoint);
+    }
 }

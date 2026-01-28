@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { navigate, useParams } from '@reach/router';
+import { navigate, useParams, useLocation } from '@reach/router';
 import routes from 'router/routes';
 import AddCaseContainer from 'components/AddCaseContainer';
 import { HttpService } from 'services/httpservice';
@@ -11,10 +11,15 @@ import { useAppDispatch } from 'store/store-hooks';
 
 const EditCasePage: React.FC = () => {
     const { caseUuid } = useParams();
+    const location = useLocation();
     const [fileData, setFileData] = useState<FileDataDetail[]>([]);
     const [initialCaseData, setInitialCaseData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const dispatch = useAppDispatch();
+
+    // Get isAi flag from URL query parameter
+    const searchParams = new URLSearchParams(location.search);
+    const isAiFromQuery = searchParams.get('isAi') === 'true';
 
     const getFileData = async () => {
         try {
@@ -28,10 +33,38 @@ const EditCasePage: React.FC = () => {
     const getCaseDetails = async () => {
         setLoading(true);
         try {
-            const response = await HttpService.CoreApiGet(`case-creation/${caseUuid}`);
+            let isAi = isAiFromQuery;
+            
+            // If isAi flag is not available, fetch it from case list
+            if (typeof isAi !== 'boolean') {
+                const basicResponse = await HttpService.CoreApiGet(`case/get?group=true`);
+                const allCases = basicResponse?.data?.body || [];
+                const currentCase = allCases.find((c: any) => c.caseUuid === caseUuid);
+                
+                if (!currentCase) {
+                    toast.error("Case not found");
+                    navigate(routes.home);
+                    return;
+                }
+                isAi = currentCase.isAi;
+            }
+
+            // Use conditional API based on isAi flag
+            const endpoint = isAi ? `case-creation/${caseUuid}` : `case/get-case/${caseUuid}`;
+            
+            const response = await HttpService.CoreApiGet(endpoint);
             const data = response?.data?.body;
+            
             if (data?.[0]) {
-                setInitialCaseData(data[0]);
+                setInitialCaseData({
+                    ...data[0],
+                    isAi: isAi
+                });
+            } else if (data && !Array.isArray(data)) {
+                setInitialCaseData({
+                    ...data,
+                    isAi: isAi
+                });
             }
         } catch (error: any) {
             toast.error(error?.response?.data?.message || "Failed to fetch case details");
