@@ -1022,7 +1022,7 @@ const ManualAddCase = () => {
                                     </div>
                                     <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Case Documents ({files.length})</h3>
                                 </div>
-                                <Button
+                                {/* <Button
                                     onClick={() => setEditPopup(true)}
                                     startIcon={<IoMdAdd />}
                                     sx={{
@@ -1037,7 +1037,7 @@ const ManualAddCase = () => {
                                     }}
                                 >
                                     Add More Files
-                                </Button>
+                                </Button> */}
                             </div>
 
                             {/* Editor Mode (if active) */}
