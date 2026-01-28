@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { navigate, useParams, useLocation } from '@reach/router';
+import { navigate, useParams } from '@reach/router';
 import routes from 'router/routes';
 import AddCaseContainer from 'components/AddCaseContainer';
 import { HttpService } from 'services/httpservice';
@@ -23,15 +23,10 @@ import CloseIcon from '@mui/icons-material/Close';
 
 const EditCasePage: React.FC = () => {
     const { caseUuid } = useParams();
-    const location = useLocation();
     const [fileData, setFileData] = useState<FileDataDetail[]>([]);
     const [initialCaseData, setInitialCaseData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const dispatch = useAppDispatch();
-
-    // Get isAi flag from URL query parameter
-    const searchParams = new URLSearchParams(location.search);
-    const isAiFromQuery = searchParams.get('isAi') === 'true';
 
     // State for manual case edit (exact same as manual-add-case)
     const { userType } = useAppSelector((state) => state.userReducer.value);
@@ -280,21 +275,18 @@ const EditCasePage: React.FC = () => {
     const getCaseDetails = async () => {
         setLoading(true);
         try {
-            let isAi = isAiFromQuery;
+            // First, get the case list to determine isAi flag
+            const basicResponse = await HttpService.CoreApiGet(`case/get?group=true`);
+            const allCases = basicResponse?.data?.body || [];
+            const currentCase = allCases.find((c: any) => c.caseUuid === caseUuid);
             
-            // If isAi flag is not available, fetch it from case list
-            if (typeof isAi !== 'boolean') {
-                const basicResponse = await HttpService.CoreApiGet(`case/get?group=true`);
-                const allCases = basicResponse?.data?.body || [];
-                const currentCase = allCases.find((c: any) => c.caseUuid === caseUuid);
-                
-                if (!currentCase) {
-                    toast.error("Case not found");
-                    navigate(routes.home);
-                    return;
-                }
-                isAi = currentCase.isAi;
+            if (!currentCase) {
+                toast.error("Case not found");
+                navigate(routes.home);
+                return;
             }
+
+            const isAi = currentCase.isAi;
 
             // Use conditional API based on isAi flag
             const endpoint = isAi ? `case-creation/${caseUuid}` : `case/get-case/${caseUuid}`;
@@ -492,12 +484,8 @@ const EditCasePage: React.FC = () => {
             getCaseDetails();
         }
         getFileData();
-        
-        // Load query data for manual cases
-        if (!isAiFromQuery) {
-            getQueryData();
-        }
-    }, [caseUuid, isAiFromQuery]);
+        getQueryData(); // Always load query data, will be used only for manual cases
+    }, [caseUuid]);
 
     // Manual Case Edit Layout Component
     const ManualCaseEditLayout = () => {

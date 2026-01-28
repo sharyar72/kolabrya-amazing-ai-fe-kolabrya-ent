@@ -144,7 +144,7 @@ const Home = () => {
     }
   }
   const handleEdit = (row: any) => {
-    navigate(`/edit-case/${row.caseUuid}?isAi=${row.isAi}`);
+    navigate(`/edit-case/${row.caseUuid}`);
   };
 
   useEffect(() => {
