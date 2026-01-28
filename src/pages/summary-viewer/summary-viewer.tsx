@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { useParams } from '@reach/router';
+import { useNavigate, useParams } from '@reach/router';
 import { GetInsuranceMenuItems } from 'components/Menu-Items/menu-items';
 import UserInputSummary from 'components/userInput/userInputSummary';
 import DocumentNavbar from 'layout/CaseLibraryDashboard';
@@ -7,6 +7,11 @@ import { FiFilter } from 'react-icons/fi';
 import { IoIosArrowDown } from 'react-icons/io';
 import { HttpService } from 'services/httpservice';
 import { RoomService } from 'services/roomservice';
+import { useAppDispatch, useAppSelector } from 'store/store-hooks';
+import { setLibraryCase } from 'store/slices/file-slice';
+import routes from 'router/routes';
+import { clearCaseData } from 'store/slices/caseFileSlice';
+import { set_case_uuid } from 'store/slices/user-slice';
 
 // --- New Interfaces for Duplicate Logic ---
 interface DuplicateInfo {
@@ -127,51 +132,51 @@ const PaginationControls: React.FC<PaginationProps> = ({ currentPage, totalPages
                         <button
                             onClick={handlePrevious}
 
-                            
-disabled={currentPage === 1}
+
+                            disabled={currentPage === 1}
                             className="px-3 py-2 ml-0 leading-tight text-gray-500 bg-white border border-gray-300 rounded-l-lg hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             Previous
 
-      
+
                         </button>
                     </li>
                     {startPage > 1 && (
                         <li><span className="px-3 py-2 leading-tight text-gray-500 bg-white border border-gray-300">...</span></li>
 
-       
-                     )}
+
+                    )}
                     {pageNumbers.map(number => (
                         <li key={number}>
                             <button
 
-            
-                            onClick={() => onPageChange(number)}
+
+                                onClick={() => onPageChange(number)}
                                 className={`px-3 py-2 leading-tight border border-gray-300 ${currentPage === number ?
-'bg-[#0068B4] text-white' : 'text-gray-500 bg-white hover:bg-gray-100'}`}
+                                    'bg-[#0068B4] text-white' : 'text-gray-500 bg-white hover:bg-gray-100'}`}
                             >
                                 {number}
                             </button>
 
-       
-                         </li>
+
+                        </li>
                     ))}
                     {endPage < totalPages && (
                         <li><span className="px-3 py-2 leading-tight text-gray-500 bg-white border border-gray-300">...</span></li>
 
-        
-                     )}
+
+                    )}
                     <li>
                         <button
                             onClick={handleNext}
 
-                
-                        disabled={currentPage === totalPages}
+
+                            disabled={currentPage === totalPages}
                             className="px-3 py-2 leading-tight text-gray-500 bg-white border border-gray-300 rounded-r-lg hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
 
-                       
-             Next
+
+                            Next
                         </button>
                     </li>
                 </ul>
@@ -185,6 +190,7 @@ const SummaryViewer: React.FC = () => {
     const { caseuuid } = useParams();
     // base state
     const [fileUrl, setFileUrl] = useState('');
+    const dispatch = useAppDispatch();
     const [page, setPage] = useState(1);
     const [data, setData] = useState<caseData>({});
     const [selectedIndex, setSelectedIndex] = useState<string | null>(null);
@@ -233,7 +239,9 @@ const SummaryViewer: React.FC = () => {
     });
     const [resizingColumn, setResizingColumn] = useState<string | null>(null);
     const startX = useRef(0);
+    const { userType, subscription, subscriptionType } = useAppSelector((state) => state.userReducer.value);
     const startWidth = useRef(0);
+    const navigate = useNavigate();
     const MIN_WIDTH = 80;
     // pagination
     const [preDolCurrentPage, setPreDolCurrentPage] = useState(1);
@@ -241,9 +249,10 @@ const SummaryViewer: React.FC = () => {
     const ITEMS_PER_PAGE = 10;
     const filterRef = useRef<HTMLDivElement | null>(null);
     const [incomeActiveTab, setIncomeActiveTab] = useState("")
+
     // active tab
     const [activeTab, setActiveTab] = useState<summaryPrompts |
-undefined>(undefined);
+        undefined>(undefined);
     const getSummaryCardStyles = (record: SummaryData) => {
         let summaryClass = 'text-gray-900';
         let rowClass = 'border border-gray-300';
@@ -252,7 +261,7 @@ undefined>(undefined);
         if (record.duplicate_flag === 'duplicate' && info?.group_id) {
             if (info.is_primary === true) {
                 summaryClass = 'font-semibold';
-// Only left purple (color + width), rest gray
+                // Only left purple (color + width), rest gray
                 rowClass = 'border border-gray-300 border-l-4 border-l-purple-400';
             } else {
                 summaryClass = 'text-gray-700';
@@ -352,7 +361,7 @@ undefined>(undefined);
             setInsurerDecisionOptions([]);
             return;
 
-      
+
         }
         const uniqueFiles = Array.from(
             new Set(
@@ -360,8 +369,8 @@ undefined>(undefined);
                     .map(item => item.fileName)
                     .filter((item): item is string => Boolean(item))
 
-           
-             )
+
+            )
         );
         setDocumentOptions(uniqueFiles);
 
@@ -371,13 +380,13 @@ undefined>(undefined);
                     data.summaryData
 
                         .map(item =>
- 
-                           item.provider)
+
+                            item.provider)
                         .filter((item): item is string => Boolean(item))
                 )
             )
         );
-        
+
         setSectionOptions(
 
             Array.from(
@@ -386,8 +395,8 @@ undefined>(undefined);
                     data.summaryData
                         .map(item => item.section)
 
-                        .filter((item): 
-                           item is string => Boolean(item))
+                        .filter((item):
+                            item is string => Boolean(item))
                 )
 
             )
@@ -398,8 +407,8 @@ undefined>(undefined);
                     data.summaryData
                         .map(item => item.provider_category)
                         .filter((item):
- 
-                           item is string => Boolean(item))
+
+                            item is string => Boolean(item))
                 )
             )
         );
@@ -409,8 +418,8 @@ undefined>(undefined);
                     data.summaryData
                         .map(item => item.insurer_decision)
                         .filter((item):
- 
-                           item is string => Boolean(item))
+
+                            item is string => Boolean(item))
                 )
             )
         );
@@ -426,7 +435,7 @@ undefined>(undefined);
     }, [activeTab, data])
     useEffect(() => {
 
-  
+
         setIncomeActiveTab(incomeType[0])
 
     }, [incomeType, preDolData])
@@ -443,7 +452,7 @@ undefined>(undefined);
         if (!data?.summaryData) {
             setPreDolData([]);
 
-         
+
             setPostDolData([]);
             return;
         }
@@ -540,7 +549,7 @@ undefined>(undefined);
                     <p className="text-lg font-semibold text-gray-600">Loading Summaries...</p>
                 </div>
 
-     
+
             </DocumentNavbar>
         );
     }
@@ -551,7 +560,7 @@ undefined>(undefined);
                 <div className="flex justify-center items-center h-[80vh]">
                     <div className="text-center p-8 bg-gray-50 rounded-lg shadow-sm">
 
-                       
+
                         <h2 className="text-xl font-bold text-gray-700">No Summaries Found</h2>
                         <p className="text-gray-500 mt-2">There are no summary documents available for this case yet.</p>
                     </div>
@@ -568,7 +577,7 @@ undefined>(undefined);
                 <div className='relative shadow-md rounded-md h-[75vh] overflow-auto bg-white'>
                     {isSummaryLoading && (
 
-              
+
                         <div className="absolute inset-0 bg-white bg-opacity-75 flex justify-center items-center z-30">
                             <p className="text-lg font-semibold text-gray-600">Loading Chronology...</p>
                         </div>
@@ -577,99 +586,98 @@ undefined>(undefined);
 
 
 
-      
+
                     {/* header controls */}
                     <div className='p-5 border-b sticky top-0 bg-white z-20'>
                         <div className='flex w-full justify-between items-center'>
 
                             <p
- 
+
                                 className='font-semibold'>{activeTab?.heading || "Untitled"}</p>
                             <div className='flex gap-3 items-center '>
-                                <p onClick={() => 
-{
+                                <p onClick={() => {
 
                                     setShowFilters(true)
                                     // Scroll smoothly to filters area every time it's clicked
-                   
+
                                     setTimeout(() => {
 
                                         filterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-}, 100);
+                                    }, 100);
                                 }} className='bg-[#F3F3F5] border shadow-sm p-3 items-center text-[#717182] flex gap-2 text-sm rounded-md px-4 cursor-pointer'>
                                     <FiFilter /> Filter...
                                 </p>
 
-                
+
                                 <div className="relative w-[360px] max-w-full">
                                     <div onClick={() => setOpen(!open)} className="flex justify-between items-center border rounded-lg bg-[#F3F3F5] px-3 py-1 shadow-sm cursor-pointer">
 
-                                
+
                                         <div className="truncate pr-2">
 
                                             <p className="text-sm font-medium truncate">{selectedFile?.summaryName}</p>
 
-                                           
+
                                             <p className="text-xs text-gray-500">{selectedFile?.createdAt}</p>
 
                                         </div>
                                         <IoIosArrowDown className={`transition ${open ?
-"rotate-180" : ""}`} />
+                                            "rotate-180" : ""}`} />
                                     </div>
 
                                     {open && (
 
-                       
+
                                         <div className="absolute mt-1 w-full bg-white border rounded-md shadow-lg z-10 max-h-56 overflow-y-auto">
                                             {files?.length ? files.map((file, index) => (
 
-                        
+
                                                 <div key={index} onClick={() => handleSelect(file)} className={`px-3 py-2 cursor-pointer hover:bg-gray-100 ${selectedFile?.summaryName === file.summaryName ? "bg-gray-200" : ""}`}>
 
                                                     <p className="text-sm truncate">{file?.summaryName}</p>
 
-       
+
                                                     <p className="text-xs text-gray-500">{file?.createdAt}</p>
                                                 </div>
 
-     
+
                                             )) : null}
                                         </div>
 
-                   
+
                                     )}
 
                                 </div>
                             </div>
 
 
-                       
+
                         </div>
 
                         <div className="mt-4 border-b border-gray-200 overflow-x-auto">
                             <nav className="-mb-px flex space-x-4" aria-label="Tabs">
                                 {prompts?.map((item) => (
 
-     
+
                                     <button
                                         key={item.key}
 
-                             
+
                                         onClick={() => {
                                             setActiveTab(item);
                                             handleClearFilters();
                                         }}
                                         className={`whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm ${activeTab?.key === item.key ?
-'border-[#0068B4] text-[#0068B4]' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                                            'border-[#0068B4] text-[#0068B4]' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                                     >
                                         {item.tabtitle}
 
-                  
+
                                     </button>
                                 ))}
                             </nav>
 
-                      
+
                         </div>
                     </div>
                     <div ref={filterRef}></div>
@@ -678,47 +686,47 @@ undefined>(undefined);
                     {/* Filters panel */}
                     {showFilters && (
 
-            
+
                         <div className="border rounded-lg bg-white p-4 mt-5 shadow-sm m-5">
                             <div
                                 className="flex items-center justify-between mb-4">
-                  
+
                                 <div className="flex items-center gap-2">
 
                                     <FiFilter className="text-gray-600" />
 
                                     <h2 className="text-sm font-medium text-gray-700">Advanced Filters</h2>
-     
+
                                 </div>
 
                                 <button onClick={() => setShowFilters(false)} className="text-xs text-gray-500 hover:underline">Hide Filters</button>
                             </div>
 
-      
+
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
 
 
                                 <div>
-                                    <label className="text-xs text-gray-500">Filter by 
-Specific Date</label>
+                                    <label className="text-xs text-gray-500">Filter by
+                                        Specific Date</label>
 
 
                                     <input type="date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm" />
                                 </div>
 
-                  
+
                                 <div>
 
 
                                     <label className="text-xs text-gray-500">Date Range</label>
                                     <div className="flex gap-2 mt-1">
 
-        
+
                                         <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-1/2 border rounded-md px-2 py-1 text-sm" />
 
                                         <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-1/2 border rounded-md px-2 py-1 text-sm" />
 
-    
+
                                     </div>
 
                                 </div>
@@ -726,92 +734,92 @@ Specific Date</label>
                                 <div>
 
 
-    
+
                                     <label className="text-xs text-gray-500">Pre/Post Date of Loss</label>
                                     <select value={dolFilter} onChange={(e) => setDolFilter(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm bg-white">
 
-               
-                                         <option value="All">Show All</option>
+
+                                        <option value="All">Show All</option>
 
                                         <option value="Pre">Pre Date of Loss Only</option>
 
-                            
+
                                         <option value="Post">Post Date of Loss Only</option>
 
                                     </select>
 
                                 </div>
 
-               
+
                                 {activeTab?.key === "medical" && (
 
                                     <div>
 
-                                        <label className="text-xs text-gray-500">Reference 
-Document</label>
+                                        <label className="text-xs text-gray-500">Reference
+                                            Document</label>
 
                                         <select value={filterDocument} onChange={(e) => setFilterDocument(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm bg-white">
                                             <option value="All">All documents</option>
 
 
-  
+
                                             {documentOptions.map(doc => <option key={doc} value={doc}>{doc}</option>)}
                                         </select>
 
-              
+
                                     </div>
 
                                 )}
 
                                 {activeTab?.key === "medical" && (
 
-          
+
                                     <div>
 
                                         <label className="text-xs text-gray-500">Provider Category</label>
 
-                               
+
                                         <select value={filterProviderCategory} onChange={(e) => setFilterProviderCategory(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm bg-white">
 
                                             <option value="All">All Categories</option>
 
-                                 
+
                                             {providerCategoryOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
 
                                         </select>
 
                                     </div>
-         
+
                                 )}
 
 
 
                                 {activeTab?.key === "medical"
                                     && (
-      
+
                                         <div>
 
 
                                             <label className="text-xs text-gray-500">Provider</label>
-                    
+
                                             <select value={filterProvider} onChange={(e) => setFilterProvider(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm bg-white">
 
                                                 <option value="All">All Providers</option>
-              
+
                                                 {providerOptions?.length
                                                     ?
                                                     providerOptions.map(opt => <option key={opt} value={opt}>{opt}</option>) : "No Provider Found"}
                                             </select>
                                         </div>
 
-        
+
                                     )}
                                 {sectionOptions?.length ?
                                     <div>
                                         <label className="text-xs text-gray-500">Section</label>
                                         <select value={filterSection} onChange={(e) => setFilterSection(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm bg-white">
 
-      
+
                                             <option value="All">All Section</option>
                                             {sectionOptions?.length ?
                                                 sectionOptions?.map(opt => <option key={opt} value={opt}>{opt}</option>) : "No Provider Found"}
@@ -820,7 +828,7 @@ Document</label>
 
 
 
-                
+
                                     : null}
 
 
@@ -828,23 +836,23 @@ Document</label>
 
                                     <div>
 
-       
+
                                         <label className="text-xs text-gray-500">Insurer Decision</label>
                                         <select
-                        
+
                                             value={filterInsurerDecision} onChange={(e) => setFilterInsurerDecision(e.target.value)} className="w-full border rounded-md px-2 py-1 mt-1 text-sm bg-white">
 
                                             <option value="All">All Decisions</option>
 
-                       
+
                                             {insurerDecisionOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
 
                                         </select>
 
-                                   
+
                                     </div>
                                 )}
-                                
+
                                 {/* START: ADDED DUPLICATE FILTER DROPDOWN */}
                                 <div>
                                     <label className="text-xs text-gray-500">Duplicate Status</label>
@@ -864,13 +872,13 @@ Document</label>
 
 
                             <div className="flex items-center justify-end mt-4">
-       
+
                                 <button onClick={handleClearFilters} className="px-3 py-1 border rounded-md text-sm hover:bg-gray-50">Clear All Filters</button>
 
                             </div>
 
                         </div>
-              
+
                     )}
 
                     {/* Case summary box */}
@@ -878,7 +886,7 @@ Document</label>
                     <div className='bg-[#E5F0FF] border border-[#E5F0FF] rounded-md p-5 grid grid-cols-2 
 m-5'>
                         <div>
-                  
+
                             <p><span className='text-[#0068B4]'>Case Name : </span> {data?.caseData?.caseName}</p>
 
 
@@ -890,7 +898,7 @@ m-5'>
                             <p><span className='text-[#0068B4]'>Defendant : </span> {data?.caseData?.defendant}</p>
 
 
-                 
+
                             <p className='mt-3'><span className='text-[#0068B4] '>Date of Birth : </span> {data?.caseData?.applicantiffDOB ||
                                 data?.caseData?.plaintiffDOB}</p>
                         </div>
@@ -921,7 +929,7 @@ m-5'>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {t4Data?.length > 0 ? t4Data.map((item: SummaryData, index : number) => { // Added SummaryData type
+                                            {t4Data?.length > 0 ? t4Data.map((item: SummaryData, index: number) => { // Added SummaryData type
                                                 const rowKey = `income-${index}`;
                                                 // 💡 Use helper function for dynamic styling
                                                 const { summaryClass, rowClass } = getSummaryCardStyles(item);
@@ -985,81 +993,173 @@ m-5'>
                         </div> // Income tab sub-menu
                         : activeTab?.key === "t4" ||
                             activeTab?.key === "noa" ? null : (
-                                <>
-                                    {/* Pre-DOL Table */}
-                                    {preDolData.length > 0 && (
-                                        <div className="p-5">
-                                            <h3 className="text-lg font-semibold mb-3 text-gray-800">Pre Date of Loss</h3>
-                                            <div className="overflow-auto flex flex-col items-center">
-                                                {/* FIXED: Apply outer border, rounding, and shadow to a wrapper div */}
-                                                <div className="min-w-[98%] rounded-lg overflow-hidden shadow-sm border border-gray-300">
-                                                    {/* FIXED: Table uses border-collapse and w-full, removing redundant border classes */}
-                                                    <table className="w-full text-left table-fixed border-collapse">
-                                                        <thead className="bg-gray-100">
-                                                            <tr>
-                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.date}px` }}>
-                                                                    {activeTab?.key === 'medical' ? 'Visit Date' : 'Date'}
-                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'date')} className="absolute top-0 right-0 w-2 
+                            <>
+                                {/* Pre-DOL Table */}
+                                {preDolData.length > 0 && (
+                                    <div className="p-5">
+                                        <h3 className="text-lg font-semibold mb-3 text-gray-800">Pre Date of Loss</h3>
+                                        <div className="overflow-auto flex flex-col items-center">
+                                            {/* FIXED: Apply outer border, rounding, and shadow to a wrapper div */}
+                                            <div className="min-w-[98%] rounded-lg overflow-hidden shadow-sm border border-gray-300">
+                                                {/* FIXED: Table uses border-collapse and w-full, removing redundant border classes */}
+                                                <table className="w-full text-left table-fixed border-collapse">
+                                                    <thead className="bg-gray-100">
+                                                        <tr>
+                                                            <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.date}px` }}>
+                                                                {activeTab?.key === 'medical' ? 'Visit Date' : 'Date'}
+                                                                <div onMouseDown={(e) => handleMouseDown(e, 'date')} className="absolute top-0 right-0 w-2 
 h/full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                            </th>
+                                                            <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.reference}px` }}>
+                                                                Pinpoint Reference
+                                                                <div onMouseDown={(e) => handleMouseDown(e, 'reference')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                            </th>
+                                                            {activeTab?.key === "ocf6" && (
+                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
+                                                                    Total Expenses
+                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
                                                                 </th>
-                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.reference}px` }}>
-                                                                    Pinpoint Reference
-                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'reference')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                            )}
+                                                            {activeTab?.key === "ocf" && (
+                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
+                                                                    Total Cost
+                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
                                                                 </th>
-                                                                {activeTab?.key === "ocf6" && (
-                                                                    <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
-                                                                        Total Expenses
-                                                                        <div onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
-                                                                    </th>
-                                                                )}
-                                                                {activeTab?.key === "ocf" && (
-                                                                    <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
-                                                                        Total Cost
-                                                                        <div onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
-                                                                    </th>
-                                                                )}
-                                                                <th className="border border-gray-300 px-4 py-2 font-semibold">Summary</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {currentPreDolItems.length > 0 ? currentPreDolItems.map((item: SummaryData, index) => { // Added SummaryData type
-                                                                const rowKey = `pre-${indexOfFirstPreDolItem + index}`;
+                                                            )}
+                                                            <th className="border border-gray-300 px-4 py-2 font-semibold">Summary</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {currentPreDolItems.length > 0 ? currentPreDolItems.map((item: SummaryData, index) => { // Added SummaryData type
+                                                            const rowKey = `pre-${indexOfFirstPreDolItem + index}`;
+                                                            // 💡 Use helper function for dynamic styling
+                                                            const { summaryClass, rowClass } = getSummaryCardStyles(item);
+                                                            const info = item.duplicate_info as DuplicateInfo;
+                                                            // Check for duplicate flag
+                                                            const isDuplicate = item?.duplicate_flag === "duplicate";
+                                                            // Show badge if it's a duplicate and the previous one wasn't (to only show it once) 
+                                                            const showDuplicateBadge = isDuplicate && (index === 0 || preDolData[indexOfFirstPreDolItem + index - 1]?.duplicate_flag !== "duplicate");
+                                                            return (
+                                                                <tr
+                                                                    key={rowKey}
+                                                                    onClick={() => {
+                                                                        setFileUrl(item.fileUrl ||
+                                                                            '');
+                                                                        setPage(item.pages?.[0] ?? 1);
+                                                                        setSelectedIndex(rowKey);
+                                                                    }}
+                                                                    className={`cursor-pointer transition-colors ${selectedIndex === rowKey ?
+                                                                        "bg-yellow-50" : "hover:bg-yellow-50"}`}
+                                                                >
+                                                                    {/* Apply border/background styling and remove old inline styling */}
+                                                                    <td className={` ${rowClass} border-gray-200 px-4 py-2 align-top break-words whitespace-pre-wrap`} style={{ minWidth: `${columnWidths.date}px` }}>
+                                                                        {item.date ??
+                                                                            "N/A"}
+                                                                        {/* Update badge logic to check for is_primary */}
+                                                                    </td>
+                                                                    <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.reference}px` }}>{item.reference ??
+                                                                        "N/A"}
+                                                                        {showDuplicateBadge && (
+                                                                            <div className="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold text-purple-800 bg-purple-100 rounded border ">
+                                                                                {info.is_primary ? 'Possible Duplicate' : 'Duplicate'}
+                                                                            </div>
+                                                                        )}</td>
+                                                                    {activeTab?.key === "ocf6" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.expense_amount ??
+                                                                        "N/A"}</td>}
+                                                                    {activeTab?.key === "ocf" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.total_cost ??
+                                                                        "N/A"}</td>}
+                                                                    {/* Apply summaryClass for text color */}
+                                                                    <td className={`border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap ${summaryClass}`}><UserInputSummary userInput={item.summary ||
+                                                                        ""} /></td>
+                                                                </tr>
+                                                            );
+                                                        }) : <tr>
+                                                            <td colSpan={getTotalColumns()} className="text-center py-4 text-gray-500">
+                                                                {isSummaryLoading ?
+                                                                    "Loading data..." : "No pre-Date of Loss summary data found."}
+                                                            </td>
+                                                        </tr>}
+                                                    </tbody>
+                                                </table>
+                                            </div> {/* NEW: Closing the wrapper div */}
+                                            <PaginationControls
+                                                currentPage={preDolCurrentPage}
+                                                totalPages={Math.ceil(preDolData.length / ITEMS_PER_PAGE)}
+                                                onPageChange={setPreDolCurrentPage}
+                                                itemsPerPage={ITEMS_PER_PAGE}
+                                                totalItems={preDolData.length}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Post-DOL Table */}
+                                {postDolData.length > 0 && (
+                                    <div className="p-5">
+                                        <h3 className="text-lg font-semibold mb-3 text-gray-800">Post Date of Loss</h3>
+                                        <div className="overflow-auto flex flex-col items-center">
+                                            {/* FIXED: Apply outer border, rounding, and shadow to a wrapper div */}
+                                            <div className="min-w-[98%] rounded-lg overflow-hidden shadow-sm border border-gray-300">
+                                                {/* FIXED: Table uses border-collapse and w-full, removing redundant border classes */}
+                                                <table className="w-full text-left table-fixed border-collapse">
+                                                    <thead className="bg-gray-100">
+                                                        <tr>
+                                                            <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.date}px` }}>
+                                                                {activeTab?.key === 'medical' ?
+                                                                    'Visit Date' : 'Date'}
+                                                                <div onMouseDown={(e) => handleMouseDown(e, 'date')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                            </th>
+                                                            <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.reference}px` }}>
+                                                                Pinpoint Reference
+                                                                <div onMouseDown={(e) => handleMouseDown(e, 'reference')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                            </th>
+                                                            {activeTab?.key === "ocf6" && (
+                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
+                                                                    Total Expenses
+                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                                </th>
+                                                            )}
+                                                            {activeTab?.key === "ocf" && (
+                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
+                                                                    Total Cost
+                                                                    <div
+                                                                        onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
+                                                                </th>
+                                                            )}
+                                                            <th className="border border-gray-300 px-4 py-2 font-semibold">Summary</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {currentPostDolItems.length > 0 ?
+                                                            currentPostDolItems.map((item: SummaryData, index) => { // Added SummaryData type
+                                                                const rowKey = `post-${indexOfFirstPostDolItem + index}`;
                                                                 // 💡 Use helper function for dynamic styling
                                                                 const { summaryClass, rowClass } = getSummaryCardStyles(item);
                                                                 const info = item.duplicate_info as DuplicateInfo;
-                                                                // Check for duplicate flag
                                                                 const isDuplicate = item?.duplicate_flag === "duplicate";
-                                                                // Show badge if it's a duplicate and the previous one wasn't (to only show it once) 
-                                                                const showDuplicateBadge = isDuplicate && (index === 0 || preDolData[indexOfFirstPreDolItem + index - 1]?.duplicate_flag !== "duplicate");
+                                                                const showDuplicateBadge = isDuplicate && (index === 0 || postDolData[indexOfFirstPostDolItem + index - 1]?.duplicate_flag !== "duplicate");
                                                                 return (
                                                                     <tr
                                                                         key={rowKey}
                                                                         onClick={() => {
-                                                                            setFileUrl(item.fileUrl ||
-                                                                                '');
+                                                                            setFileUrl(item.fileUrl || '');
                                                                             setPage(item.pages?.[0] ?? 1);
                                                                             setSelectedIndex(rowKey);
                                                                         }}
                                                                         className={`cursor-pointer transition-colors ${selectedIndex === rowKey ?
                                                                             "bg-yellow-50" : "hover:bg-yellow-50"}`}
                                                                     >
-                                                                        {/* Apply border/background styling and remove old inline styling */}
                                                                         <td className={` ${rowClass} border-gray-200 px-4 py-2 align-top break-words whitespace-pre-wrap`} style={{ minWidth: `${columnWidths.date}px` }}>
-                                                                            {item.date ??
-                                                                                "N/A"}
-                                                                            {/* Update badge logic to check for is_primary */}
+                                                                            {item.date ?? "N/A"}
                                                                         </td>
-                                                                        <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.reference}px` }}>{item.reference ??
-                                                                            "N/A"}
+                                                                        <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.reference}px` }}>{item.reference ?? "N/A"}
                                                                             {showDuplicateBadge && (
                                                                                 <div className="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold text-purple-800 bg-purple-100 rounded border ">
                                                                                     {info.is_primary ? 'Possible Duplicate' : 'Duplicate'}
                                                                                 </div>
                                                                             )}</td>
-                                                                        {activeTab?.key === "ocf6" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.expense_amount ??
-                                                                            "N/A"}</td>}
-                                                                        {activeTab?.key === "ocf" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.total_cost ??
-                                                                            "N/A"}</td>}
+                                                                        {activeTab?.key === "ocf6" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.expense_amount ?? "N/A"}</td>}
+                                                                        {activeTab?.key === "ocf" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.total_cost ?? "N/A"}</td>}
                                                                         {/* Apply summaryClass for text color */}
                                                                         <td className={`border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap ${summaryClass}`}><UserInputSummary userInput={item.summary ||
                                                                             ""} /></td>
@@ -1068,125 +1168,33 @@ h/full cursor-col-resize bg-transparent hover:bg-gray-300" />
                                                             }) : <tr>
                                                                 <td colSpan={getTotalColumns()} className="text-center py-4 text-gray-500">
                                                                     {isSummaryLoading ?
-                                                                        "Loading data..." : "No pre-Date of Loss summary data found."}
+                                                                        "Loading data..." : "No post-Date of Loss summary data found."}
                                                                 </td>
                                                             </tr>}
-                                                        </tbody>
-                                                    </table>
-                                                </div> {/* NEW: Closing the wrapper div */}
-                                                <PaginationControls
-                                                    currentPage={preDolCurrentPage}
-                                                    totalPages={Math.ceil(preDolData.length / ITEMS_PER_PAGE)}
-                                                    onPageChange={setPreDolCurrentPage}
-                                                    itemsPerPage={ITEMS_PER_PAGE}
-                                                    totalItems={preDolData.length}
-                                                />
-                                            </div>
+                                                    </tbody>
+                                                </table>
+                                            </div> {/* NEW: Closing the wrapper div */}
+                                            <PaginationControls
+                                                currentPage={postDolCurrentPage}
+                                                totalPages={Math.ceil(postDolData.length / ITEMS_PER_PAGE)}
+                                                onPageChange={setPostDolCurrentPage}
+                                                itemsPerPage={ITEMS_PER_PAGE}
+                                                totalItems={postDolData.length}
+                                            />
                                         </div>
-                                    )}
+                                    </div>
+                                )}
 
-                                    {/* Post-DOL Table */}
-                                    {postDolData.length > 0 && (
-                                        <div className="p-5">
-                                            <h3 className="text-lg font-semibold mb-3 text-gray-800">Post Date of Loss</h3>
-                                            <div className="overflow-auto flex flex-col items-center">
-                                                {/* FIXED: Apply outer border, rounding, and shadow to a wrapper div */}
-                                                <div className="min-w-[98%] rounded-lg overflow-hidden shadow-sm border border-gray-300">
-                                                    {/* FIXED: Table uses border-collapse and w-full, removing redundant border classes */}
-                                                    <table className="w-full text-left table-fixed border-collapse">
-                                                        <thead className="bg-gray-100">
-                                                            <tr>
-                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.date}px` }}>
-                                                                    {activeTab?.key === 'medical' ?
-                                                                        'Visit Date' : 'Date'}
-                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'date')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
-                                                                </th>
-                                                                <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.reference}px` }}>
-                                                                    Pinpoint Reference
-                                                                    <div onMouseDown={(e) => handleMouseDown(e, 'reference')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
-                                                                </th>
-                                                                {activeTab?.key === "ocf6" && (
-                                                                    <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
-                                                                        Total Expenses
-                                                                        <div onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
-                                                                    </th>
-                                                                )}
-                                                                {activeTab?.key === "ocf" && (
-                                                                    <th className="border border-gray-300 px-4 py-2 font-semibold relative" style={{ minWidth: `${columnWidths.description}px` }}>
-                                                                        Total Cost
-                                                                        <div 
-                                                                            onMouseDown={(e) => handleMouseDown(e, 'description')} className="absolute top-0 right-0 w-2 h-full cursor-col-resize bg-transparent hover:bg-gray-300" />
-                                                                    </th>
-                                                                )}
-                                                                <th className="border border-gray-300 px-4 py-2 font-semibold">Summary</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {currentPostDolItems.length > 0 ?
-                                                                currentPostDolItems.map((item: SummaryData, index) => { // Added SummaryData type
-                                                                    const rowKey = `post-${indexOfFirstPostDolItem + index}`;
-                                                                    // 💡 Use helper function for dynamic styling
-                                                                    const { summaryClass, rowClass } = getSummaryCardStyles(item);
-                                                                    const info = item.duplicate_info as DuplicateInfo;
-                                                                    const isDuplicate = item?.duplicate_flag === "duplicate";
-                                                                    const showDuplicateBadge = isDuplicate && (index === 0 || postDolData[indexOfFirstPostDolItem + index - 1]?.duplicate_flag !== "duplicate");
-                                                                    return (
-                                                                        <tr
-                                                                            key={rowKey}
-                                                                            onClick={() => {
-                                                                                setFileUrl(item.fileUrl || '');
-                                                                                setPage(item.pages?.[0] ?? 1);
-                                                                                setSelectedIndex(rowKey);
-                                                                            }}
-                                                                            className={`cursor-pointer transition-colors ${selectedIndex === rowKey ?
-                                                                                "bg-yellow-50" : "hover:bg-yellow-50"}`}
-                                                                        >
-                                                                            <td className={` ${rowClass} border-gray-200 px-4 py-2 align-top break-words whitespace-pre-wrap`} style={{ minWidth: `${columnWidths.date}px` }}>
-                                                                                {item.date ?? "N/A"}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.reference}px` }}>{item.reference ?? "N/A"}
-                                                                                {showDuplicateBadge && (
-                                                                                    <div className="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold text-purple-800 bg-purple-100 rounded border ">
-                                                                                        {info.is_primary ? 'Possible Duplicate' : 'Duplicate'}
-                                                                                    </div>
-                                                                                )}</td>
-                                                                            {activeTab?.key === "ocf6" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.expense_amount ?? "N/A"}</td>}
-                                                                            {activeTab?.key === "ocf" && <td className="border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap" style={{ minWidth: `${columnWidths.description}px` }}>{item.total_cost ?? "N/A"}</td>}
-                                                                            {/* Apply summaryClass for text color */}
-                                                                            <td className={`border border-gray-300 px-4 py-2 align-top break-words whitespace-pre-wrap ${summaryClass}`}><UserInputSummary userInput={item.summary ||
-                                                                                ""} /></td>
-                                                                        </tr>
-                                                                    );
-                                                                }) : <tr>
-                                                                    <td colSpan={getTotalColumns()} className="text-center py-4 text-gray-500">
-                                                                        {isSummaryLoading ?
-                                                                            "Loading data..." : "No post-Date of Loss summary data found."}
-                                                                    </td>
-                                                                </tr>}
-                                                        </tbody>
-                                                    </table>
-                                                </div> {/* NEW: Closing the wrapper div */}
-                                                <PaginationControls
-                                                    currentPage={postDolCurrentPage}
-                                                    totalPages={Math.ceil(postDolData.length / ITEMS_PER_PAGE)}
-                                                    onPageChange={setPostDolCurrentPage}
-                                                    itemsPerPage={ITEMS_PER_PAGE}
-                                                    totalItems={postDolData.length}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
+                                {/* If neither Pre nor Post data exists */}
+                                {preDolData.length === 0 && postDolData.length === 0 && (
+                                    <div className="text-center p-5 text-gray-500">
+                                        {isSummaryLoading ?
+                                            "Loading summary data..." : "No summary data found for the current tab and filters."}
+                                    </div>
+                                )}
+                            </>
 
-                                    {/* If neither Pre nor Post data exists */}
-                                    {preDolData.length === 0 && postDolData.length === 0 && (
-                                        <div className="text-center p-5 text-gray-500">
-                                            {isSummaryLoading ?
-                                                "Loading summary data..." : "No summary data found for the current tab and filters."}
-                                        </div>
-                                    )}
-                                </>
-
-                            )}
+                        )}
                 </div>
 
                 {/* PDF preview panel */}

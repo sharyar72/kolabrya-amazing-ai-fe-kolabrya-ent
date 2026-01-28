@@ -27,6 +27,7 @@ import colors from "styles/color";
 import { IoMdArrowDropdown } from "react-icons/io";
 import Table from "components/common/table/table";
 import DashboardLayoutCard from "components/common/DashboardLayoutCard/dashboard-layout-cards";
+import { PageHeader } from "components/common";
 import { useNavigate } from "@reach/router";
 import CommonModal from "components/common/Modal/common-modal";
 import Button from "components/common/Button";
@@ -479,34 +480,27 @@ const Meetinghistory = () => {
   return (
 
     <DashboardLayout menuItems={GetMenuItems()} heading="">
-      {/* Header Section */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4, mt: -2 }}>
-        <Box>
-          <Typography sx={{ fontSize: '28px', fontWeight: 700, color: '#111827' }}>
-            Interview Management
-          </Typography>
-          <Typography sx={{ fontSize: '16px', color: '#6B7280', mt: 0.5 }}>
-            Invite Kolabrya to transcribe your Zoom, Teams, or Google Meet calls
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          label="Invite Kolabrya"
-          startIcon={<AddIcon />}
-          onClick={() => setInvitePopup(true)}
-          sx={{
-            backgroundColor: '#0062CC',
-            borderRadius: '8px',
-            textTransform: 'none',
-            px: 3,
-            py: 1,
-            fontWeight: 600,
-            '&:hover': { backgroundColor: '#0052ad' }
-          }}
-        >
-          Invite Kolabrya
-        </Button>
-      </Box>
+      <PageHeader
+        title="Interview Management"
+        subtitle="Invite Kolabrya to transcribe your Zoom, Teams, or Google Meet calls"
+        rightAction={
+          <Button
+            variant="contained"
+            label="Invite Kolabrya"
+            startIcon={<AddIcon />}
+            onClick={() => setInvitePopup(true)}
+            sx={{
+              backgroundColor: '#0062CC',
+              borderRadius: '8px',
+              textTransform: 'none',
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              '&:hover': { backgroundColor: '#0052ad' }
+            }}
+          />
+        }
+      />
 
       {/* Summary Cards */}
       <Box sx={{ display: 'flex', gap: 3, mb: 6 }}>

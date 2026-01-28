@@ -11,7 +11,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchCases, selectCases, selectLoading, selectError, deleteCase, fetchHomeCases } from '../../store/slices/case-slice';
 import { useAppDispatch, useAppSelector } from 'store/store-hooks';
 import DeleteCase from './deleteCase';
-import EditCase from './editCase';
 import CaseDetails from './caseDetails';
 import { HttpService } from 'services/httpservice';
 import AgentAi from 'components/common/AgentAi/agentAiComponent';
@@ -27,7 +26,6 @@ import WorkPlaceInvestigationContainer from 'components/WorkPlaceInvestigationCo
 import { GetMenuItems } from 'components/Menu-Items/menu-items';
 import { set_case_uuid } from 'store/slices/user-slice';
 import AddCaseContainer from 'components/AddCaseContainer';
-import EditAssistantCase from './editAsssitantCase';
 interface DynamicSelectProps {
   row: any;
   updateStatus: (selectedCaseTypeUuid: string, caseUuid: string) => void;
@@ -35,7 +33,7 @@ interface DynamicSelectProps {
 
 const DynamicSelect: React.FC<DynamicSelectProps> = ({ row, updateStatus }) => {
 
-  
+
   return (
     <div className=" flex gap-1 items-center">
       <div className='relative'>
@@ -84,7 +82,7 @@ const AssistantHome = () => {
   const [caseUuid, setCaseUuid] = useState('');
   const [workPlaceInvestigationPopup, setWorkPlaceInvestigationPopup] = useState(false);
   const [formProgress, setFormProgress] = useState(0);
-  const { userType} = useAppSelector((state) => state.userReducer.value);
+  const { userType } = useAppSelector((state) => state.userReducer.value);
   // New state to track if the selection UI has been shown
   const [assignees, setAssignees] = useState(['']);
   const [selectionMade, setSelectionMade] = useState(false);
@@ -104,16 +102,15 @@ const AssistantHome = () => {
   const getFileData = async () => {
     try {
       const response = await HttpService.CoreApiGet('case-file-type/get');
-      console.log({response});
-      
+      console.log({ response });
+
       setFileData(response?.data?.body)
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Something went wrong")
     }
   }
   const handleEdit = (row: any) => {
-    setEditCase(true);
-    setEditDetail(row)
+    navigate(`/edit-case/${row.caseUuid}`);
   }
 
   useEffect(() => {
@@ -171,7 +168,7 @@ const AssistantHome = () => {
           <a
             aria-disabled={!row?.caseData[0]?.isDashboard}
             className={`  capitalize text-blue-500`}
-          
+
           >
             {row?.caseData[0] ? (
               row?.caseData[0]?.caseName
@@ -188,11 +185,11 @@ const AssistantHome = () => {
       accessor: 'date',
       label: 'Date Opened',
       header: 'Date Opened',
-       cell: (row: any) => (
+      cell: (row: any) => (
         <div>
-            {row?.caseData[0]?.createdAt}
+          {row?.caseData[0]?.createdAt}
         </div>
-       )
+      )
     },
     {
       accessor: 'caseStatus',
@@ -222,7 +219,7 @@ const AssistantHome = () => {
               Edit
             </button>
           </div>
-        {userType === 'assistant-user' ? null :   <button
+          {userType === 'assistant-user' ? null : <button
             onClick={() => handleDelete(row.caseUuid)}
             type="button"
             className={`px-2 py-[7px] text-xs font-medium text-white bg-red-500 rounded-md focus:z-10 focus:ring-1 "`}
@@ -245,9 +242,9 @@ const AssistantHome = () => {
     setId(id);
     setDeletedCase(true)
   };
- 
-  
-  
+
+
+
 
   return (
 
@@ -286,27 +283,27 @@ const AssistantHome = () => {
             <Box className="">
               <DashboardLayoutCard height={85} title='Case File Library'>
 
-               
-                 {
-                 
-                 (userType === 'assistant-user' ? null :  
-               <>
-                  <p className="font-semibold">Upload case files and store them in the library for future use.</p>
-                  <Button onClick={() => setWorkPlaceInvestigationPopup(true)} sx={{
-                  color: "#fff",
-                  bgcolor: "#0090FF",
-                  mt: 2,
-                  mb: 2,
-                  '&:hover': {
-                    color: "#fff",
-                    bgcolor: "#0090FF",
-                    mt: 2,
-                    mb: 2,
-                  },
-                }}><AddOutlinedIcon /> Add Case</Button>
-               </>
-               )
-                 }
+
+                {
+
+                  (userType === 'assistant-user' ? null :
+                    <>
+                      <p className="font-semibold">Upload case files and store them in the library for future use.</p>
+                      <Button onClick={() => setWorkPlaceInvestigationPopup(true)} sx={{
+                        color: "#fff",
+                        bgcolor: "#0090FF",
+                        mt: 2,
+                        mb: 2,
+                        '&:hover': {
+                          color: "#fff",
+                          bgcolor: "#0090FF",
+                          mt: 2,
+                          mb: 2,
+                        },
+                      }}><AddOutlinedIcon /> Add Case</Button>
+                    </>
+                  )
+                }
                 <Box>
                   {loading && !caseLoading ? <div className='flex justify-center'><CircularProgress size={50} /></div> : error ? <p>{error}</p> : <Table data={formattedData || []} columns={columns} />}
 
@@ -316,10 +313,10 @@ const AssistantHome = () => {
             </Box>
             {/* {showCase ? <FeedbackPopup getFileData={getFileData} fileData={fileData} onClose={() => setShowCase(false)} /> : null} */}
             {deletedCase ? <DeleteCase id={id} emptyId={() => setId('')} onClose={() => setDeletedCase(false)} /> : null}
-            {editCase ? <EditAssistantCase fileData={fileData} getFileData={getFileData} onClose={() => {
+            {/* {editCase ? <EditAssistantCase fileData={fileData} getFileData={getFileData} onClose={() => {
               setEditDetail({})
               setEditCase(false)
-            }} rowDetail={editDetail} /> : null}
+            }} rowDetail={editDetail} /> : null} */}
             {/* {showCaseDetails ? <CaseDetails onClose={() => {
         setselectedCaseDetails({})
         setShowCaseDetails(false)

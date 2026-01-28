@@ -6,6 +6,10 @@ import { setLibraryCase } from "store/slices/file-slice";
 import { set_case_uuid, set_sidebar_value } from "store/slices/user-slice";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import colors from "styles/color";
+import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaCog, FaUserShield, FaInfoCircle, FaChartLine, FaMapMarkedAlt, FaMagic, FaChartPie, FaFileDownload, FaStethoscope, FaHandHoldingUsd, FaFileContract, FaSearchPlus } from 'react-icons/fa';
+import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph } from "react-icons/md";
+import { HiOutlineDocumentReport } from "react-icons/hi";
+import { LuLibrary } from "react-icons/lu";
 
 export const GetMenuItems = () => {
   const dispatch = useAppDispatch();
@@ -30,6 +34,7 @@ export const GetMenuItems = () => {
       {
         name: "Case Library",
         iconSrc: "/images/home.svg",
+        icon: FaHome,
         route: routes.home,
         isTooltip: false,
         tooltipTitle: "",
@@ -39,25 +44,28 @@ export const GetMenuItems = () => {
       {
         name: "Doc Enhancement",
         iconSrc: "/images/logging.png",
+        icon: FaFileAlt,
         route: routes.insuranceReportEdit,
         isTooltip: false,
-        isNew: true,
+        // isNew: true,
         tooltipTitle: "",
         isVisible: true,
         subscriptionRequired: subscription ? false : true,
       },
+      // {
+      //   name: "Interview",
+      //   iconSrc: "/images/interview.svg",
+      //   icon: FaMicrophone,
+      //   route: routes?.meetingAssistant,
+      //   isTooltip: false,
+      //   tooltipTitle: "",
+      //   isVisible: true,
+      //   subscriptionRequired: subscription ? false : true,
+      // },
       {
-        name: "Interview",
-        iconSrc: "/images/interview.svg",
-        route: routes?.meetingAssistant,
-        isTooltip: false,
-        tooltipTitle: "",
-        isVisible: true,
-        subscriptionRequired: subscription ? false : true,
-      },
-      {
-        name: "Interview Library",
+        name: "Interview Assistant",
         iconSrc: "/images/library.svg",
+        icon: FaBook,
         route: routes.meetingHistory,
         isTooltip: false,
         tooltipTitle: "",
@@ -67,6 +75,7 @@ export const GetMenuItems = () => {
       {
         name: "Billing",
         iconSrc: "/images/bill.png",
+        icon: FaMoneyBillAlt,
         route: routes.billingDetails,
         isTooltip: false,
         tooltipTitle: "",
@@ -86,6 +95,7 @@ export const GetMenuItems = () => {
       {
         name: "Settings",
         iconSrc: "/images/settings.svg",
+        icon: FaCog,
         route: routes.password,
         isTooltip: true,
         tooltipTitle: "Settings",
@@ -108,6 +118,7 @@ export const GetMenuItems = () => {
       {
         name: "Case Library",
         iconSrc: "/images/home.svg",
+        icon: LuLibrary,
         route: routes.home,
         isTooltip: false,
         tooltipTitle: "",
@@ -117,6 +128,7 @@ export const GetMenuItems = () => {
       {
         name: "Medical Chronology",
         iconSrc: "/images/home.svg",
+        icon: FaHistory,
         route: routes.healthInsuranceHomeInvestigation,
         isTooltip: false,
         tooltipTitle: "",
@@ -126,9 +138,10 @@ export const GetMenuItems = () => {
       {
         name: "Doc Enhancement",
         iconSrc: "/images/logging.png",
+        icon: FaFileAlt,
         route: routes.insuranceReportEdit,
         isTooltip: false,
-        isNew: true,
+        // isNew: true,
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: subscription ? false : true,
@@ -136,6 +149,7 @@ export const GetMenuItems = () => {
       {
         name: "Audio Transcription",
         iconSrc: "/images/transcript.png",
+        icon: FaMicrophone,
         route: routes.audioTranscription,
         isTooltip: false,
         tooltipTitle: "",
@@ -145,6 +159,7 @@ export const GetMenuItems = () => {
       {
         name: "Doc Assistant",
         iconSrc: "/images/scan.png",
+        icon: MdOutlineDocumentScanner,
         route: routes.externalDocument,
         isTooltip: false,
         tooltipTitle: "",
@@ -155,24 +170,27 @@ export const GetMenuItems = () => {
       {
         name: "Title IX Investigation",
         iconSrc: "/images/briefcase.svg",
+        icon: FaUserShield,
         route: routes.titleIXInvestigation,
         isTooltip: false,
         tooltipTitle: "",
         isVisible: employmentLaw,
         subscriptionRequired: subscription ? false : true,
       },
+      // {
+      //   name: "Interview",
+      //   iconSrc: "/images/interview.svg",
+      //   icon: FaMicrophone,
+      //   route: routes?.meetingAssistant,
+      //   isTooltip: false,
+      //   tooltipTitle: "",
+      //   isVisible: userType === 'assistant' ? false : true,
+      //   subscriptionRequired: subscription ? false : true,
+      // },
       {
-        name: "Interview",
-        iconSrc: "/images/interview.svg",
-        route: routes?.meetingAssistant,
-        isTooltip: false,
-        tooltipTitle: "",
-        isVisible: userType === 'assistant' ? false : true,
-        subscriptionRequired: subscription ? false : true,
-      },
-      {
-        name: "Interview Library",
+        name: "Interview Assistant",
         iconSrc: "/images/library.svg",
+        icon: FaBook,
         route: routes.meetingHistory,
         isTooltip: false,
         tooltipTitle: "",
@@ -183,6 +201,7 @@ export const GetMenuItems = () => {
       {
         name: "Admin",
         iconSrc: "/images/adminIcon.svg",
+        icon: FaUserShield,
         route: routes.admin,
         isTooltip: false,
         tooltipTitle: "",
@@ -192,6 +211,7 @@ export const GetMenuItems = () => {
       {
         name: "Resource Center",
         iconSrc: "/images/user-guide.png",
+        icon: FaInfoCircle,
         onClick: () => window.open('https://www.kolabrya.com/documentation'),
         isTooltip: false,
         tooltipTitle: "",
@@ -201,6 +221,7 @@ export const GetMenuItems = () => {
       {
         name: "Settings",
         iconSrc: "/images/settings.svg",
+        icon: FaCog,
         route: routes.password,
         isTooltip: true,
         tooltipTitle: "Settings",
@@ -238,6 +259,7 @@ export const GetInsuranceItems = () => {
     {
       name: "Case Library",
       iconSrc: "/images/home.svg",
+      icon: FaHome,
       route: routes.caseHistory,
       isTooltip: false,
       tooltipTitle: "",
@@ -249,6 +271,7 @@ export const GetInsuranceItems = () => {
     {
       name: "Setting",
       iconSrc: "/images/settings.svg",
+      icon: FaCog,
       route: routes.settings,
       isTooltip: false,
       tooltipTitle: "",
@@ -286,6 +309,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Dashboard",
       iconSrc: "/images/business-report.png",
+      icon: MdOutlineDashboard,
       route: `/userDashboard/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -295,6 +319,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Documents",
       iconSrc: "/images/writing.png",
+      icon: FaFileAlt,
       route: `${routes?.documents?.replace(":caseuuid", caseUuid)}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -306,6 +331,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Intelligent Analysis",
       iconSrc: "/images/compare.png",
+      icon: FaChartLine,
       route: routes?.intelligentAnalysis
         ?.replace(":currentComponent", 'Document-Assistant')
         ?.replace(":caseuuid", caseUuid),
@@ -316,9 +342,10 @@ export const GetDashboardMenuItems = () => {
     }
     ,
     {
-    
+
       name: "Interactive Map",
       iconSrc: "/images/compare.png",
+      icon: FaMapMarkedAlt,
       route: `/${routes?.InteractiveMap
         ?.replace(":caseuuid", caseUuid)}`,
       isTooltip: false,
@@ -330,6 +357,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Transcript Summary",
       iconSrc: "/images/summary.png",
+      icon: FaBook,
       route: routes?.intelligentAnalysis
         ?.replace(":currentComponent", 'Summary-Analysis')
         ?.replace(":caseuuid", caseUuid),
@@ -342,6 +370,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Case Visualizer",
       iconSrc: "/images/focus.png",
+      icon: FaChartPie,
       route: `${routes?.caseVisualizer?.replace(":caseuuid", caseUuid)}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -351,6 +380,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Generate Report",
       iconSrc: "/images/create.png",
+      icon: HiOutlineDocumentReport,
       route: `/generateReport/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -360,6 +390,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Interview Assistant",
       iconSrc: "/images/interview.png",
+      icon: FaMicrophone,
       route: `${routes?.interviewAnalysis.replace(":caseUuid", caseUuid)}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -369,6 +400,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Text Enhancement",
       iconSrc: "/images/ai-technology.png",
+      icon: FaMagic,
       route: `${routes?.textEnhancement?.replace(":caseuuid", caseUuid)}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -379,6 +411,7 @@ export const GetDashboardMenuItems = () => {
     {
       name: "Saved Responses",
       iconSrc: "/images/approve.png",
+      icon: FaHistory,
       route: `/saveResponses/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -418,25 +451,28 @@ export const GetInsuranceMenuItems = () => {
     {
       name: "Add Files",
       iconSrc: "/images/business-report.png",
+      icon: FaHome,
       route: `/insuraceSummary/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
       isVisible: true,
       subscriptionRequired: true,
     },
-     {
+    {
       name: "Generate Summaries ",
       iconSrc: "/images/writing.png",
+      icon: FaFileAlt,
       route: `/generate/summaries/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
-      isVisible:  true,
+      isVisible: true,
       subscriptionRequired: false,
     },
-  
+
     {
       name: "Summary Viewer",
       iconSrc: "/images/summary-viewer.png",
+      icon: FaBook,
       route: `/summaryViewer/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -446,6 +482,7 @@ export const GetInsuranceMenuItems = () => {
     {
       name: "Combine Summary",
       iconSrc: "/images/search-summary.png",
+      icon: FaSearchPlus,
       route: `/combineSummary/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -455,17 +492,19 @@ export const GetInsuranceMenuItems = () => {
     {
       name: "Download Summaries",
       iconSrc: "/images/writing.png",
+      icon: FaFileDownload,
       route: `/insurance/mysummaries/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
       isVisible: subscriptionType == 3 ? true : false,
       subscriptionRequired: false,
     },
-   
+
 
     {
       name: "Intelligent Analysis",
       iconSrc: "/images/data-analysis.png",
+      icon: MdOutlineAutoGraph,
       route: `/document/insurance/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -476,6 +515,7 @@ export const GetInsuranceMenuItems = () => {
     {
       name: "Intelligent Analysis",
       iconSrc: "/images/data-analysis.png",
+      icon: MdOutlineAutoGraph,
       route: `/draftMediation/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -483,9 +523,10 @@ export const GetInsuranceMenuItems = () => {
       subscriptionRequired: true,
     }
     ,
-     {
+    {
       name: "Draft Mediation",
       iconSrc: "/images/pie-chart-white.png",
+      icon: FaFileContract,
       route: `/mediationReport/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
@@ -495,15 +536,17 @@ export const GetInsuranceMenuItems = () => {
     {
       name: "Medical Report",
       iconSrc: "/images/checkup.png",
+      icon: FaStethoscope,
       route: `/medicalReport/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",
       isVisible: subscriptionType == 3 ? true : false,
       subscriptionRequired: true,
     },
-       {
+    {
       name: "AI Settlement ",
       iconSrc: "/images/currency.png",
+      icon: FaHandHoldingUsd,
       route: `/aiSettlement/${caseUuid}`,
       isTooltip: false,
       tooltipTitle: "",

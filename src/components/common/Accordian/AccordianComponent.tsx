@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { IoIosArrowDown, IoIosArrowUp } from "react-icons/io";
+import colors from "styles/color";
 
 interface AccordionProps {
   title: string;
@@ -9,7 +10,8 @@ interface AccordionProps {
   sectionId?: string; // Unique identifier for each section 
   openSections?: string[]; // Track open sections in parent 
   toggleAccordion?: (sectionId: string) => void;
-  open?: boolean // Function to toggle open state 
+  open?: boolean; // Function to toggle open state 
+  icon?: React.ReactNode;
 }
 
 const Accordion: React.FC<AccordionProps> = ({
@@ -19,48 +21,70 @@ const Accordion: React.FC<AccordionProps> = ({
   title,
   isRequired,
   parentElement,
-  open
+  open,
+  icon
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-
-
   useEffect(() => {
-    if (open) setIsOpen(open);
-  }, [open])
+    if (open !== undefined) setIsOpen(open);
+  }, [open]);
 
   return (
-    <div className="rounded-lg m-3">
+    <div className="rounded-xl m-4 overflow-hidden shadow-sm border border-gray-100 bg-white transition-all duration-300 hover:shadow-md">
       {/* Accordion Header */}
-      {/* <div
+      <div
         id={`accordion-${sectionId}`}
-        className={`${isOpen ? "bg-[#003864] rounded-t-2xl text-white" : "bg-[#E7F6FF] rounded-2xl text-black"} text-center px-3 justify-between p-1 cursor-pointer flex items-center`}
+        className={`flex items-center justify-between px-6 py-4 cursor-pointer transition-colors duration-300 ${isOpen ? "bg-[#fff] text-[#003864]" : "bg-white text-[#003864] hover:bg-gray-50"
+          }`}
         onClick={() => {
-          setIsOpen(!isOpen);
+          const nextState = !isOpen;
+          setIsOpen(nextState);
           if (toggleAccordion && sectionId) {
             toggleAccordion(sectionId);
           }
         }}
       >
-        <h2 className="text-lg font-bold">
-          {title} {isRequired && <span className="text-[#F66868] ms-2">*</span>} {parentElement === sectionId && parentElement !== undefined && sectionId !== undefined ? <span className="text-[#FFA500] text-xs ">(This Field is Missing)</span> : ""}
-        </h2>
-        <div>
-          {isOpen ? <IoIosArrowUp className="text-lg" /> : <IoIosArrowDown className="text-lg" />}
-        </div>
-      </div> */}
-
-      {/* Accordion Body */}
-      {!isOpen && (
-        <div id={`section-${sectionId}`} className="p-4 bg-white  rounded-md transition-all duration-300">
-          {children}
+        <div className="flex items-center gap-3">
+          {icon && <div className={`text-xl bg-blue-50 text-blue-500 rounded-md p-2`}>{icon}</div>}
+          <h2 className={`text-base font-semibold ${isOpen ? "text-[#003864]" : "text-[#003864]"}`}>
+            {title}
+          </h2>
           {isRequired && (
-            <div className="flex justify-end">
-              <p className="text-[#F66868] text-xs">* is Required</p>
-            </div>
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${isOpen ? "bg-red-600 text-white" : "bg-red-600 text-white"
+              }`}>
+              Required
+            </span>
+          )}
+          {parentElement === sectionId && sectionId !== undefined && (
+            <span className="text-[#FFA500] text-xs font-medium bg-orange-50 px-2 py-0.5 rounded-full">
+              Field is Missing
+            </span>
           )}
         </div>
-      )}
+        <div className={`transition-transform duration-300 ${isOpen ? "rotate-180" : "rotate-0"}`}>
+          <IoIosArrowDown className="text-xl" />
+        </div>
+      </div>
+
+      {/* Accordion Body */}
+      <div
+        className={`grid transition-all duration-300 ease-in-out ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+      >
+        <div className="overflow-hidden">
+          <div id={`section-${sectionId}`} className="p-6 bg-white border-t border-gray-100">
+            {children}
+            {isRequired && (
+              <div className="flex justify-end mt-4">
+                <p className="text-gray-400 text-[10px] uppercase tracking-wider font-semibold">
+                  * Mandatory Field
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

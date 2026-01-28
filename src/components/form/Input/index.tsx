@@ -10,13 +10,14 @@ import {
 import React from "react";
 import { Controller, FieldValues } from "react-hook-form";
 // Assuming these imports are correct for your project
-import { getError } from "utils/common"; 
-import { BaseFormElementProps } from "types/form.types"; 
+import { getError } from "utils/common";
+import { BaseFormElementProps } from "types/form.types";
 
 // --- MODIFIED TYPE DEFINITION ---
 // Added 'errorMsg' to the props to allow passing the error text manually
 type InputProps<T extends FieldValues> = BaseFormElementProps<T> & InputBaseProps & {
-    errorMsg?: string; 
+  errorMsg?: string;
+  disableUnderline?: boolean;
 };
 
 const Input = <T extends FieldValues>({
@@ -32,6 +33,7 @@ const Input = <T extends FieldValues>({
   min, // min is destructured but overridden by custom logic below
   endicon,
   errorMsg, // <-- Destructured the new prop
+  disableUnderline,
   ...rest
 }: InputProps<T>) => {
   // --- Datetime Logic ---
@@ -81,9 +83,9 @@ const Input = <T extends FieldValues>({
                   error ? <ReportProblemIcon color="error" /> : endicon
                 }
                 rows={rows}
-                inputProps={inputProps} 
-                {...rest} 
-                {...field} 
+                inputProps={inputProps}
+                {...rest}
+                {...field}
               />
               {/* RHF error message handled here */}
               {error && <FormHelperText error>{error.message}</FormHelperText>}
@@ -108,14 +110,14 @@ const Input = <T extends FieldValues>({
         type={type}
         placeholder={placeholder}
         // Use the manually passed 'errorMsg' to trigger error styling
-        error={!!errorMsg} 
+        error={!!errorMsg}
         startAdornment={<InputAdornment position="start">{icon}</InputAdornment>}
         endAdornment={
           // Show the error icon if an error message is present
-          errorMsg ? <ReportProblemIcon color="error" /> : endicon 
+          errorMsg ? <ReportProblemIcon color="error" /> : endicon
         }
         rows={rows}
-        inputProps={inputProps} 
+        inputProps={inputProps}
         {...rest}
       />
       {/* Manually passed error message is shown here */}

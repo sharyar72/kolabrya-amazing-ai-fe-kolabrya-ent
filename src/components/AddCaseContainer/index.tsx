@@ -21,15 +21,30 @@ import colors from 'styles/color';
 import { IoMdAdd } from 'react-icons/io';
 import { FileDataDetail } from 'utils/interfaces';
 import { stringify } from 'querystring';
+import { TbEyeBitcoin, TbEyeDiscount } from 'react-icons/tb';
+import { MdOutlineDescription, MdOutlineAssignmentInd, MdOutlineFileUpload } from 'react-icons/md';
+import Input from 'components/form/Input';
+import { LuFileText, LuX, LuCircleCheck, LuPlus } from 'react-icons/lu';
+import { HiMiniSparkles, HiChevronLeft } from 'react-icons/hi2';
 
 interface FeedbackProps {
     onClose: () => void;
     fileData: FileDataDetail[];
     getFileData: () => Promise<void>;
     updateProgress?: (progress: number) => void;
+    aiExtractedData?: any;
+    caseUuid?: string;
+    initialCaseData?: any;
+    onDeleteFile?: (fileUuid: string, category: string) => Promise<void>;
+    getCaseDetails?: () => Promise<void>;
 }
 
-const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: FeedbackProps) => {
+interface CaseFileData {
+    requestUuid: string;
+    fileIndexes: number[];
+}
+
+const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile, getCaseDetails }: FeedbackProps) => {
     const [showEditor, setEditor] = useState(false);
     const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const [assignees, setAssignees] = useState(['']);
@@ -57,22 +72,36 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
     const [loading, setLoading] = useState(false);
     const dispatch = useAppDispatch();
     const [accordianLoader, setAccordianLoader] = useState(false);
-    const [accordionData, setAccordianData] = useState([]);
+    const [accordionData, setAccordianData] = useState<any[]>([]);
     // State to hold the data from child
     const [queryData, setQueryData] = useState<any[]>([]);
     const totalQuestions = accordionData.reduce((count: number, section: any) => count + section.questions.length, 0);
     const queryDataCount = queryData?.length;
     const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const [files, setFiles] = useState<(File[] | undefined)[]>([]);
-    const [casefilesData, setCasefilesData] = useState<any[]>([]);
+    const [casefilesData, setCasefilesData] = useState<CaseFileData[]>([]);
     const [openSections, setOpenSections] = useState<string[]>([]); // Track open sections
-    
-    // --- NEW: Active Tab State ---
+    const [showReview, setShowReview] = useState(false);
+    const [originalAiAnswers, setOriginalAiAnswers] = useState<Record<string, string>>({});
+    const [originalAiCaseName, setOriginalAiCaseName] = useState("");
+
+    // --- NEW: Active Tab State and Refs ---
     const [activeTab, setActiveTab] = useState(0);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const sectionRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+    const isScrollingRef = useRef(false);
+    const formatFileSize = (bytes: number) => {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    };
 
     // --- Sidebar Items Logic Reused for Tabs ---
     const sidebarItems = [
-        { id: "case-name", title: "Name your case", required: true },
+        { id: "case-documents", title: "Case Documents", required: false },
+        { id: "case-name", title: "Basic Case Information", required: true },
 
         ...(userType === "assistant"
             ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
@@ -85,7 +114,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
             originalData: section // Keeping reference to original data for rendering
         })),
 
-        { id: "upload-files", title: "Upload Files", required: true },
+        // { id: "upload-files", title: "Upload Files", required: true },
     ];
 
     // Function to toggle accordion state
@@ -96,13 +125,15 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                 : [...prevState, sectionId]
         );
     };
+    console.log({ initialCaseData });
+
 
     const handleAssigneeChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
         const newAssignees = [...assignees];
-        newAssignees[index] = event.target.value; 
+        newAssignees[index] = event.target.value;
         setAssignees(newAssignees);
     };
-    
+
     const addAssignee = () => {
         setAssignees([...assignees, '']);
     };
@@ -112,52 +143,135 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         setAssignees(newAssignees);
     };
 
-    const handleUploadFileChange = (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
-        const selectedFiles = event.target.files;
-        if (selectedFiles) {
-            const updatedFiles = [...files];
-            const newFileIndexes: number[] = [];
+    useEffect(() => {
+        if (initialCaseData) {
+            if (initialCaseData.caseName) setCaseName(initialCaseData.caseName);
 
-            if (updatedFiles.length + selectedFiles.length > fileLimit) {
-                toast.error(`You can only upload up to ${fileLimit} files.`);
-                return;
-            }
-
-            for (let i = 0; i < selectedFiles.length; i++) {
-                const file = selectedFiles[i];
-                const fileNameParts = file.name.split(".");
-                if (fileNameParts.length > 1) {
-                    const extension = fileNameParts[fileNameParts.length - 1];
-                    if (extension !== extension.toLowerCase()) {
-                        toast.error(
-                            `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
-                        );
-                        continue; 
+            // Populate assignees if they exist
+            if (initialCaseData.assignees && Array.isArray(initialCaseData.assignees)) {
+                if (initialCaseData.assignees.length > 0) {
+                    if (typeof initialCaseData.assignees[0] === 'string') {
+                        setAssignees(initialCaseData.assignees);
+                    } else if (initialCaseData.assignees[0]?.email) {
+                        setAssignees(initialCaseData.assignees.map((a: any) => a.email));
                     }
                 }
+            }
 
-                if (!isFileTypeAllowed(file)) {
-                    toast.error(`${file.name} is not an allowed file type.`);
+            // Try to find caseQuery in caseQuery or caseData[0].caseQuery
+            const query = initialCaseData.caseQuery || initialCaseData.caseData?.[0]?.caseQuery;
+            if (query) setAccordianData(query);
+
+            // Map existing answers to queryData
+            const answers: any[] = [];
+            const targetQuery = query || accordionData;
+            targetQuery?.forEach((section: any) => {
+                section.questions?.forEach((q: any) => {
+                    if (q.response?.answer) {
+                        answers.push({
+                            requestUuid: q.requestUuid,
+                            request: q.response.answer
+                        });
+                    }
+                });
+            });
+            if (answers.length > 0) setQueryData(answers)
+        }
+    }, [initialCaseData, accordionData.length]);
+
+    const handleUploadFileChange = async (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
+        const selectedFiles = event.target.files;
+        if (!selectedFiles || selectedFiles.length === 0) return;
+
+        if (files.length + selectedFiles.length > fileLimit) {
+            toast.error(`You can only upload up to ${fileLimit} files.`);
+            return;
+        }
+
+        const validFiles: File[] = [];
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const file = selectedFiles[i];
+            const fileNameParts = file.name.split(".");
+            if (fileNameParts.length > 1) {
+                const extension = fileNameParts[fileNameParts.length - 1];
+                if (extension !== extension.toLowerCase()) {
+                    toast.error(
+                        `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
+                    );
                     continue;
                 }
-
-                const fileIndex = updatedFiles.length;
-                updatedFiles.push([file]);
-                newFileIndexes.push(fileIndex);
             }
 
-            setFiles(updatedFiles);
-
-            const existingData = casefilesData.find((data) => data.requestUuid === requestUuid);
-            if (existingData) {
-                existingData.fileIndexes = [...existingData.fileIndexes, ...newFileIndexes];
-            } else {
-                const newEntry = {
-                    requestUuid,
-                    fileIndexes: newFileIndexes,
-                };
-                setCasefilesData([...casefilesData, newEntry]);
+            if (!isFileTypeAllowed(file)) {
+                toast.error(`${file.name} is not an allowed file type.`);
+                continue;
             }
+            validFiles.push(file);
+        }
+
+        if (validFiles.length === 0) return;
+
+        setLoading(true);
+        try {
+            // STEP 2: Get Pre-signed URLs (Step 1 is skipped as Case already exists)
+            const filesToPresign = validFiles.map(file => ({
+                fileName: file.name,
+                mimeType: file.type,
+                size: file.size,
+                fieldName: 'caseFiles'
+            }));
+
+            const presignedResponse = await HttpService.CoreApiPost('case/presigned-urls', {
+                caseUuid: caseUuid,
+                files: filesToPresign
+            });
+
+            const presignedData = presignedResponse?.data?.body;
+            if (!presignedData || !Array.isArray(presignedData)) {
+                throw new Error("Failed to get presigned URLs");
+            }
+
+            // STEP 3: Upload each file to Blob Storage
+            const caseFilesUploadResults = [];
+            for (let i = 0; i < presignedData.length; i++) {
+                const presignedFile = presignedData[i];
+                const originalFile = validFiles[i];
+
+                await HttpService.Put(presignedFile.uploadUrl, originalFile, {
+                    'x-ms-blob-type': 'BlockBlob',
+                    'Content-Type': 'application/octet-stream'
+                });
+
+                caseFilesUploadResults.push({
+                    fileName: presignedFile.fileName,
+                    blobPath: presignedFile.blobPath,
+                    uploadUrl: presignedFile.uploadUrl
+                });
+            }
+
+            // STEP 4: Finalize Case with Files
+            const finalizeResponse = await HttpService.CoreApiPost('case/add-file', {
+                requestUuid: caseUuid,
+                caseFiles: caseFilesUploadResults
+            });
+
+            if (finalizeResponse?.data?.body?.message) {
+                toast.success(finalizeResponse?.data?.body?.message);
+            }
+
+            // Refresh file list and re-trigger AI analysis from parent
+            await getFileData();
+            if (getCaseDetails) {
+                await getCaseDetails();
+            }
+
+        } catch (error: any) {
+            console.error("File Upload Error:", error);
+            toast.error(error?.response?.data?.message || error?.message || 'An error occurred while uploading files.');
+        } finally {
+            setLoading(false);
+            // Clear the input value so the same file can be selected again if needed
+            event.target.value = '';
         }
     };
 
@@ -185,11 +299,163 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
             console.error(error)
         }
     }
-    
+
+    const formatAllegationsForAI = (allegations: any[]) => {
+        if (!Array.isArray(allegations)) return "";
+        return allegations.map((a, index) => {
+            const description = a.description || a.title || "";
+            let issuesData = a.issues || a.incidents || a.incident || [];
+            if (!Array.isArray(issuesData)) issuesData = [issuesData];
+
+            // Ensure at least one issue line if there is an allegation
+            if (issuesData.length === 0) issuesData = [""];
+
+            const issues = issuesData.map((i: any, idx: number) => `Issue ${idx + 1}: ${i}`).join("\n");
+            const complainants = Array.isArray(a.complainants) ? a.complainants.join(", ") : (a.complainant || "");
+            const respondents = Array.isArray(a.respondents) ? a.respondents.join(", ") : (a.respondent || "");
+            const witnesses = Array.isArray(a.witnesses) ? a.witnesses.join(", ") : (a.witness || "");
+
+            return `Allegation ${index + 1}: ${description}\n${issues}\nComplainant: ${complainants}\nRespondent: ${respondents}\nWitness: ${witnesses}`;
+        }).join("\n\n");
+    };
+
     useEffect(() => {
         getQueryData();
         getFileData()
     }, [])
+
+    useEffect(() => {
+        if (aiExtractedData && accordionData.length > 0) {
+            // Case Name
+            if (aiExtractedData.caseName) {
+                setCaseName(aiExtractedData.caseName);
+                setOriginalAiCaseName(aiExtractedData.caseName);
+            }
+
+            // Case Queries - Flatten and map the nested array provided by AI
+            const extractedArray = Array.isArray(aiExtractedData) ? aiExtractedData : aiExtractedData.caseQuery;
+
+            if (Array.isArray(extractedArray)) {
+                const aiAnswersMap: Record<string, string> = {};
+                const sectionsToOpen: string[] = [];
+
+                extractedArray.forEach((section: any) => {
+                    let sectionHasData = false;
+                    section.questions?.forEach((q: any) => {
+                        if (q.response?.answer) {
+                            aiAnswersMap[q.requestUuid] = q.response.answer;
+                            sectionHasData = true;
+                        }
+                    });
+                    if (sectionHasData && section.requestUuid) {
+                        sectionsToOpen.push(section.requestUuid);
+                    }
+                });
+
+                // Handle allegations if they are in a separate field in aiExtractedData
+                if (aiExtractedData.allegations && Array.isArray(aiExtractedData.allegations)) {
+                    const formattedAllegations = formatAllegationsForAI(aiExtractedData.allegations);
+                    // Find the question that is a textArea (Allegation Entry Form)
+                    accordionData.forEach((section: any) => {
+                        section.questions?.forEach((q: any) => {
+                            if (q.textArea) {
+                                aiAnswersMap[q.requestUuid] = formattedAllegations;
+                                if (section.requestUuid && !sectionsToOpen.includes(section.requestUuid)) {
+                                    sectionsToOpen.push(section.requestUuid);
+                                }
+                            }
+                        });
+                    });
+                }
+
+                if (sectionsToOpen.length > 0) {
+                    setOpenSections((prev) => Array.from(new Set([...prev, ...sectionsToOpen])));
+                }
+
+                // Update accordionData directly to ensure components render with pre-filled AI data
+                const updatedAccordion = accordionData.map((section: any) => ({
+                    ...section,
+                    questions: section.questions.map((q: any) => {
+                        if (aiAnswersMap[q.requestUuid]) {
+                            return {
+                                ...q,
+                                response: {
+                                    ...(q.response || {}),
+                                    answer: aiAnswersMap[q.requestUuid]
+                                }
+                            };
+                        }
+                        return q;
+                    })
+                }));
+
+                setAccordianData(updatedAccordion);
+
+                // Populate queryData for final submission
+                const flattened: any[] = Object.entries(aiAnswersMap).map(([uuid, answer]) => ({
+                    requestUuid: uuid,
+                    request: answer
+                }));
+
+                if (flattened.length > 0) {
+                    setQueryData(flattened);
+                    setOriginalAiAnswers(aiAnswersMap);
+                }
+            }
+        }
+    }, [aiExtractedData, accordionData.length]);
+
+    useEffect(() => {
+        const observerOptions = {
+            root: containerRef.current,
+            rootMargin: '-20% 0px -75% 0px', // Detect when top of section is near the top of container
+            threshold: 0
+        };
+
+        const observerCallback = (entries: IntersectionObserverEntry[]) => {
+            if (isScrollingRef.current) return; // Don't update active tab while manual scrolling
+
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    const sectionId = entry.target.id.replace('section-', '');
+                    const index = sidebarItems.findIndex(item => item.id === sectionId);
+                    if (index !== -1) {
+                        setActiveTab(index);
+                    }
+                }
+            });
+        };
+
+        const observer = new IntersectionObserver(observerCallback, observerOptions);
+
+        // Clear refs object and re-add current sections
+        const currentRefs = sectionRefs.current;
+        Object.values(currentRefs).forEach(ref => {
+            if (ref) observer.observe(ref);
+        });
+
+        return () => {
+            Object.values(currentRefs).forEach(ref => {
+                if (ref) observer.unobserve(ref);
+            });
+        };
+    }, [accordionData, sidebarItems.length]); // Re-run when sections change
+
+    const handleTabChange = (newValue: number) => {
+        setActiveTab(newValue);
+        const sectionId = sidebarItems[newValue].id;
+        const element = sectionRefs.current[sectionId];
+
+        if (element) {
+            isScrollingRef.current = true;
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Re-enable observer after scroll animation finihes
+            setTimeout(() => {
+                isScrollingRef.current = false;
+            }, 800);
+        }
+    };
 
     const handleRemoveFile = (fileIndex: number, requestUuid: string) => {
         const updatedCasefilesData = casefilesData.map((data) => {
@@ -206,7 +472,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         const shiftedCasefilesData = updatedCasefilesData.map((data) => {
             const updatedFileIndexes = data.fileIndexes.map((index: number) => {
                 if (index > fileIndex) {
-                    return index - 1; 
+                    return index - 1;
                 }
                 return index;
             });
@@ -222,7 +488,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         );
 
         const allIndexes = filteredCasefilesData.flatMap((data) => data.fileIndexes);
-        const uniqueIndexes = [...new Set(allIndexes)]; 
+        const uniqueIndexes = [...new Set(allIndexes)];
 
         const finalCasefilesData = filteredCasefilesData.map((data) => {
             const updatedFileIndexes = data.fileIndexes.filter((index: number) => uniqueIndexes.includes(index));
@@ -241,40 +507,34 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
 
     const allRequiredFieldsFilled = () => {
         const invalidField = accordionData?.reduce((foundInvalid: any, section: any) => {
-            if (foundInvalid) return foundInvalid; 
+            if (foundInvalid) return foundInvalid;
 
             if (section.required) {
                 const missingChild = section.questions.find((question: any) => {
-                    const childExistsInQueryData = queryData.some(
-                        (item: any) => item.requestUuid === question.requestUuid && !(item.response?.answer)
-                    );
-                    return !childExistsInQueryData; 
+                    const answerObj = queryData.find((item: any) => item.requestUuid === question.requestUuid);
+                    const hasAnswer = answerObj && answerObj.request && answerObj.request.trim() !== "";
+                    return !hasAnswer;
                 });
 
-                if (missingChild) {
-                    return missingChild;
-                }
+                if (missingChild) return missingChild;
             }
             return null;
         }, null);
-        
+
         if (invalidField) {
             const { requestUuid } = invalidField;
             const parentSection = accordionData?.find((section: any) =>
                 section.questions.some((question: any) => question.requestUuid === requestUuid)
             );
             const parentSectionId = parentSection ? (parentSection as any).requestUuid : null;
-            
+
             // Logic to switch to the correct Tab if validation fails
             if (parentSectionId) {
                 const tabIndex = sidebarItems.findIndex(item => item.id === parentSectionId);
                 if (tabIndex !== -1) {
                     setActiveTab(tabIndex);
-                    // Add a small timeout to allow render before focusing
-                    setTimeout(() => {
-                         const element = (window as any).document.getElementById(`accordion-${parentSectionId}`);
-                         if(element) element.scrollIntoView({ behavior: "smooth", block: "center" });
-                    }, 100);
+                    const element = sectionRefs.current[parentSectionId];
+                    if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
                 }
             }
             return false;
@@ -297,7 +557,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         const quill = quillRef.current?.getEditor();
         if (!quill) {
             console.error("Quill editor is not initialized");
-            return; 
+            return;
         }
 
         const text = quill.getText();
@@ -327,7 +587,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         const text = quill.getText();
         const regex = new RegExp(term, 'gi');
         const matches = text.match(regex);
-        const count = matches ? matches.length : 0; 
+        const count = matches ? matches.length : 0;
         setOccurrenceCount(count);
     };
 
@@ -355,7 +615,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                 try {
                     const result = await mammoth.convertToHtml({ arrayBuffer });
                     const htmlContent = result.value;
-                    setEditorContent(htmlContent || ''); 
+                    setEditorContent(htmlContent || '');
                 } catch (error) {
                     console.error("Error converting DOCX to HTML:", error);
                 }
@@ -451,18 +711,18 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                 }
             }
             event.target.value = '';
-            setEditPopup(false) 
+            setEditPopup(false)
         }
     };
 
     const isFileTypeAllowed = (file: File): boolean => {
         const allowedFileTypes = [
             'application/pdf',
-            'application/msword', 
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'text/plain',
             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'message/rfc822', 
+            'message/rfc822',
         ];
         return allowedFileTypes.includes(file.type);
     };
@@ -479,16 +739,17 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
 
     const handleFormSubmission = async () => {
         const validAssignees = assignees.filter(email => email.trim() !== '');
-        
+
         if (!caseName) {
             toast.error('Case Name is required');
             return;
         }
         if ((userType === "assistant") && !(validAssignees.length > 0)) {
             toast.error('At Least One Assignee is required');
+            return;
         }
 
-        if (files?.length === 0) {
+        if (files?.length === 0 && aiExtractedData?.caseFiles?.length === 0) {
             toast.error('At least one file is required');
             return;
         }
@@ -498,32 +759,44 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         }
 
         setLoading(true);
-        const formData: any = new FormData();
-        formData.append('caseName', caseName);
-        if(userType === 'assistant'){
-             formData.append("assignees", JSON.stringify(assignees))
-        }
-        if (queryData?.length) {
-            formData.append("caseQueries", JSON.stringify(queryData))
-        }
 
-        files.forEach(file => {
-            if (file && file.length > 0) {
-                formData.append('caseFiles', file[0]); 
-            }
-        });
-        formData.append("casefilesData", JSON.stringify(casefilesData))
-        audioFile.forEach(file => formData.append('caseAudio', file));
-        
         try {
-            const response = await HttpService.CoreApiPost('case/create', formData);
+            // STEP 1: Filter data to only send changes
+            const payload: any = {};
+
+            // Only send caseName if it changed from the AI version
+            if (caseName !== originalAiCaseName) {
+                payload.caseName = caseName;
+            }
+
+            if (userType === 'assistant') {
+                payload.assignees = assignees;
+            }
+
+            // Filter queryData to only include what was changed or added beyond AI extraction
+            const filteredQueries = queryData.filter(item => {
+                const originalAnswer = originalAiAnswers[item.requestUuid];
+                // Include if it wasn't in original AI data OR if the answer changed
+                return originalAnswer === undefined || item.request !== originalAnswer;
+            });
+
+            if (filteredQueries.length > 0) {
+                payload.caseQueries = filteredQueries;
+            }
+
+            const endPoint = userType === "assistant" ? `assistant/case/edit/${caseUuid}` : `case/update/${caseUuid}`;
+
+            // Send as JSON since files are already uploaded via immediate upload
+            const response = await HttpService.CoreApiPost(endPoint, payload);
+
             if (response?.data?.body?.message) {
                 toast.success(response?.data?.body?.message);
             }
             dispatch(fetchHomeCases());
             onClose();
         } catch (error: any) {
-            toast.error(error?.response?.data?.message || 'An error occurred while submitting the form.');
+            console.error("Case Update Error:", error);
+            toast.error(error?.response?.data?.message || error?.message || 'An error occurred while submitting the form.');
         } finally {
             setLoading(false);
         }
@@ -539,83 +812,303 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
     };
 
     // Helper to render the active content based on sidebarItems logic
-    const renderActiveContent = () => {
-        const activeItem: any = sidebarItems[activeTab];
+    // Helper to render all sections sequentially
+    const renderAllContent = () => {
+        return (
+            <div className="space-y-8">
+                {sidebarItems.map((item, index) => {
+                    const sectionId = item.id;
 
-        if (!activeItem) return null;
+                    return (
+                        <div
+                            key={sectionId}
+                            id={`section-${sectionId}`}
+                            ref={el => { sectionRefs.current[sectionId] = el; }}
+                            className="scroll-mt-4"
+                        >
+                            {renderSection(item)}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    };
+
+    const renderSection = (item: any) => {
+        // 0. Case Documents Section
+        if (item.id === 'case-documents') {
+            return (
+                <div className="animate-fade-in w-full">
+                    <div className="rounded-xl m-4 overflow-hidden shadow-sm border border-gray-100 bg-white transition-all duration-300 hover:shadow-md">
+                        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-white">
+                            <div className="flex items-center gap-3">
+                                <div className="text-xl bg-blue-50 text-blue-500 rounded-md p-2">
+                                    <LuFileText />
+                                </div>
+                                <h3 className="text-base font-semibold text-[#003864]">
+                                    Case Documents ({files.length + (aiExtractedData?.caseFiles?.length || 0) + (initialCaseData?.caseFiles?.length || 0)})
+                                </h3>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    if (fileData.length > 0) {
+                                        handleUploadFileButtonClick(fileData.length - 1);
+                                    }
+                                }}
+                                className="flex items-center gap-2 bg-white border border-gray-200 hover:border-blue-400 hover:bg-blue-50 text-gray-700 font-semibold py-1.5 px-3 rounded-lg text-sm transition-all"
+                            >
+                                <LuPlus size={16} className="text-blue-500" />
+                                Add More Files
+                            </button>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            {/* Render Existing Files (for Edit Mode) */}
+                            {initialCaseData?.caseFiles?.map((file: any) => (
+                                <div key={`existing-file-${file.fileUuid}`} className="p-4 bg-white rounded-xl border border-gray-100 group">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <div className="flex items-center gap-4">
+                                            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-blue-500">
+                                                <LuFileText size={20} />
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-[14px] text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                                <p className="text-[12px] text-gray-400">Existing Document</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full border border-blue-100">
+                                                <LuCircleCheck size={14} />
+                                                <span className="text-[11px] font-bold uppercase tracking-wider">Saved</span>
+                                            </div>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (onDeleteFile) onDeleteFile(file.fileUuid, "caseFiles");
+                                                }}
+                                                className="p-1 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-md transition-colors"
+                                            >
+                                                <LuX size={18} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+
+                            {casefilesData.map((category: CaseFileData) => (
+                                <div key={category.requestUuid} className="contents">
+                                    {category.fileIndexes.map((fileIdx: number) => {
+                                        const file = files[fileIdx]?.[0];
+                                        if (!file) return null;
+                                        // Find category title
+                                        const categoryTitle = fileData.find(d => d.requestUuid === category.requestUuid)?.title || "Unknown";
+
+                                        return (
+                                            <div key={`${category.requestUuid}-${fileIdx}`} className="p-4 bg-white rounded-xl border border-gray-100 group">
+                                                <div className="flex items-center justify-between mb-3">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-gray-400">
+                                                            <LuFileText size={20} />
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-bold text-[14px] text-[#1a1a1a] mb-0.5">{file.name}</p>
+                                                            <p className="text-[12px] text-gray-400">{formatFileSize(file.size)}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-2 py-0.5 rounded-full border border-green-100">
+                                                            <LuCircleCheck size={14} />
+                                                            <span className="text-[11px] font-bold uppercase tracking-wider">Processed</span>
+                                                        </div>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleRemoveFile(fileIdx, category.requestUuid);
+                                                            }}
+                                                            className="p-1 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-md transition-colors"
+                                                        >
+                                                            <LuX size={18} />
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-4 pl-[52px]">
+                                                    <div className="flex items-center gap-1 text-[12px] text-gray-400 font-medium">
+                                                        <HiMiniSparkles className="text-gray-300" />
+                                                        AI Tagged:
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2.5 py-1 rounded-lg border border-blue-100 group/tag">
+                                                            {/* <span className="text-[12px] font-medium">{categoryTitle}</span>
+                                                        <LuX size={12} className="cursor-pointer opacity-50 group-hover/tag:opacity-100" /> */}
+                                                        </div>
+                                                        <button className="flex items-center gap-1 text-[12px] text-gray-400 hover:text-blue-500 font-medium transition-colors ml-1">
+                                                            <LuPlus size={14} />
+                                                            Add
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+
+                            {aiExtractedData?.caseFiles?.map((file: any, index: number) => (
+                                <div key={`ai-file-${index}`} className="p-4 bg-white rounded-xl border border-gray-100 group">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <div className="flex items-center gap-4">
+                                            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100 text-gray-400">
+                                                <LuFileText size={20} />
+                                            </div>
+                                            <div>
+                                                <p className="font-bold text-[14px] text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                                <p className="text-[12px] text-gray-400">AI Extracted Document</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-2 py-0.5 rounded-full border border-green-100">
+                                                <LuCircleCheck size={14} />
+                                                <span className="text-[11px] font-bold uppercase tracking-wider">Processed</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-4 pl-[52px]">
+                                        <div className="flex items-center gap-1 text-[12px] text-gray-400 font-medium">
+                                            <HiMiniSparkles className="text-gray-300" />
+                                            Source: AI Analysis
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
 
         // 1. Case Name Section
-        if (activeItem.id === 'case-name') {
+        if (item.id === 'case-name') {
             return (
-                <div id="section-case-name" className='animate-fade-in w-full'>
-                    <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
-                        <p className='font-semibold text-xl mb-4 text-gray-800'>Name your case <span className='text-red-500'>*</span></p>
-                        <div className='w-full'>
-                            <input
+                <div className='animate-fade-in w-full'>
+                    <Accordion
+                        sectionId={item.id}
+                        title={item.title}
+                        isRequired={item.required}
+                        icon={<MdOutlineDescription />}
+                        open={true}
+                    >
+                        <div className="mx-auto w-[95%] py-4">
+                            <label className="block text-[13px] font-semibold text-[#1F2937] mb-1.5">
+                                {item.title} {item.required && <span className="text-red-500">*</span>}
+                            </label>
+                            <Input
+                                name='caseName'
+                                fullWidth
+                                disableUnderline
                                 placeholder='Enter Your Case Name'
                                 value={caseName}
-                                onChange={e => handleChange(e)}
-                                className='w-full rounded-md border-[#0090FF] p-3 border outline-none focus:ring-2 focus:ring-blue-100 transition-all'
+                                onChange={e => handleChange(e as any)}
+                                sx={{
+                                    backgroundColor: '#F9FAFB',
+                                    border: '1px solid #E5E7EB',
+                                    borderRadius: '12px',
+                                    padding: '10px 14px',
+                                    fontSize: '14px',
+                                    transition: 'all 0.2s',
+                                    '&.Mui-focused': {
+                                        borderColor: '#0090FF',
+                                        backgroundColor: '#fff',
+                                        boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.1)'
+                                    }
+                                }}
                             />
+                            <Typography sx={{ color: "#800000", fontSize: 13, mt: 3, textAlign: 'justify', lineHeight: 1.6 }} className="bg-red-50/50 p-4 rounded-xl border border-red-100">
+                                <strong>Note:</strong> For the best AI results, please ensure your responses follow the format provided in the examples for each question.
+                                Only sections marked with * are mandatory. All other fields are optional.
+                            </Typography>
                         </div>
-                        <Typography sx={{ color: "#800000", fontSize: 14, mt: 3, textAlign: 'justify' }} className="bg-red-50 p-3 rounded-md">
-                            For the best AI results, please ensure your responses follow the format provided in the examples for each question.
-                            Please note that only sections marked with * are mandatory.
-                            All other fields are optional and can be filled out if relevant to you.
-                        </Typography>
-                    </Paper>
+                    </Accordion>
                 </div>
             );
         }
 
         // 2. Assignee Section (Assistant Only)
-        if (activeItem.id === 'assignee-name') {
+        if (item.id === 'assignee-name') {
             return (
-                <div id='assigne-name' className='animate-fade-in'>
-                    <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
-                        <p className='font-semibold text-xl mb-4 text-gray-800'>Assign To <span className='text-red-500'>*</span></p>
-                        <div className='space-y-4 max-w-2xl'>
+                <div className='animate-fade-in'>
+                    <Accordion
+                        sectionId={item.id}
+                        title={item.title}
+                        isRequired={item.required}
+                        icon={<MdOutlineAssignmentInd />}
+                    >
+                        <div className="mx-auto w-[95%] py-4 space-y-4">
                             {assignees?.map((email, index) => (
-                                <div key={index} className='flex items-center gap-3'>
-                                    <input
-                                        type="email"
-                                        placeholder='Enter Assignee Email'
-                                        value={email}
-                                        onChange={(e) => handleAssigneeChange(index, e)}
-                                        className='w-full rounded-md border-[#0090FF] p-2 border outline-none'
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={index === assignees.length - 1 ? addAssignee : () => removeAssignee(index)}
-                                        className="transition-transform duration-200 ease-in-out hover:scale-110"
-                                    >
-                                        {index === assignees.length - 1 ? (
-                                            <AddCircleOutlineIcon className="text-blue-500" fontSize="large" />
-                                        ) : (
-                                            <RemoveCircleOutlineIcon className="text-red-500" fontSize="large" />
-                                        )}
-                                    </button>
+                                <div key={index} className="flex flex-col gap-1.5">
+                                    <label className="block text-[13px] font-semibold text-[#1F2937]">
+                                        Assignee Email {index + 1}
+                                    </label>
+                                    <div className='flex items-center gap-3'>
+                                        <Input
+                                            name=''
+                                            fullWidth
+                                            disableUnderline
+                                            type="email"
+                                            placeholder='Enter Assignee Email'
+                                            value={email}
+                                            onChange={(e) => handleAssigneeChange(index, e as any)}
+                                            sx={{
+                                                backgroundColor: '#F9FAFB',
+                                                border: '1px solid #E5E7EB',
+                                                borderRadius: '12px',
+                                                padding: '10px 14px',
+                                                fontSize: '14px',
+                                                transition: 'all 0.2s',
+                                                '&.Mui-focused': {
+                                                    borderColor: '#0090FF',
+                                                    backgroundColor: '#fff',
+                                                    boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.1)'
+                                                }
+                                            }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={index === assignees.length - 1 ? addAssignee : () => removeAssignee(index)}
+                                            className="transition-transform duration-200 ease-in-out hover:scale-110 flex-shrink-0"
+                                        >
+                                            {index === assignees.length - 1 ? (
+                                                <AddCircleOutlineIcon className="text-blue-500" fontSize="large" />
+                                            ) : (
+                                                <RemoveCircleOutlineIcon className="text-red-500" fontSize="large" />
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
-                    </Paper>
+                    </Accordion>
                 </div>
             );
         }
 
         // 3. Upload Files Section
-        if (activeItem.id === 'upload-files') {
+        if (item.id === 'upload-files') {
             return (
-                <div id="section-upload-files" className='animate-fade-in'>
-                    <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
-                        <h3 className="font-semibold text-xl mb-4 text-gray-800">Upload Files <span className='text-red-500'>*</span></h3>
-                        
+                <div className='animate-fade-in'>
+                    <Accordion
+                        sectionId={item.id}
+                        title={item.title}
+                        isRequired={item.required}
+                        icon={<MdOutlineFileUpload />}
+                    >
                         {/* Editor View */}
                         {showEditor && (
                             <div className="w-full mb-5 bg-gray-50 p-4 rounded-lg border">
                                 <p className='text-[#FF0000] text-[14px] mb-3'>
                                     <span className='text-[#800000] font-bold'>Note : </span>
-                                    Do not add a space after the last character of a word or sentence. 
+                                    Do not add a space after the last character of a word or sentence.
                                 </p>
                                 <div className='grid grid-cols-3 gap-3 mb-4' >
                                     <input type="text" value={findTerm} onChange={handleFindChange} placeholder="Find" className='rounded-md border p-2' />
@@ -639,7 +1132,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                                     </p>
                                     <p className='text-sm text-gray-400 mt-2'>Supported: docx, pdf, pptx, mp3, txt</p>
                                 </Box>
-                                
+
                                 <div className='flex flex-wrap gap-2 justify-center mt-6'>
                                     {fileName.map((file, index) => (
                                         <Tooltip title={file} key={index}>
@@ -686,7 +1179,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                                                     </button>
                                                 </div>
                                             </div>
-                                            
+
                                             {/* Render Files for this section */}
                                             <div className="flex gap-2 flex-wrap">
                                                 {casefilesData?.map((outerFile, outerIndex) => {
@@ -714,39 +1207,36 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
                                 </div>
                             </div>
                         )}
-                    </Paper>
+                    </Accordion>
                 </div>
             );
         }
 
+
         // 4. Dynamic Sections (Accordion Data)
-        // Check if the current ID exists in accordionData
-        const isDynamicSection = accordionData.some((sec: any) => sec.requestUuid === activeItem.id);
-        
+        const isDynamicSection = accordionData.some((sec: any) => sec.requestUuid === item.id);
+
         if (isDynamicSection) {
-            // We find the specific section data from accordionData
-            const currentSectionData = accordionData.filter((sec: any) => sec.requestUuid === activeItem.id);
-            
+            const currentSectionData = accordionData.filter((sec: any) => sec.requestUuid === item.id);
+
             return (
                 <div className='animate-fade-in'>
-                     <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
+                    {/* <Paper elevation={0} className="p-6 rounded-xl border border-gray-200">
                         <div className="mb-4 pb-2 border-b">
-                            <h3 className="font-semibold text-xl text-gray-800">{activeItem.title}</h3>
-                            {activeItem.required && <span className="text-xs text-red-500 font-medium">Required *</span>}
-                        </div>
-                        
-                        {/* Reuse DetailAccordian but pass ONLY the current section.
-                           This creates the "Tabbed Form" effect where you only see questions for this tab.
-                        */}
-                        <DetailAccordian
-                            parentElement={parentElement}
-                            openSections={openSections} // You might want to auto-open this section ID here
-                            toggleAccordion={toggleAccordion}
-                            accordianLoader={accordianLoader}
-                            accordionData={currentSectionData} // Passing filtered array of 1 item
-                            onQueryDataChange={handleQueryDataChange}
-                        />
-                    </Paper>
+                            <h3 className="font-semibold text-xl text-gray-800">{item.title}</h3>
+                            {item.required && <span className="text-xs text-red-500 font-medium">Required *</span>}
+                        </div> */}
+
+                    <DetailAccordian
+                        parentElement={parentElement}
+                        openSections={openSections}
+                        toggleAccordion={toggleAccordion}
+                        accordianLoader={accordianLoader}
+                        accordionData={currentSectionData}
+                        onQueryDataChange={handleQueryDataChange}
+                        queryData={queryData}
+                    />
+                    {/* </Paper> */}
                 </div>
             );
         }
@@ -754,96 +1244,353 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress }: Fe
         return null;
     };
 
+    const renderReviewScreen = () => {
+        return (
+            <div className="space-y-6 max-w-4xl mx-auto animate-fade-in pb-10">
+                {/* Case Info Summary */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                        <div className="flex items-center gap-2">
+                            <MdOutlineDescription className="text-blue-500 text-xl" />
+                            <h3 className="font-bold text-[#1a1a1a]">Basic Information</h3>
+                        </div>
+                        <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                    </div>
+                    <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <p className="text-[12px] font-bold text-gray-400 uppercase tracking-wider mb-1">Case Name</p>
+                            <p className="text-[15px] font-medium text-[#1a1a1a]">{caseName}</p>
+                        </div>
+                        {userType === 'assistant' && (
+                            <div>
+                                <p className="text-[12px] font-bold text-gray-400 uppercase tracking-wider mb-1">Assignees</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {assignees.filter(e => e.trim()).map((email, idx) => (
+                                        <span key={idx} className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-lg text-xs font-medium border border-blue-100">
+                                            {email}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Documents Summary */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                        <div className="flex items-center gap-2">
+                            <LuFileText className="text-blue-500 text-xl" />
+                            <h3 className="font-bold text-[#1a1a1a]">Case Documents ({files.length + (aiExtractedData?.caseFiles?.length || 0) + (initialCaseData?.caseFiles?.length || 0)})</h3>
+                        </div>
+                        <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                    </div>
+                    <div className="p-4 space-y-3">
+                        {/* Render Existing Files in Review */}
+                        {initialCaseData?.caseFiles?.map((file: any) => (
+                            <div key={`rev-ex-${file.fileUuid}`} className="flex items-center justify-between p-3 rounded-xl bg-gray-50/50 border border-gray-100">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-white rounded-lg border border-gray-200">
+                                        <LuFileText className="text-blue-500" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                        <p className="text-xs text-gray-400">Existing Document</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full border border-blue-100">
+                                    <LuCircleCheck size={14} />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Stored</span>
+                                </div>
+                            </div>
+                        ))}
+
+                        {files.map((fileArray, idx) => {
+                            const file = fileArray?.[0];
+                            if (!file) return null;
+                            return (
+                                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-gray-50/50 border border-gray-100">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-white rounded-lg border border-gray-200">
+                                            <LuFileText className="text-gray-400" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold text-[#1a1a1a] mb-0.5">{file.name}</p>
+                                            <p className="text-xs text-gray-400">{formatFileSize(file.size)}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-2.5 py-1 rounded-full border border-green-100">
+                                        <LuCircleCheck size={14} />
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">Ready</span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                        {aiExtractedData?.caseFiles?.map((file: any, index: number) => (
+                            <div key={`ai-${index}`} className="flex items-center justify-between p-3 rounded-xl bg-gray-50/50 border border-gray-100">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-white rounded-lg border border-gray-200">
+                                        <LuFileText className="text-gray-400" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-[#1a1a1a] mb-0.5">{file.fileName}</p>
+                                        <p className="text-xs text-gray-400">AI Analyzed</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-2.5 py-1 rounded-full border border-green-100">
+                                    <LuCircleCheck size={14} />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Processed</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Allegations Summary (NEW) */}
+                {aiExtractedData?.allegations && Array.isArray(aiExtractedData.allegations) && aiExtractedData.allegations.length > 0 && (
+                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                        <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                            <div className="flex items-center gap-2">
+                                <MdOutlineAssignmentInd className="text-blue-500 text-xl" />
+                                <h3 className="font-bold text-[#1a1a1a]">Allegations</h3>
+                            </div>
+                            <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                        </div>
+                        <div className="p-6 space-y-6">
+                            {aiExtractedData.allegations.map((a: any, idx: number) => (
+                                <div key={idx} className="p-4 rounded-xl border border-blue-50 bg-blue-50/10">
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[12px] font-bold">
+                                            {idx + 1}
+                                        </div>
+                                        <h4 className="font-bold text-[#1a1a1a] text-[15px]">{a.description || a.title || "Untitled Allegation"}</h4>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                        <div>
+                                            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Issues</p>
+                                            <div className="space-y-1">
+                                                {(Array.isArray(a.issues || a.incidents || a.incident) ? (a.issues || a.incidents || a.incident) : [a.issues || a.incidents || a.incident]).map((issue: any, iIdx: number) => (
+                                                    <p key={iIdx} className="text-sm text-gray-700 font-medium">• {issue}</p>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-1 gap-3">
+                                            <div>
+                                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Complainants</p>
+                                                <p className="text-sm text-gray-700 font-medium">{Array.isArray(a.complainants) ? a.complainants.join(", ") : (a.complainant || "Not specified")}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Respondents</p>
+                                                <p className="text-sm text-gray-700 font-medium">{Array.isArray(a.respondents) ? a.respondents.join(", ") : (a.respondent || "Not specified")}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Witnesses</p>
+                                                <p className="text-sm text-gray-700 font-medium">{Array.isArray(a.witnesses) ? a.witnesses.join(", ") : (a.witness || "Not specified")}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Investigation Details Summary */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-50 flex items-center justify-between bg-gray-50/30">
+                        <div className="flex items-center gap-2">
+                            <HiMiniSparkles className="text-blue-500 text-xl" />
+                            <h3 className="font-bold text-[#1a1a1a]">Investigation Details</h3>
+                        </div>
+                        <button onClick={() => setShowReview(false)} className="text-blue-500 text-sm font-semibold hover:underline">Edit</button>
+                    </div>
+                    <div className="p-6 space-y-8">
+                        {accordionData.map((section: any) => {
+                            const sectionQueries = queryData.filter(q =>
+                                section.questions.some((sq: any) => sq.requestUuid === q.requestUuid)
+                            );
+
+                            if (sectionQueries.length === 0) return null;
+
+                            return (
+                                <div key={section.requestUuid}>
+                                    <h4 className="text-[13px] font-bold text-blue-600 flex items-center gap-2 mb-4 uppercase tracking-wider">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                                        {section.title}
+                                    </h4>
+                                    <div className="space-y-6">
+                                        {section.questions.map((q: any) => {
+                                            const response = queryData.find(qd => qd.requestUuid === q.requestUuid);
+                                            if (!response?.request) return null;
+
+                                            return (
+                                                <div key={q.requestUuid} className="pl-4 border-l-2 border-gray-100">
+                                                    <p className="text-[14px] font-semibold text-gray-700 mb-2">{q.question}</p>
+                                                    <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100">
+                                                        <p className="text-[14px] text-gray-600 leading-relaxed whitespace-pre-wrap">
+                                                            {response.request}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
 
     return (
-        <div className="bg-gray-100 h-full flex flex-col font-sans">
-            {/* --- HEADER --- */}
-            <div className="bg-white px-6 py-4 border-b flex justify-between items-center sticky top-0 z-20 shadow-sm">
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-800">Create Investigation Case</h1>
-                    <p className="text-sm text-gray-500 mt-1">Complete case information for professional workplace investigation</p>
+        <div className='h-full bg-gray-100 flex justify-center items-center'>
+            <div className="  w-[70%] bg-gray-100 flex flex-col font-sans">
+                {/* --- HEADER --- */}
+                <div className=" px-6 py-4 border-b flex justify-between items-center  shadow-sm">
+                    <div className="flex items-center gap-4">
+                        {(showReview || initialCaseData) && (
+                            <button
+                                onClick={() => showReview ? setShowReview(false) : onClose()}
+                                className="p-2 hover:bg-gray-200 rounded-full transition-colors mr-2 text-gray-600"
+                            >
+                                <HiChevronLeft size={24} />
+                            </button>
+                        )}
+                        <div>
+                            <h1 className="text-2xl ">{showReview ? 'Review Your Investigation' : (initialCaseData ? 'Edit Case' : 'Create New Investigation')}</h1>
+                            <p className="text-sm text-gray-500 mt-1">
+                                {showReview
+                                    ? 'Please check the details below before final submission.'
+                                    : (initialCaseData ? 'Review and update your investigation details.' : 'AI has extracted information from 1 document. Review and edit as needed.')
+                                }
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex gap-3 items-center">
+                        <Button
+                            onClick={() => {
+                                if (!caseName || caseName.trim() === "") {
+                                    toast.error('Case Name is required');
+                                    return;
+                                }
+                                if (userType === 'assistant' && assignees.some(e => !e || e.trim() === "")) {
+                                    toast.error('All Assignees must have a valid email');
+                                    return;
+                                }
+                                if (!showReview) {
+                                    if (!allRequiredFieldsFilled()) {
+                                        toast.error("Please Complete All Fields Marked as Required");
+                                        return;
+                                    }
+                                    if (initialCaseData) {
+                                        handleFormSubmission();
+                                    } else {
+                                        setShowReview(true);
+                                    }
+                                } else {
+                                    handleFormSubmission();
+                                }
+                            }}
+                            disabled={loading}
+                            variant="contained"
+                            sx={{
+                                bgcolor: colors.button,
+                                textTransform: 'none',
+                                boxShadow: 'none',
+                                zIndex: 0,
+                                '&:hover': { bgcolor: '#0070c9', boxShadow: 'none' }
+                            }}
+                        >
+                            {loading ? (
+                                <CircularProgress size={20} sx={{ color: "#fff" }} />
+                            ) : (
+                                showReview
+                                    ? (initialCaseData ? 'Update Case' : 'Create Case')
+                                    : (initialCaseData ? 'Update Case' : 'Review & Submit')
+                            )}
+                        </Button>
+                    </div>
                 </div>
-                <div className="flex gap-3 items-center">
-                    <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-semibold border border-blue-100">
-                         {/* Case ID placeholder */}
-                         INV-2025-DRAFT
-                    </span>
-                    <Button 
-                        onClick={onClose}
-                        variant="outlined"
-                        sx={{ textTransform: 'none', color: '#666', borderColor: '#e5e7eb' }}
-                    >
-                        Cancel
-                    </Button>
-                    <Button 
-                        onClick={handleFormSubmission}
-                        disabled={loading}
-                        variant="contained"
-                        sx={{ 
-                            bgcolor: '#0090FF', 
-                            textTransform: 'none', 
-                            boxShadow: 'none',
-                            '&:hover': { bgcolor: '#0070c9', boxShadow: 'none' }
+
+                {/* --- HORIZONTAL TABS (Replaces Sidebar) --- */}
+                {/* <div className=" border-b sticky top-[80px] z-10 px-6">
+                    <Tabs
+                        value={activeTab}
+                        onChange={(_, newValue) => handleTabChange(newValue)}
+                        variant="scrollable"
+                        scrollButtons="auto"
+                        sx={{
+                            '& .MuiTabs-indicator': { backgroundColor: '#0090FF', height: '3px' },
+                            '& .MuiTab-root': {
+                                textTransform: 'none',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                minHeight: '60px',
+                                color: '#6b7280',
+                                '&.Mui-selected': { color: '#0090FF' }
+                            }
                         }}
                     >
-                        {loading ? <CircularProgress size={20} sx={{ color: "#fff" }} /> : 'Create Case'}
-                    </Button>
-                </div>
-            </div>
+                        {sidebarItems.map((item, index) => (
+                            <Tab
+                                key={item.id}
+                                label={
+                                    <div className="flex items-center gap-1">
+                                        {item.title}
+                                        {item.required && <span className="text-red-500 text-lg leading-3">*</span>}
+                                    </div>
+                                }
+                            />
+                        ))}
+                    </Tabs>
+                </div> */}
 
-            {/* --- HORIZONTAL TABS (Replaces Sidebar) --- */}
-            <div className="bg-white border-b sticky top-[80px] z-10 px-6">
-                <Tabs 
-                    value={activeTab} 
-                    onChange={(_, newValue) => setActiveTab(newValue)}
-                    variant="scrollable"
-                    scrollButtons="auto"
-                    sx={{
-                        '& .MuiTabs-indicator': { backgroundColor: '#0090FF', height: '3px' },
-                        '& .MuiTab-root': { 
-                            textTransform: 'none', 
-                            fontSize: '14px', 
-                            fontWeight: 600, 
-                            minHeight: '60px',
-                            color: '#6b7280',
-                            '&.Mui-selected': { color: '#0090FF' }
-                        }
-                    }}
+                {/* --- CONTENT AREA (Card Style) --- */}
+                <div
+                    ref={containerRef}
+                    className="flex-1 overflow-y-auto mx-auto w-full scroll-smooth p-6"
                 >
-                    {sidebarItems.map((item, index) => (
-                        <Tab 
-                            key={item.id} 
-                            label={
-                                <div className="flex items-center gap-1">
-                                    {item.title}
-                                    {item.required && <span className="text-red-500 text-lg leading-3">*</span>}
-                                </div>
-                            } 
-                        />
-                    ))}
-                </Tabs>
-            </div>
-
-            {/* --- CONTENT AREA (Card Style) --- */}
-            <div className="flex-1 overflow-y-auto p-6 bg-white  mx-auto w-full">
-                {renderActiveContent()}
+                    {showReview ? renderReviewScreen() : renderAllContent()}
+                </div>
             </div>
 
             {/* --- HIDDEN INPUTS & MODALS (Preserved) --- */}
             <input type="file" ref={fileInputRef} multiple style={{ display: "none" }} onChange={handleFileChange} />
             <input type="file" ref={fileUploadRef} multiple style={{ display: "none" }} onChange={handleFileUpload} />
 
-             <Dialog open={editPopup}>
+            {/* Hidden Input Refs for Dynamic Categories (matches WorkPlaceInvestigationContainer) */}
+            <div className="hidden">
+                {fileData?.map((e: any, index: number) => (
+                    <input
+                        key={`hidden-input-${index}`}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        ref={(el: HTMLInputElement | null) => {
+                            if (fileInputRefs.current) {
+                                fileInputRefs.current[index] = el;
+                            }
+                        }}
+                        onChange={(event) => handleUploadFileChange(event, index, e?.requestUuid)}
+                    />
+                ))}
+            </div>
+
+            <Dialog open={editPopup}>
                 <Box sx={{ padding: "24px", width: "431px", borderRadius: "12px" }}>
                     <Box sx={{ fontSize: "14px", fontWeight: 400, color: "#0F1826" }}>
                         <Box sx={{ display: "flex", justifyContent: "end" }}><CloseIcon onClick={() => setEditPopup(false)} className='text-sm cursor-pointer my-1' /></Box>
                         <span className='font-semibold'>Would you like to anonymize the file before uploading?
-                        (.docx files only and one file at a time)</span> <br />
+                            (.docx files only and one file at a time)</span> <br />
                         You have the option to replace any personally identifiable information (PII) directly in your browser, ensuring that your data remains private before it is uploaded to Kolabrya.
                     </Box>
                     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: "20px" }}>
                         <Box>
-                             <Button
+                            <Button
                                 onClick={handleUploadButtonClick}
                                 sx={{
                                     padding: "5px 15px",

@@ -13,7 +13,7 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       // 👇 Auto Logout logic
       logout() // apne UserService ka logout function call karo
-      
+
     }
     return Promise.reject(error);
   }
@@ -42,8 +42,8 @@ export class HttpService {
       body,
       token
         ? {
-            headers: { Authorization: `Bearer ${token}` },
-          }
+          headers: { Authorization: `Bearer ${token}` },
+        }
         : {}
     );
   }
@@ -58,8 +58,8 @@ export class HttpService {
       `${EnvironmentService.getServerHost()}/${endpoint}`,
       token
         ? {
-            headers: { Authorization: `Bearer ${token}` },
-          }
+          headers: { Authorization: `Bearer ${token}` },
+        }
         : {}
     );
   }
@@ -187,7 +187,14 @@ export class HttpService {
 
   private static getSessionId() {
     const sessionId = localStorage.getItem("sessionId");
-    if (!sessionId) throw new Error("Session ID not found");
     return sessionId;
+  }
+
+  public static async Put(url: string, body: any, headers: any = {}) {
+    return apiClient.put(url, body, {
+      headers: {
+        ...headers,
+      },
+    });
   }
 }

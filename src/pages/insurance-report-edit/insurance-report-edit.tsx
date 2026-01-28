@@ -136,7 +136,7 @@ const InsuranceReportEdit = () => {
   const getAllEnhanceDocument = async () => {
     try {
       const { data } = await HttpService.CoreApiGet(`doc-enhance/get`);
-      setEnhanceDocument(data?.body || []);
+      setEnhanceDocument(Array.isArray(data?.body) ? data.body : []);
     } catch (error) {
       console.error(error);
     }
@@ -198,11 +198,11 @@ const InsuranceReportEdit = () => {
   useEffect(() => {
     getAllEnhanceDocument();
   }, []);
-
-  const totalDocs = enhanceDocument.length;
-  const processedDocs = enhanceDocument.filter((doc) => doc.isProcessed === 1).length;
-  const processingDocs = enhanceDocument.filter((doc) => doc.isProcessed === 0).length;
-  const failedDocs = enhanceDocument.filter((doc) => doc.isProcessed === 2).length;
+  console.log(enhanceDocument)
+  const totalDocs = enhanceDocument?.length;
+  const processedDocs = enhanceDocument?.filter((doc) => doc.isProcessed === 1).length;
+  const processingDocs = enhanceDocument?.filter((doc) => doc.isProcessed === 0).length;
+  const failedDocs = enhanceDocument?.filter((doc) => doc.isProcessed === 2).length;
 
 
   return (
