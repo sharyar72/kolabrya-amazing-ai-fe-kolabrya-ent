@@ -1,0 +1,28 @@
+.glow-container {
+    position: relative;
+    display: inline-block;
+    padding: 5px; /* Adjust as needed */
+    border-radius: 50%;
+    box-shadow: 0 0 15px 5px rgba(0, 56, 100, 0.5); /* Adjust the color and size as needed */
+    animation: pulse-glow 1s infinite;
+}
+.text-selectable {
+    user-select: text; /* Allow text selection */
+}
+
+.no-select {
+    user-select: none; /* Prevent text selection */
+}
+@keyframes pulse-glow {
+    0% {
+        box-shadow: 0 0 15px 5px rgba(0, 56, 100, 0.5);
+    }
+    
+    70% {
+        box-shadow: 0 0 15px 15px rgba(0, 56, 100, 0);
+    }
+    
+    100% {
+        box-shadow: 0 0 15px 5px rgba(0, 56, 100, 0.5);
+    }
+}

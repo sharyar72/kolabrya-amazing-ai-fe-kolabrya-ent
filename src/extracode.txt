@@ -1,0 +1,98 @@
+    <div className="flex justify-center items-center gap-1 mt-5">
+                                    <p className="text-sm">Upload Files</p>
+                                    <Switch
+                                        size="medium"
+                                        checked={textFormatting}
+                                        onChange={() => {
+                                            setTextFormmatting(!textFormatting)
+                                        }}
+                                        sx={{
+                                            width: "65px",
+                                            '& .MuiSwitch-switchBase': {
+                                                color: 'DCF2FF',
+                                                '&.Mui-checked': {
+                                                    transform: 'translateX(25px)', // Moves the thumb to the end of the track
+                                                    color: '#0068B4',
+                                                },
+                                            },
+
+                                            '& .MuiSwitch-thumb': {
+                                                width: 20,
+                                                height: 20,
+                                                backgroundColor: '#0068B4',
+                                            },
+                                            '& .MuiSwitch-track': {
+                                                backgroundColor: '#C6E9FF',
+                                            },
+
+                                        }}
+
+                                    />
+                                    <p className="text-sm">Enter Text</p>
+                                </div>
+                                <>
+            <Box sx={{
+                display: "grid",
+                gridTemplateColumns: "35% 64.5%",
+                justifyContent: "space-between",
+                gap: "8px",
+                height: "85vh",
+                alignItems: "",
+                // mt: 2,
+                width: "100%",
+
+            }}>
+                {
+                    showOldUi ?
+                        <form className="" onSubmit={handleSubmit(onSubmit)}>
+
+                            <FormControl
+                                disabled={buttonDisable}
+
+                                sx={{
+                                    bgcolor: "#ffffff",
+                                    width: "100%",
+                                    height: "85vh",
+                                    overflowY: "scroll",
+                                    // padding: "15px",
+                                    borderRadius: "6px",
+                                    position: "relative",
+                                    boxShadow: "rgba(99, 99, 99, 0.2) 0px 2px 8px 0px"
+                                }}>
+
+                                <ToggleComponent showOldUi={showOldUi} setOldUi={setOldUi} changeComponent={changeComponent} currentComponent={currentComponent} />
+                                <AnalysisToggle handleTabChange={handleTabChange} activeTab={activeTab} />
+                                <Box sx={{ padding: 2 }}>
+
+
+                                    {activeTab === "file-analysis" ?
+                                        <FileAnalysis uploadingCase={() => setShowUploadCase(true)} chatData={chatData} sendingResponse={sendingResponse} settingRecordQuestion={settingRecordQuestion} continousText={continousText} buttonDisable={buttonDisable} improvePrompt={improvePrompt} improveDisable={improveDisable} question={question} promptImproveLoading={promptImproveLoading} gettingQuestion={gettingQuestion}
+                                            defaulyChatPrompts={defaulyChatPrompts}
+                                            selectedValue={selectedValue}
+                                            handleChange={handleChange}
+                                            handleDoubleClick={handleDoubleClick}
+                                            promptText={promptText}
+                                        /> :
+                                        activeTab === "text-enhancement" ?
+                                            <TextEnhancement sendingResponse={sendingResponse} settingRecordQuestion={settingRecordQuestion} buttonDisable={buttonDisable} question={question} gettingQuestion={gettingQuestion} />
+                                            : null
+                                    }
+                                </Box>
+                            </FormControl>
+                        </form> :
+                        <CaidiAssistant setUi={setUi} uploadCase={uploadCase} settingRecordQuestion={settingRecordQuestion} handleKeyPressing={handleKeyPressing} caidiLoadingRef={caidiLoadingRef} buttonDisable={buttonDisable} caidiLoading={caidiLoading} sendingResponse={sendingResponse} caidiChatContainerRef={caidiChatContainerRef} caidiData={caidiData} deleteCaidiChat={deleteCaidiChat} question={question} postQuestion={postQuestion} showOldUi={showOldUi} currentComponent={currentComponent} changeComponent={changeComponent} handleFormSubmit={handleFormSubmit} />
+
+                }
+
+
+                <AnalysisComponent streamingText={streamingText} textFormatting={textFormatting} errorMessage={errorMessage} isLoading={isLoading} caidiLoading={caidiLoading} settingRecordQuestion={settingContinousQuestion} concate_step={concate_step} question={question} sendingResponse={sendingResponse} onSubmit={handleSubmit(onSubmit)} gettingText={gettingText} continousText={continousText} triggerChanging={() => setResetTrigger(false)} showResponse={showResponseClick} chatData={chatData} resetTrigger={resetTrigger} buttonDisable={buttonDisable} loadingRef={loadingRef} deleteChat={() => deleteChat()} name="Kolabrya's Output" chatContainerRef={chatContainerRef} />
+
+
+            </Box>
+            {showUploadCase ? <UploadFileCase group={showOldUi && !textFormatting ? true : false} deleteSaveChat={deleteSaveChat} caseUuid={caseUuid} showOldUi={showOldUi} postQuestion={postQuestion} removeAudioFile={removeAudioFile} audioName={audioName} audioFromLibrary={showOldUi ? audioFromLibrary : undefined} removeLibrary={removeLibraryFile} buttonDisable={buttonDisable} removeFile={removeFile} transcript={transcript} handleFileChange={handleFileChange} handleButtonClick={handleButtonClick} fileInputRef={fileInputRef} onClose={() => setShowUploadCase(false)} libraryName={libraryName} library={caseFromLibrary} /> : null}
+            {showSaveResponse ? <SaveResponse onClose={() => {
+                setResponseData({})
+                setShowSaveResponse(false)
+            }} rowDetail={responseData} /> : null}
+            {/* <AgentAi/> */}
+        </ >
