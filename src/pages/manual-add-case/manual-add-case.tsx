@@ -717,10 +717,7 @@ const ManualAddCase = () => {
             toast.success("Case created and documents processed successfully!");
             dispatch(fetchHomeCases());
 
-            // Navigate to home after success
-            setTimeout(() => {
-                window.location.href = '/';
-            }, 1500);
+            navigate('/');
 
         } catch (error: any) {
             console.error("Submission failed:", error);
