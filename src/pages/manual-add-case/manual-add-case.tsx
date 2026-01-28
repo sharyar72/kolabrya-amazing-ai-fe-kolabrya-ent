@@ -708,7 +708,7 @@ const ManualAddCase = () => {
                 // STEP 4: Notify backend about the files in this category
                 if (uploadedFilesNotification.length > 0) {
                     await HttpService.CoreApiPost('case/add-file', {
-                        requestUuid: categoryUuid,
+                        requestUuid: caseUuid,
                         caseFiles: uploadedFilesNotification
                     });
                 }
