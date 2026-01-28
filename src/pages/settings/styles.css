@@ -1,0 +1,35 @@
+.settings_heading {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 45px;
+}
+
+.settings_line {
+      width: 65%;
+      height: 2px;
+      background-color: black;
+      margin-top: 10px;
+      margin-bottom: 10px;
+}
+.settings_lines {
+      width: 65%;
+      height: 1px;
+      background-color:grey;
+      margin-top: 10px;
+      margin-bottom: 10px;
+}
+
+.settings_sub-heading {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 34px;
+      letter-spacing: -0.05em;
+}
+
+.settings_light-text {
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 28px;
+      letter-spacing: -0.05em;
+      color: #77797D;
+}

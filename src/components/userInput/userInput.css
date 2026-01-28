@@ -1,0 +1,84 @@
+/* styles.css */ 
+.user-input-container{
+    width: 100%;
+}
+.user-input-container table{
+    width: 100% !important;
+    border-collapse: collapse;
+    border: 1px solid #ccc;
+    font-family: Arial, sans-serif;
+}
+.user-input-container
+table th {
+    background-color: #2B5B84;
+    color: white;
+    padding: 8px;
+    border: 1px solid #ccc;
+    /* width: 50%; */
+}
+.user-input-container
+table td {
+    padding: 8px;
+    border: 1px solid #ccc;
+}
+.user-input-container ol li{
+    list-style: lower-alpha;
+}
+.user-input-container ul li{
+    list-style: disc;
+}
+.user-input-container ul{
+    padding-left: 20px;
+}
+
+/* Add this CSS to your styles file */
+.user-input-container h1 {
+    font-size: 1.25rem; /* Adjust the size as per your requirement */
+    line-height: 1.6; /* Adjust line height */
+  }
+  
+  .user-input-container h2 {
+    font-size: 1rem; /* Adjust the size as per your requirement */
+    line-height: 1.7; /* Adjust line height */
+  }
+  
+  .user-input-container  h3 {
+    font-size: 1.75rem; /* Adjust the size as per your requirement */
+    line-height: 1.4; /* Adjust line height */
+  }
+  
+  .user-input-container h4 {
+    font-size: 1.5rem; /* Adjust the size as per your requirement */
+    line-height: 1.5; /* Adjust line height */
+  }
+  
+  .user-input-container h5 {
+    font-size: 1.25rem; /* Adjust the size as per your requirement */
+    line-height: 1.6; /* Adjust line height */
+  }
+  
+  .user-input-container h6 {
+    font-size: 1rem; /* Adjust the size as per your requirement */
+    line-height: 1.7; /* Adjust line height */
+  }
+  /* For Webkit-based browsers (Chrome, Safari) */
+.hide-scrollbar::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+}
+
+/* For Firefox */
+.hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;  /* IE and Edge */
+}
+.user-input-container a.highlighted-link {
+  color: #007bff;
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.user-input-container a.highlighted-link:hover {
+  color: #0056b3;
+}
