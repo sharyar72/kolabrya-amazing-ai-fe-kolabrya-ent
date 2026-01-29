@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux';
 import colors from 'styles/color';
-import { LuSparkles, LuUpload, LuBrain, LuCircleCheck, LuPenLine, LuArrowRight } from 'react-icons/lu';
+import { LuSparkles, LuUpload, LuBrain, LuCircleCheck, LuPenLine, LuArrowRight, LuArrowLeft } from 'react-icons/lu';
 import { HeaderSection, MainNavbar } from 'components/common';
 import { HiSparkles } from 'react-icons/hi';
 import { LiaCheckCircleSolid } from 'react-icons/lia';
@@ -254,7 +254,14 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
 
     return (
         <div className=''>
-            <div className='p-4 w-full bg-white flex justify-end sticky top-0 z-100 border border-bottom border-[#e2e8f0] '>
+            <div className='p-4 w-full bg-white flex justify-between items-center sticky top-0 z-100 border border-bottom border-[#e2e8f0] '>
+                <button
+                    onClick={() => navigate('/')}
+                    className="flex items-center gap-2 text-gray-500 hover:text-gray-800 transition-colors px-2 py-1 rounded-lg hover:bg-gray-50"
+                >
+                    <LuArrowLeft size={20} />
+                    <span className="font-semibold text-sm">Back to Home</span>
+                </button>
                 <MainNavbar />
             </div>
             <div className="bg-gray-50 w-full min-h-full flex flex-col items-center py-5 px-4 font-sans text-[#1a1a1a] ">

@@ -1,6 +1,6 @@
 // Home.tsx
 import { useEffect, useState } from 'react';
-import { Box, Button, Modal, CircularProgress, Typography, Tooltip, TextField, InputAdornment } from "@mui/material";
+import { Box, Button, Modal, CircularProgress, Typography, Tooltip, TextField, InputAdornment, Menu, MenuItem } from "@mui/material";
 import Table from "components/common/table/table";
 import { DashboardLayout } from "layout";
 
@@ -31,7 +31,7 @@ import { FiEdit } from 'react-icons/fi';
 import SearchIcon from '@mui/icons-material/Search'; // Import Search Icon
 import { FaRegCalendarAlt, FaRegFileAlt, FaRegTrashAlt } from 'react-icons/fa';
 import { FaRegClock } from 'react-icons/fa6';
-import { LuSparkles } from 'react-icons/lu';
+import { LuSparkles, LuFileText } from 'react-icons/lu';
 import { StandardHeader } from 'components/common';
 
 interface DynamicSelectProps {
@@ -87,6 +87,15 @@ const Home = () => {
   const { userType } = useAppSelector((state) => state.userReducer.value);
   // New state to track if the selection UI has been shown
   const [selectionMade, setSelectionMade] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const openMenu = Boolean(anchorEl);
+
+  const handleMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
 
   // --- START: Search State and Handlers ---
   const [searchTerm, setSearchTerm] = useState('');
@@ -134,11 +143,37 @@ const Home = () => {
       toast.error(error?.response?.data?.message || "Something went wrong")
     }
   }
-  const handleEdit = (row: any) => {
-    navigate(`/edit-case/${row.caseUuid}`);
-  }
-  console.log({ casesData });
 
+  // Function to check if a case is being processed
+  const isCaseProcessing = (row: any) => {
+    // If isDashboard is false, the case is still being processed
+    if (row?.isDashboard === false) {
+      return true;
+    }
+
+    // If it's an AI case, check if it has incomplete required sections
+    if (row?.isAi) {
+      // Check if required sections have empty responses
+      const requiredSections = row?.caseQuery?.filter((section: any) => section.required);
+      if (requiredSections?.length > 0) {
+        const hasIncompleteRequired = requiredSections.some((section: any) =>
+          section.questions?.some((question: any) =>
+            !question.response?.answer || question.response.answer.trim() === ""
+          )
+        );
+        return hasIncompleteRequired;
+      }
+    }
+    return false;
+  };
+
+  const handleEdit = (row: any) => {
+    if (isCaseProcessing(row)) {
+      toast.warning("Case is currently being processed. Please wait until processing is complete.");
+      return;
+    }
+    navigate(`/edit-case/${row.caseUuid}`);
+  };
 
   useEffect(() => {
     const checkCases = () => {
@@ -190,36 +225,47 @@ const Home = () => {
       label: 'Case Name',
       header: 'Case Name',
 
-      cell: (row: any) => (
-        <div className=''>
-          <a
-            aria-disabled={!row?.isDashboard}
-            className={`text-[${colors.secondary}]  capitalize ${row?.isDashboard ? 'cursor-pointer' : 'cursor-not-allowed text-gray-500'}`}
-            onClick={() => {
-              if (row?.isDashboard) {
+      cell: (row: any) => {
+        const isProcessing = isCaseProcessing(row);
+        return (
+          <div className=''>
+            <a
+              aria-disabled={!row?.isDashboard}
+              className={`text-[${colors.secondary}]  capitalize ${row?.isDashboard ? 'cursor-pointer' : 'cursor-not-allowed text-gray-500'}`}
+              onClick={() => {
+                if (row?.isDashboard) {
 
-                navigate(`/userDashboard/${row.caseUuid}`);
+                  navigate(`/userDashboard/${row.caseUuid}`);
 
-                dispatch(set_case_uuid(row?.caseUuid));
-              }
-            }}
-          >
-            {row?.isDashboard ? (
-              <>
-                <p className='font-bold  capitalize underline'>{row?.caseName}</p>
-                <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p>
-              </>
-
-            ) : (
-              <Tooltip title="Kolabrya is generating your dashaboard. This may take several minutes">
+                  dispatch(set_case_uuid(row?.caseUuid));
+                }
+              }}
+            >
+              {row?.isDashboard ? (
                 <>
-                  <p className='font-bold capitalize underline'>{row?.caseName}</p>
-                  <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p></>
-              </Tooltip>
-            )}
-          </a>
-        </div>
-      )
+                  <div className="flex items-center gap-2">
+                    <p className='font-bold  capitalize underline'>{row?.caseName}</p>
+                    {isProcessing && (
+                      <div className="flex items-center gap-1">
+                        <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600"></div>
+                        <span className="text-xs text-blue-600">Processing</span>
+                      </div>
+                    )}
+                  </div>
+                  <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p>
+                </>
+
+              ) : (
+                <Tooltip title="Kolabrya is generating your dashaboard. This may take several minutes">
+                  <>
+                    <p className='font-bold capitalize underline'>{row?.caseName}</p>
+                    <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p></>
+                </Tooltip>
+              )}
+            </a>
+          </div>
+        )
+      }
     },
     {
       accessor: 'noOfFiles',
@@ -269,31 +315,45 @@ const Home = () => {
       label: 'Actions',
       header: 'Actions',
       center: true,
-      cell: (row: any) => (
-        <div className='flex items-center gap-3'>
-          <button onClick={() => {
-            if (row?.isDashboard) {
+      cell: (row: any) => {
+        const isProcessing = isCaseProcessing(row);
+        return (
+          <div className='flex items-center gap-3'>
+            <button onClick={() => {
+              if (row?.isDashboard) {
 
-              navigate(`/userDashboard/${row.caseUuid}`);
+                navigate(`/userDashboard/${row.caseUuid}`);
 
-              dispatch(set_case_uuid(row?.caseUuid));
-            }
-          }} disabled={!row?.isDashboard} className={`p-1 px-3 text-sm rounded-md shadow-sm ${row?.isDashboard ? `cursor-pointer bg-[#0068b4] text-white` : 'bg-gray-300 cursor-not-allowed text-gray-500'}`}>
-            Open
-          </button>
-          <div className={`inline-flex rounded-md shadow-sm justify-center gap-1 p-1 border border-gray-300 p-2 rounded-md shadow-sm `} role="group">
-            <FiEdit onClick={() => handleEdit(row)} />
+                dispatch(set_case_uuid(row?.caseUuid));
+              }
+            }} disabled={!row?.isDashboard} className={`p-1 px-3 text-sm rounded-md shadow-sm ${row?.isDashboard ? `cursor-pointer bg-[#0068b4] text-white` : 'bg-gray-300 cursor-not-allowed text-gray-500'}`}>
+              Open
+            </button>
+            <div className={`inline-flex rounded-md shadow-sm justify-center gap-1 p-1 border border-gray-300 p-2 rounded-md shadow-sm ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`} role="group">
+              <FiEdit
+                onClick={() => handleEdit(row)}
+                className={isProcessing ? 'text-gray-400 cursor-not-allowed' : 'cursor-pointer'}
+              />
+            </div>
+            <div className={`border border-gray-300 p-2 rounded-md shadow-sm ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}>
+              {userType === "assistant-user" && row?.userType === 'Assistant Users' ? (
+                <FaRegTrashAlt
+                  size={14}
+                  className={`text-red-600 ${isProcessing ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                  onClick={() => handleDelete(row.caseUuid, row)}
+                />
+              ) : (userType === "assistant" || userType === "admin" || userType === "user") ? (
+                <FaRegTrashAlt
+                  size={14}
+                  className={`text-red-600 ${isProcessing ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                  onClick={() => handleDelete(row.caseUuid, row)}
+                />
+              ) : null}
+            </div>
+
           </div>
-          <div className='border border-gray-300 p-2 rounded-md shadow-sm'>
-            {userType === "assistant-user" && row?.userType === 'Assistant Users' ? (
-              <FaRegTrashAlt size={14} className='text-red-600' onClick={() => handleDelete(row.caseUuid)} />
-            ) : (userType === "assistant" || userType === "admin" || userType === "user") ? (
-              <FaRegTrashAlt size={14} className='text-red-600' onClick={() => handleDelete(row.caseUuid)} />
-            ) : null}
-          </div>
-
-        </div>
-      )
+        )
+      }
     },
   ];
 
@@ -322,7 +382,11 @@ const Home = () => {
     setViewReport(false);
   }
   // Add this function in Home.tsx
-  const handleDelete = (id: string) => {
+  const handleDelete = (id: string, row?: any) => {
+    if (row && isCaseProcessing(row)) {
+      toast.warning("Case is currently being processed. Please wait until processing is complete.");
+      return;
+    }
     setId(id);
     setDeletedCase(true)
   };
@@ -351,20 +415,95 @@ const Home = () => {
               <Box className=" border border-gray-300 p-7 rounded-md shadow-sm " sx={{ background: "white", borderRadius: "8px", my: 3 }}>
                 <Box className="flex justify-between items-center mb-4">
                   <p className="font-semibold ">Upload case files and store them in the library for future use.</p>
-                  <Button
-                    onClick={() => navigate(routes.aiCaseCreation)}
-                    variant="contained" // Use contained variant for the blue button look
-                    sx={{
-                      color: "#fff",
-                      bgcolor: colors?.button,
-                      '&:hover': {
-                        bgcolor: colors?.button, // Darker shade on hover
-                      },
-                      gap: 1
-                    }}
-                  >
-                    <LuSparkles /> AI Powered Case Creation
-                  </Button>
+                  <Box className="flex items-center gap-2">
+                    <Button
+                      onClick={handleMenuClick}
+                      variant="contained"
+                      sx={{
+                        color: "#fff",
+                        bgcolor: colors?.button,
+                        '&:hover': {
+                          bgcolor: colors?.button,
+                        },
+                        gap: 1,
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        borderRadius: '10px',
+                        px: 3,
+                        py: 1,
+                        boxShadow: '0 4px 6px -1px rgba(0, 144, 255, 0.2)'
+                      }}
+                      endIcon={<IoMdArrowDropdown />}
+                    >
+                      Add Case
+                    </Button>
+                    <Menu
+                      anchorEl={anchorEl}
+                      open={openMenu}
+                      onClose={handleMenuClose}
+                      elevation={0}
+                      anchorOrigin={{
+                        vertical: 'bottom',
+                        horizontal: 'right',
+                      }}
+                      transformOrigin={{
+                        vertical: 'top',
+                        horizontal: 'right',
+                      }}
+                      PaperProps={{
+                        sx: {
+                          mt: 1,
+                          borderRadius: '12px',
+                          border: '1px solid #E5E7EB',
+                          boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                          minWidth: '220px',
+                          overflow: 'visible',
+                          '&:before': {
+                            content: '""',
+                            display: 'block',
+                            position: 'absolute',
+                            top: 0,
+                            right: 14,
+                            width: 10,
+                            height: 10,
+                            bgcolor: 'background.paper',
+                            transform: 'translateY(-50%) rotate(45deg)',
+                            zIndex: 0,
+                          },
+                        }
+                      }}
+                    >
+                      <MenuItem
+                        onClick={() => { navigate(routes.aiCaseCreation); handleMenuClose(); }}
+                        sx={{
+                          gap: 1.5,
+                          py: 1.5,
+                          px: 2,
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          color: '#374151',
+                          '&:hover': { bgcolor: '#F3F4F6' }
+                        }}
+                      >
+                        <LuSparkles style={{ color: colors?.button, fontSize: '18px' }} /> AI Powered Case Creation
+                      </MenuItem>
+                      <MenuItem
+                        onClick={() => { navigate(routes.manualCaseCreation); handleMenuClose(); }}
+                        sx={{
+                          gap: 1.5,
+                          py: 1.5,
+                          px: 2,
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          color: '#374151',
+                          borderTop: '1px solid #f3f4f6',
+                          '&:hover': { bgcolor: '#F3F4F6' }
+                        }}
+                      >
+                        <LuFileText style={{ color: '#6366f1', fontSize: '18px' }} /> Manual Case Creation
+                      </MenuItem>
+                    </Menu>
+                  </Box>
                 </Box>
                 <Box className="">
                   {/* --- START: Search Input Field --- */}

@@ -81,6 +81,7 @@ import CreateBilling from "pages/create-billing/create-billing";
 import AiCaseCreationPage from "pages/ai-case-creation";
 import AddCasePage from "pages/add-case";
 import EditCasePage from "pages/edit-case";
+import ManualAddCase from "pages/manual-add-case/manual-add-case";
 
 
 const AppRouter = () => {
@@ -158,6 +159,7 @@ const AppRouter = () => {
       <ProtectedRoute Component={AiCaseCreationPage} path={routes.aiCaseCreation} />
       <ProtectedRoute Component={AddCasePage} path={routes.addCase} />
       <ProtectedRoute Component={EditCasePage} path={routes.editCase} />
+      <ProtectedRoute Component={ManualAddCase} path={routes.manualCaseCreation} />
       <ProtectedRoute
         path={routes.intelligentAnalysis}
         Component={WorkPlaceInvestigation}

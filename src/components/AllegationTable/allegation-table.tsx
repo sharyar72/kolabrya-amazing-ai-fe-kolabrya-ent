@@ -25,6 +25,28 @@ interface AllegationState {
   inputText?: string | null;
 }
 
+const inputStyle = {
+  width: '100%',
+  backgroundColor: '#F9FAFB',
+  border: '1px solid #E5E7EB',
+  borderRadius: '12px',
+  padding: '10px 14px',
+  fontSize: '14px',
+  transition: 'all 0.2s',
+  '&.Mui-focused': {
+    borderColor: '#0090FF',
+    backgroundColor: '#fff',
+    boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.1)'
+  },
+  '& .MuiInputBase-input': {
+    padding: 0,
+    '&::placeholder': {
+      color: '#9CA3AF',
+      opacity: 1
+    }
+  }
+};
+
 const AllegationEntryForm: React.FC<AllegationState> = ({
   sectionId,
   inputText,
@@ -104,12 +126,12 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
     ];
   };
 
-  const [allegations, setAllegations] = useState<Allegation[]>(
+  const [allegations, setAllegations] = useState<Allegation[]>(() =>
     inputText?.trim()
       ? parseAllegationText(inputText)
       : [
         {
-          id: 1,
+          id: Date.now(),
           description: "",
           issues: [""],
           complainants: [""],
@@ -119,22 +141,27 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
       ]
   );
 
-  const formatAllegation = (a: Allegation) =>
-    `Allegation ${a.id}: ${a.description}\n` +
+  const lastSentFormattedRef = React.useRef<string>("");
+
+  const formatAllegation = (a: Allegation, index: number) =>
+    `Allegation ${index + 1}: ${a.description}\n` +
     a.issues.map((x, i) => `Issue ${i + 1}: ${x}`).join("\n") +
     "\n" +
     `Complainant: ${a.complainants.join(", ")}\n` +
     `Respondent: ${a.respondents.join(", ")}\n` +
     `Witness: ${a.witnesses.join(", ")}`;
 
-  // Sync internal state if inputText changes from outside (e.g. AI data loads)
+  // Sync internal state if inputText changes from outside (e.g. AI data loads or external update)
   useEffect(() => {
     if (inputText && inputText.trim()) {
-      const currentFormatted = allegations.map(formatAllegation).join("\n\n");
-      if (inputText.trim() !== currentFormatted.trim()) {
+      if (inputText.trim() !== lastSentFormattedRef.current.trim()) {
         const parsed = parseAllegationText(inputText);
         if (parsed.length > 0) {
-          setAllegations(parsed);
+          // Check if parsed reflects what we already have locally to avoid resetting focus
+          const currentFormatted = allegations.map(formatAllegation).join("\n\n");
+          if (inputText.trim() !== currentFormatted.trim()) {
+            setAllegations(parsed);
+          }
         }
       }
     }
@@ -142,7 +169,10 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
 
   useEffect(() => {
     const formatted = allegations.map(formatAllegation).join("\n\n");
-    handleInputChange(formatted, sectionId, requestUuid, true);
+    if (formatted !== lastSentFormattedRef.current) {
+      lastSentFormattedRef.current = formatted;
+      handleInputChange(formatted, sectionId, requestUuid, true);
+    }
   }, [allegations]);
 
   const handleFieldChange = (
@@ -152,9 +182,13 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
     value: string
   ) => {
     setAllegations((prev) => {
-      const copy = [...prev];
-      (copy[aIndex][type] as string[])[fIndex] = value;
-      return copy;
+      const newAllegations = [...prev];
+      const targetAllegation = { ...newAllegations[aIndex] };
+      const newFields = [...(targetAllegation[type] as string[])];
+      newFields[fIndex] = value;
+      (targetAllegation[type] as string[]) = newFields;
+      newAllegations[aIndex] = targetAllegation;
+      return newAllegations;
     });
   };
 
@@ -163,9 +197,12 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
     index: number
   ) => {
     setAllegations((prev) => {
-      const copy = [...prev];
-      (copy[index][type] as string[]).push("");
-      return copy;
+      const newAllegations = [...prev];
+      const targetAllegation = { ...newAllegations[index] };
+      const newFields = [...(targetAllegation[type] as string[]), ""];
+      (targetAllegation[type] as string[]) = newFields;
+      newAllegations[index] = targetAllegation;
+      return newAllegations;
     });
   };
 
@@ -175,11 +212,14 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
     fIndex: number
   ) => {
     setAllegations((prev) => {
-      const copy = [...prev];
-      copy[aIndex][type] = (copy[aIndex][type] as string[]).filter(
+      const newAllegations = [...prev];
+      const targetAllegation = { ...newAllegations[aIndex] };
+      const newFields = (targetAllegation[type] as string[]).filter(
         (_, i) => i !== fIndex
       );
-      return copy;
+      (targetAllegation[type] as string[]) = newFields;
+      newAllegations[aIndex] = targetAllegation;
+      return newAllegations;
     });
   };
 
@@ -187,7 +227,7 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
     setAllegations((p) => [
       ...p,
       {
-        id: p.length + 1,
+        id: Date.now(),
         description: "",
         issues: [""],
         complainants: [""],
@@ -223,27 +263,6 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
     },
   };
 
-  const inputStyle = {
-    width: '100%',
-    backgroundColor: '#F9FAFB',
-    border: '1px solid #E5E7EB',
-    borderRadius: '12px',
-    padding: '10px 14px',
-    fontSize: '14px',
-    transition: 'all 0.2s',
-    '&.Mui-focused': {
-      borderColor: '#0090FF',
-      backgroundColor: '#fff',
-      boxShadow: '0 0 0 4px rgba(0, 144, 255, 0.1)'
-    },
-    '& .MuiInputBase-input': {
-      padding: 0,
-      '&::placeholder': {
-        color: '#9CA3AF',
-        opacity: 1
-      }
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -284,9 +303,9 @@ const AllegationEntryForm: React.FC<AllegationState> = ({
                 onChange={(e) => {
                   const val = e.target.value;
                   setAllegations((prev) => {
-                    const copy = [...prev];
-                    copy[index].description = val;
-                    return copy;
+                    const newAllegations = [...prev];
+                    newAllegations[index] = { ...newAllegations[index], description: val };
+                    return newAllegations;
                   });
                 }}
               />

@@ -44,7 +44,7 @@ interface DetailAccordianProps {
   parentElement?: any;
   openSections?: string[]; // Track open sections in parent
   toggleAccordion?: (sectionId: string) => void;
-  isEdit?: Boolean;
+  isEdit?: boolean;
   queryData?: any[];
 }
 
@@ -59,32 +59,42 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
   queryData
 }) => {
   const [questions, setQuestions] = useState<any[]>([]);
-
+  console.log("DetailAccordion Render:", {
+    hasQuestions: questions.length,
+    accordionDataLength: accordionData?.length,
+    loader: accordianLoader
+  });
   // Accordion data ko local state me copy karein
   useEffect(() => {
     if (accordionData?.length) {
-      setQuestions(
-        accordionData.map((section: any) => ({
-          ...section,
-          questions: section.questions.map((question: any) => {
-            // Check if there's a pre-filled answer in queryData
-            const existingResponse = queryData?.find(
-              (item: any) => item.requestUuid === question.requestUuid
-            );
+      const newQuestions = accordionData.map((section: any) => ({
+        ...section,
+        questions: section.questions.map((question: any) => {
+          // Check if there's a pre-filled answer in queryData
+          const existingResponse = queryData?.find(
+            (item: any) => item.requestUuid === question.requestUuid
+          );
 
-            return {
-              ...question,
-              response: {
-                ...(question.response || {}),
-                answer: existingResponse?.request || question.response?.answer || "",
-              },
-            };
-          }),
-        }))
-      );
+          return {
+            ...question,
+            response: {
+              ...(question.response || {}),
+              answer: existingResponse?.request || question.response?.answer || "",
+              form: existingResponse?.form || question.response?.form || "",
+              requestUuid: existingResponse?.requestUuid || question.response?.requestUuid || "",
+            },
+          };
+        }),
+      }));
+
+      // Only update if there is a real change in the answers compared to current state
+      // This prevents the focus loss/blinking when parent updates queryData after handleInputChange
+      setQuestions((prevQuestions) => {
+        const isDifferent = JSON.stringify(newQuestions) !== JSON.stringify(prevQuestions);
+        return isDifferent ? newQuestions : prevQuestions;
+      });
     }
   }, [accordionData, queryData]);
-
   const handleInputChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | string,
     sectionUuid: string,
@@ -116,9 +126,18 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
 
     setQuestions(updatedQuestions);
 
+    // Find the updated question to get its current response state
+    const targetQuestion = updatedQuestions
+      .flatMap(section => section.questions)
+      .find(q => q.requestUuid === questionUuid || q.response?.requestUuid === questionUuid);
+
     // Parent component ko notify karein
     if (onQueryDataChange) {
-      onQueryDataChange({ requestUuid: questionUuid, request: value });
+      onQueryDataChange({
+        ...targetQuestion?.response,
+        requestUuid: questionUuid,
+        request: value
+      });
     }
   };
 
@@ -140,6 +159,7 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
             isRequired={section?.required}
             icon={sectionIcons[sectionIndex % sectionIcons.length]}
           >
+            { }
             <div className={`grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mx-auto w-[95%] py-6`}>
               {section.questions.map((question: any, questionIndex: number) => (
                 <div
@@ -152,9 +172,18 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                   >
                     <span>
                       {isEdit && !(question?.response?.form) ? (
-                        <UserInput userInput={question?.queryName} />
+                        <> <UserInput userInput={question?.queryName} />
+                          {/* {console.log(question, { isEdit }, question?.response?.form)} */}
+
+                        </>
+
+
                       ) : (question?.response?.form || question?.textArea) ? null : (
-                        question.queryName
+                        <>
+                          {question.queryName}
+
+                        </>
+
                       )}
                     </span>
                   </label>
@@ -199,7 +228,7 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                           }
                         }}
                       />
-                    ) : question?.textArea ? (
+                    ) : (question?.textArea || question?.response?.form) ? (
                       <div className="w-full h-full">
                         <AllegationEntryForm
                           inputText={question?.response?.answer?.trim?.() ? question.response.answer : null}
