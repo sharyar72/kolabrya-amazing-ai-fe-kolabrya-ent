@@ -123,58 +123,58 @@ const SummaryAnalysis: React.FC<WorkplaceInvestigationProps> = ({ changeComponen
     };
 
 
-   const handleSelectFile = async (file: fileArray) => {
-    const mimeType = getMimeTypeFromFileName(file.fileName);
+    const handleSelectFile = async (file: fileArray) => {
+        const mimeType = getMimeTypeFromFileName(file.fileName);
 
-    if (!allowedFileTypes.includes(mimeType)) {
-        toast.error('Only PDF or DOCX files are allowed.');
-        return;
-    }
+        if (!allowedFileTypes.includes(mimeType)) {
+            toast.error('Only PDF or DOCX files are allowed.');
+            return;
+        }
 
-    const isAlreadySelected = selectedFiles.some(f => f.fileUuid === file.fileUuid);
+        const isAlreadySelected = selectedFiles.some(f => f.fileUuid === file.fileUuid);
 
-    // Limit number of files
-    if (selectedFiles.length > 0 && !isAlreadySelected) {
-        toast.error(`You can upload a maximum of ${maxFiles} file.`);
-        return;
-    }
+        // Limit number of files
+        if (selectedFiles.length > 0 && !isAlreadySelected) {
+            toast.error(`You can upload a maximum of ${maxFiles} file.`);
+            return;
+        }
 
-    // If switching file, delete chat
-    if (previousFileUuid && previousFileUuid !== file.fileUuid) {
-        await deleteChat();
-    }
+        // If switching file, delete chat
+        if (previousFileUuid && previousFileUuid !== file.fileUuid) {
+            await deleteChat();
+        }
 
-    // Toggle selection
-    const newSelectedFiles = isAlreadySelected ? [] : [file];
-    setSelectedFiles(newSelectedFiles);
-    console.log({previousFileUuid});
-    
-    // setPreviousUuid(isAlreadySelected ? '' : file.fileUuid);
-    setPreviousUuid(file.fileUuid);
+        // Toggle selection
+        const newSelectedFiles = isAlreadySelected ? [] : [file];
+        setSelectedFiles(newSelectedFiles);
+        console.log({ previousFileUuid });
 
-    // Update Redux
-    if (newSelectedFiles.length === 0) {
-        const updatedLibrary = libraryName.filter((lib: any) => lib.caseUuid !== caseUuid);
-        dispatch(setLibraryCase(updatedLibrary));
-    } else {
-        const newObj = {
-            caseName,
-            caseUuid,
-            caseDetails: newSelectedFiles.map(f => ({
-                fileName: f.fileName,
-                fileUuid: f.fileUuid,
-            })),
-        };
+        // setPreviousUuid(isAlreadySelected ? '' : file.fileUuid);
+        setPreviousUuid(file.fileUuid);
 
-        const updatedLibrary = libraryName.some((lib: any) => lib.caseUuid === caseUuid)
-            ? libraryName.map((lib: any) => (lib.caseUuid === caseUuid ? newObj : lib))
-            : [...libraryName, newObj];
+        // Update Redux
+        if (newSelectedFiles.length === 0) {
+            const updatedLibrary = libraryName.filter((lib: any) => lib.caseUuid !== caseUuid);
+            dispatch(setLibraryCase(updatedLibrary));
+        } else {
+            const newObj = {
+                caseName,
+                caseUuid,
+                caseDetails: newSelectedFiles.map(f => ({
+                    fileName: f.fileName,
+                    fileUuid: f.fileUuid,
+                })),
+            };
 
-        dispatch(setLibraryCase(updatedLibrary));
-    }
+            const updatedLibrary = libraryName.some((lib: any) => lib.caseUuid === caseUuid)
+                ? libraryName.map((lib: any) => (lib.caseUuid === caseUuid ? newObj : lib))
+                : [...libraryName, newObj];
 
-    handleClose();
-};
+            dispatch(setLibraryCase(updatedLibrary));
+        }
+
+        handleClose();
+    };
 
 
 
@@ -831,10 +831,11 @@ const SummaryAnalysis: React.FC<WorkplaceInvestigationProps> = ({ changeComponen
             setButtonDisable(false);
             setFirstLoader(false);
             dispatch(setTranscript([]));
-
+            setSelectedFiles([])
             dispatch(setLibraryCase([]));
             dispatch(continous_summary_status(false));
             setFilename("");
+
 
             // Optionally, you can handle the response here if needed
         } catch (err) {
@@ -1329,16 +1330,16 @@ const SummaryAnalysis: React.FC<WorkplaceInvestigationProps> = ({ changeComponen
 
                 }} >
                     <Box className="rounded-tl-md rounded-tr-md flex justify-between" sx={{
-                                    bgcolor: colors.secondary,
-                                    position: "sticky",
-                                    width: "100%",
-                                    top: 0,
-                                    left: 0,
-                                    padding: currentComponent === "Document-Assistant" ? "10px" : "15px 10px ",
-                                    mb: "15px",
-                                    zIndex: 5,
-                                    color: "white"
-                                }} >
+                        bgcolor: colors.secondary,
+                        position: "sticky",
+                        width: "100%",
+                        top: 0,
+                        left: 0,
+                        padding: currentComponent === "Document-Assistant" ? "10px" : "15px 10px ",
+                        mb: "15px",
+                        zIndex: 5,
+                        color: "white"
+                    }} >
                         <Typography className="text-white "  >
 
                             Kolabrya's Summary
