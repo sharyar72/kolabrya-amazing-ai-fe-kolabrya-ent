@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { navigate, useParams } from '@reach/router';
 import routes from 'router/routes';
 import AddCaseContainer from 'components/AddCaseContainer';
@@ -42,16 +42,16 @@ const EditCasePage: React.FC = () => {
     const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const fileLimit = Number(import.meta.env.VITE_FILE_LIMIT);
 
-    const getFileData = async () => {
+    const getFileData = useCallback(async () => {
         try {
             const response = await HttpService.CoreApiGet('case-file-type/get');
             setFileData(response?.data?.body || []);
         } catch (error: any) {
             toast.error(error?.response?.data?.message || "Something went wrong while fetching file types");
         }
-    };
+    }, []);
 
-    const getQueryData = async () => {
+    const getQueryData = useCallback(async () => {
         try {
             setAccordianLoader(true);
             const response = await HttpService.CoreApiGet("case-queries/get");
@@ -60,7 +60,7 @@ const EditCasePage: React.FC = () => {
         } catch (error) {
             setAccordianLoader(false);
         }
-    };
+    }, []);
 
     // File handling functions (exact same as manual-add-case)
     const isFileTypeAllowed = (file: File): boolean => {
@@ -162,13 +162,13 @@ const EditCasePage: React.FC = () => {
     };
 
     // Function to toggle accordion state
-    const toggleAccordion = (sectionId: string) => {
+    const toggleAccordion = useCallback((sectionId: string) => {
         setOpenSections((prevState) =>
             prevState.includes(sectionId)
                 ? prevState.filter((id) => id !== sectionId)
                 : [...prevState, sectionId]
         );
-    };
+    }, []);
 
     const handleAssigneeChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
         const newAssignees = [...assignees];
@@ -185,16 +185,18 @@ const EditCasePage: React.FC = () => {
         setAssignees(newAssignees);
     };
 
-    const handleQueryDataChange = (newData: any) => {
-        const existingIndex = queryData.findIndex(item => item.requestUuid === newData.requestUuid);
-        if (existingIndex !== -1) {
-            const updatedData = [...queryData];
-            updatedData[existingIndex] = newData;
-            setQueryData(updatedData);
-        } else {
-            setQueryData(prevData => [...prevData, newData]);
-        }
-    };
+    const handleQueryDataChange = useCallback((newData: any) => {
+        setQueryData(prevData => {
+            const existingIndex = prevData.findIndex(item => item.requestUuid === newData.requestUuid);
+            if (existingIndex !== -1) {
+                const updatedData = [...prevData];
+                updatedData[existingIndex] = newData;
+                return updatedData;
+            } else {
+                return [...prevData, newData];
+            }
+        });
+    }, []);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -207,7 +209,7 @@ const EditCasePage: React.FC = () => {
 
     const handleSidebarItemClick = (sectionId: string) => {
         setActiveSection(sectionId);
-        
+
         if (sectionId === "case-name" || sectionId === "upload-files") {
             const element = (window as any).document.getElementById(`section-${sectionId}`);
             if (element) {
@@ -215,7 +217,7 @@ const EditCasePage: React.FC = () => {
                 element.classList.add('border-l-4');
                 element.classList.add('border-blue-500');
                 element.scrollIntoView({ behavior: "smooth", block: "start" });
-                
+
                 setTimeout(() => {
                     element.classList.remove('bg-blue-50');
                     element.classList.remove('border-l-4');
@@ -272,14 +274,14 @@ const EditCasePage: React.FC = () => {
         }
     };
 
-    const getCaseDetails = async () => {
+    const getCaseDetails = useCallback(async () => {
         setLoading(true);
         try {
             // First, get the case list to determine isAi flag
             const basicResponse = await HttpService.CoreApiGet(`case/get?group=true`);
             const allCases = basicResponse?.data?.body || [];
             const currentCase = allCases.find((c: any) => c.caseUuid === caseUuid);
-            
+
             if (!currentCase) {
                 toast.error("Case not found");
                 navigate(routes.home);
@@ -290,22 +292,22 @@ const EditCasePage: React.FC = () => {
 
             // Use conditional API based on isAi flag
             const endpoint = isAi ? `case-creation/${caseUuid}` : `case/get-case/${caseUuid}`;
-            
+
             const response = await HttpService.CoreApiGet(endpoint);
             const data = response?.data?.body;
-            
+
             if (data?.[0]) {
                 const caseData = {
                     ...data[0],
                     isAi: isAi
                 };
                 setInitialCaseData(caseData);
-                
+
                 // For manual cases, populate the form fields
                 if (!isAi) {
                     setCaseName(caseData.caseName || '');
                     setAssignees(caseData.assignees || ['']);
-                    
+
                     // Populate query data if available - transform the nested structure to flat array
                     if (caseData.caseQuery) {
                         const flatQueryData: any[] = [];
@@ -314,7 +316,8 @@ const EditCasePage: React.FC = () => {
                                 if (question.response?.answer) {
                                     flatQueryData.push({
                                         requestUuid: question.requestUuid,
-                                        request: question.response.answer
+                                        request: question.response.answer,
+                                        form: question.response.form
                                     });
                                 }
                             });
@@ -328,12 +331,12 @@ const EditCasePage: React.FC = () => {
                     isAi: isAi
                 };
                 setInitialCaseData(caseData);
-                
+
                 // For manual cases, populate the form fields
                 if (!isAi) {
                     setCaseName(caseData.caseName || '');
                     setAssignees(caseData.assignees || ['']);
-                    
+
                     // Populate query data if available - transform the nested structure to flat array
                     if (caseData.caseQuery) {
                         const flatQueryData: any[] = [];
@@ -342,7 +345,8 @@ const EditCasePage: React.FC = () => {
                                 if (question.response?.answer) {
                                     flatQueryData.push({
                                         requestUuid: question.requestUuid,
-                                        request: question.response.answer
+                                        request: question.response.answer,
+                                        form: question.response.form
                                     });
                                 }
                             });
@@ -356,9 +360,9 @@ const EditCasePage: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [caseUuid]);
 
-    const deleteFile = async (id: string, value: string) => {
+    const deleteFile = useCallback(async (id: string, value: string) => {
         const endpoint = initialCaseData?.userType === "Assistant" ? 'assistant/case/delete-file' : 'case/delete-file';
         try {
             await HttpService.CoreApiPost(endpoint, {
@@ -393,7 +397,65 @@ const EditCasePage: React.FC = () => {
         } catch (err: any) {
             toast.error(err?.response?.data?.message || 'Failed to Delete File');
         }
-    };
+    }, [caseUuid, initialCaseData?.userType, getCaseDetails, dispatch]);
+
+    const allRequiredFieldsFilled = useCallback(() => {
+        // Iterate through accordionData to check for missing answers in required sections
+        const missingField = accordionData?.reduce((found: any, section: any) => {
+            if (found) return found;
+
+            if (section.required) {
+                // Find first question in this required section that doesn't have a non-empty answer in queryData
+                const incompleteQuestion = section.questions.find((question: any) => {
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === question.requestUuid);
+                    return !existingAnswer || !existingAnswer.request || existingAnswer.request.trim() === '';
+                });
+
+                if (incompleteQuestion) {
+                    return {
+                        question: incompleteQuestion,
+                        section: section
+                    };
+                }
+            }
+            return null;
+        }, [accordionData, queryData]);
+
+        if (missingField) {
+            const { section } = missingField;
+            const sectionId = section.requestUuid;
+
+            // Open accordion if needed
+            if (!openSections.includes(sectionId)) {
+                toggleAccordion(sectionId);
+            }
+
+            // Scroll to the accordion header and highlight it
+            setTimeout(() => {
+                const element = (window as any).document.getElementById(`accordion-${sectionId}`);
+                if (element) {
+                    element.scrollIntoView({ behavior: "smooth", block: "center" });
+                    element.classList.add('bg-red-50', 'border-red-200');
+                    setTimeout(() => {
+                        element.classList.remove('bg-red-50', 'border-red-200');
+                    }, 3000);
+                }
+
+                // Focus on the input within that section
+                const sectionContent = (window as any).document.getElementById(`section-${sectionId}`);
+                if (sectionContent) {
+                    const input = sectionContent.querySelector('input, textarea');
+                    if (input) {
+                        (input as HTMLElement).focus();
+                    }
+                }
+            }, 300);
+
+            return false;
+        }
+
+        return true;
+    }, [accordionData, queryData, openSections, toggleAccordion]);
 
     const handleUpdateCase = async () => {
         if (!initialCaseData?.isAi) {
@@ -407,6 +469,11 @@ const EditCasePage: React.FC = () => {
 
             if (userType === "assistant" && validAssignees.length === 0) {
                 toast.error('At Least One Assignee is required');
+                return;
+            }
+
+            if (!allRequiredFieldsFilled()) {
+                toast.error("Please Complete All Fields Marked as Required");
                 return;
             }
 
@@ -507,344 +574,33 @@ const EditCasePage: React.FC = () => {
         }
         getFileData();
         getQueryData(); // Always load query data, will be used only for manual cases
-    }, [caseUuid]);
+    }, [caseUuid, getCaseDetails, getFileData, getQueryData]);
 
-    // Manual Case Edit Layout Component
-    const ManualCaseEditLayout = () => {
-        const headerRef = React.useRef<HTMLDivElement>(null);
-        
-        const scroll = (direction: 'left' | 'right') => {
-            if (headerRef.current) {
-                const scrollAmount = 200;
-                headerRef.current.scrollBy({
-                    left: direction === 'left' ? -scrollAmount : scrollAmount,
-                    behavior: 'smooth'
-                });
-            }
-        };
+    const headerRef = useRef<HTMLDivElement>(null);
 
-        // Generate sidebar items based on accordion data (exact same as manual-add-case)
-        const sidebarItems = [
-            { id: "case-name", title: "Name your case", required: true },
-            ...(userType === "assistant"
-                ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
-                : []),
-            ...accordionData.map((section: any) => ({
-                id: section.requestUuid,
-                title: section.title,
-                required: section.required,
-            })),
-            { id: "upload-files", title: "Upload Files", required: true },
-        ];
-
-        return (
-            <div className="bg-[#F9FAFB] min-h-full">
-                <div className='flex flex-col' style={{ height: '100%' }}>
-                    {/* Combined Sticky Header */}
-                    <div className='sticky top-0 z-30 bg-white border-b shadow-sm'>
-                        <div className="w-full mx-auto px-8 py-4 flex justify-between items-center">
-                            <div className="flex items-center gap-4">
-                                <IconButton
-                                    onClick={handleClose}
-                                    sx={{
-                                        bgcolor: '#F3F4F6',
-                                        '&:hover': { bgcolor: '#E5E7EB' },
-                                        borderRadius: '12px'
-                                    }}
-                                >
-                                    <ArrowBackIcon sx={{ color: '#374151', fontSize: 20 }} />
-                                </IconButton>
-                                <h1 className="text-2xl font-bold text-gray-800 tracking-tight">Edit Investigation</h1>
-                            </div>
-                            <Button
-                                onClick={handleUpdateCase}
-                                disabled={loading}
-                                sx={{
-                                    backgroundColor: "#0090FF",
-                                    color: "#fff",
-                                    '&:hover': { backgroundColor: "#007acc" },
-                                    px: 4,
-                                    py: 1.2,
-                                    borderRadius: "10px",
-                                    textTransform: "none",
-                                    fontWeight: 700,
-                                    boxShadow: '0 4px 6px -1px rgba(0, 144, 255, 0.2)'
-                                }}
-                            >
-                                {loading ? <CircularProgress size={18} color="inherit" /> : 'Update Case'}
-                            </Button>
-                        </div>
-
-                        {/* Navigation Tabs with Arrows */}
-                        <div className='flex items-center px-4 h-14 bg-gray-50/30 border-t border-gray-50'>
-                            <IconButton onClick={() => scroll('left')} size="small" className="hover:bg-gray-200/50">
-                                <ChevronLeftIcon sx={{ fontSize: 20 }} />
-                            </IconButton>
-                            <div
-                                ref={headerRef}
-                                className='flex items-center gap-4 overflow-x-auto px-4 no-scrollbar flex-1 h-full'
-                                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-                            >
-                                <style>{`
-                                    .no-scrollbar::-webkit-scrollbar {
-                                        display: none;
-                                    }
-                                `}</style>
-                                {sidebarItems.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className={`px-4 py-1.5 rounded-full cursor-pointer whitespace-nowrap transition-all duration-200 border ${activeSection === item.id
-                                            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                                            : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600'
-                                            }`}
-                                        onClick={() => handleSidebarItemClick(item.id)}
-                                    >
-                                        <div className='flex items-center gap-1.5'>
-                                            <span className='font-bold text-[13px]'>{item.title}</span>
-                                            {item.required && <span className={activeSection === item.id ? 'text-blue-200' : 'text-red-500'}>*</span>}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <IconButton onClick={() => scroll('right')} size="small" className="hover:bg-gray-200/50">
-                                <ChevronRightIcon sx={{ fontSize: 20 }} />
-                            </IconButton>
-                        </div>
-                    </div>
-
-                    {/* Main Scrollable Content */}
-                    <div className='flex-1 overflow-y-auto bg-gray-50/30' id="parent-container">
-                        <div className="max-w-5xl mx-auto p-8 pt-10 space-y-8">
-                            {/* 1. Case Name Section */}
-                            <Box className='p-8 mx-4 bg-white rounded-lg w border border-gray-100 shadow-sm transition-all' id="section-case-name">
-                                <div className="flex items-center gap-3 mb-6">
-                                    <div className="p-2.5 bg-blue-50 rounded-xl">
-                                        <MdOutlineDescription className="text-blue-500 text-xl" />
-                                    </div>
-                                    <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Name your case</h3>
-                                    <Chip label="Required" size="small" sx={{ bgcolor: '#800000', color: 'white', fontWeight: 700, borderRadius: '6px', height: '22px' }} />
-                                </div>
-                                <div className='w-full'>
-                                    <input
-                                        placeholder='Enter Your Case Name'
-                                        value={caseName}
-                                        onChange={handleChange}
-                                        className='w-full rounded-xl border-gray-200 p-4 border focus:border-blue-500 focus:ring-4 focus:ring-blue-50/50 outline-none transition-all text-[15px] font-medium placeholder:text-gray-400'
-                                    />
-                                </div>
-                                <div className="mt-4 flex items-start gap-2 text-gray-500 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
-                                    <MdInfoOutline className="text-gray-400 mt-0.5 flex-shrink-0" />
-                                    <p className="text-[13px] leading-relaxed text-left">
-                                        For the best AI results, please ensure your responses follow the format provided in the examples for each question.
-                                        Only sections marked with <span className="text-red-500 font-bold">*</span> are mandatory.
-                                    </p>
-                                </div>
-                            </Box>
-
-                            {/* 2. Assign To Section (Conditional) */}
-                            {userType === "assistant" && (
-                                <Paper elevation={0} id='assigne-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
-                                    <div className="flex items-center gap-3 mb-6">
-                                        <div className="p-2.5 bg-purple-50 rounded-xl">
-                                            <MdOutlineAssignmentInd className="text-purple-500 text-xl" />
-                                        </div>
-                                        <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Assign To</h3>
-                                        <Chip label="Required" size="small" sx={{ bgcolor: '#800000', color: 'white', fontWeight: 700, borderRadius: '6px', height: '22px' }} />
-                                    </div>
-                                    <div className='space-y-4'>
-                                        {assignees?.map((email, index) => (
-                                            <div key={index} className='flex items-center gap-3 group'>
-                                                <input
-                                                    type="email"
-                                                    placeholder='Enter Assignee Email'
-                                                    value={email}
-                                                    onChange={(e) => handleAssigneeChange(index, e)}
-                                                    className='w-full rounded-xl border-gray-200 p-4 border focus:border-purple-500 focus:ring-4 focus:ring-purple-50/50 outline-none transition-all text-[15px] font-medium'
-                                                />
-                                                <IconButton
-                                                    onClick={index === assignees.length - 1 ? addAssignee : () => removeAssignee(index)}
-                                                    className="transition-transform duration-200 hover:scale-110"
-                                                >
-                                                    {index === assignees.length - 1 ? (
-                                                        <AddCircleOutlineIcon className="text-blue-500" fontSize="large" />
-                                                    ) : (
-                                                        <RemoveCircleOutlineIcon className="text-red-500" fontSize="large" />
-                                                    )}
-                                                </IconButton>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </Paper>
-                            )}
-
-                            {/* 3. Investigation Details (Accordions) */}
-                            <div className='space-y-4'>
-                                <DetailAccordian
-                                    parentElement={undefined}
-                                    openSections={openSections}
-                                    toggleAccordion={toggleAccordion}
-                                    accordianLoader={accordianLoader}
-                                    accordionData={accordionData}
-                                    onQueryDataChange={handleQueryDataChange}
-                                    queryData={queryData}
-                                    isEdit={true}
-                                />
-                            </div>
-
-                            {/* 4. File Upload Section (exact same as manual-add-case) */}
-                            <Paper elevation={0} id="section-upload-files" className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
-                                <div className="flex justify-between items-center mb-8">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2.5 bg-orange-50 rounded-xl">
-                                            <MdOutlineFileUpload className="text-orange-500 text-xl" />
-                                        </div>
-                                        <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Case Documents ({files.length})</h3>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-8">
-                                    {fileData?.length ? fileData?.map((category: any, catIndex: number) => (
-                                        <div key={catIndex} className="space-y-5 animate-fade-in">
-                                            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                                                <h4 className="font-bold text-gray-500 text-xs uppercase tracking-[0.1em]">{category?.title}</h4>
-                                                <Button
-                                                    onClick={() => handleUploadFileButtonClick(catIndex)}
-                                                    startIcon={<IoMdAdd />}
-                                                    size="small"
-                                                    sx={{
-                                                        color: '#0090FF',
-                                                        textTransform: 'none',
-                                                        fontWeight: 700,
-                                                        fontSize: '12px',
-                                                        '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' }
-                                                    }}
-                                                >
-                                                    Upload
-                                                </Button>
-                                            </div>
-
-                                            <div className="space-y-4">
-                                                {/* Show existing files first */}
-                                                {initialCaseData?.caseDoc?.filter((doc: any) => doc.requestUuid === category?.requestUuid)?.map((doc: any, docIndex: number) => (
-                                                    doc.caseFile?.map((file: any, fileIndex: number) => (
-                                                        <div key={`existing-${docIndex}-${fileIndex}`} className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                                                            <div className="flex items-center gap-4">
-                                                                <div className="p-3 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors">
-                                                                    <LuFileText className="text-2xl text-gray-400 group-hover:text-blue-500" />
-                                                                </div>
-                                                                <div>
-                                                                    <p className="font-bold text-gray-800 text-[14px]">{file.fileName}</p>
-                                                                    <p className="text-[11px] text-gray-400 font-medium">Existing File</p>
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex items-center gap-4">
-                                                                <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
-                                                                    <LuCircleCheck size={14} className="stroke-[3]" />
-                                                                    <span className="text-[10px] font-bold uppercase tracking-wider">Processed</span>
-                                                                </div>
-                                                                <IconButton 
-                                                                    size="small" 
-                                                                    onClick={() => deleteFile(file.fileUuid, "caseDoc")} 
-                                                                    className="text-gray-300 hover:text-red-500"
-                                                                >
-                                                                    <CloseIcon sx={{ fontSize: 18 }} />
-                                                                </IconButton>
-                                                            </div>
-                                                        </div>
-                                                    ))
-                                                ))}
-
-                                                {/* Show new uploaded files */}
-                                                {casefilesData?.map((caseFileEntry, entryIndex) => {
-                                                    if (caseFileEntry?.requestUuid !== category?.requestUuid) return null;
-
-                                                    return (
-                                                        <div key={entryIndex} className="space-y-3">
-                                                            {caseFileEntry?.fileIndexes?.length > 0 ? (
-                                                                caseFileEntry?.fileIndexes?.map((fileIdx: number, idxInCat: number) => {
-                                                                    const actualFile = files?.[fileIdx]?.[0];
-                                                                    if (!actualFile) return null;
-
-                                                                    return (
-                                                                        <div key={idxInCat} className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                                                                            <div className="flex items-center gap-4">
-                                                                                <div className="p-3 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors">
-                                                                                    <LuFileText className="text-2xl text-gray-400 group-hover:text-blue-500" />
-                                                                                </div>
-                                                                                <div>
-                                                                                    <p className="font-bold text-gray-800 text-[14px]">{actualFile.name}</p>
-                                                                                    <p className="text-[11px] text-gray-400 font-medium">{(actualFile.size / 1024).toFixed(1)} KB</p>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div className="flex items-center gap-4">
-                                                                                <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
-                                                                                    <LuCircleCheck size={14} className="stroke-[3]" />
-                                                                                    <span className="text-[10px] font-bold uppercase tracking-wider">Ready</span>
-                                                                                </div>
-                                                                                <IconButton size="small" onClick={() => handleRemoveFile(fileIdx, category?.requestUuid)} className="text-gray-300 hover:text-red-500">
-                                                                                    <CloseIcon sx={{ fontSize: 18 }} />
-                                                                                </IconButton>
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })
-                                                            ) : null}
-                                                        </div>
-                                                    );
-                                                })}
-
-                                                {/* Hidden Native Input */}
-                                                <input
-                                                    type="file"
-                                                    multiple
-                                                    className="hidden"
-                                                    ref={(el: HTMLInputElement | null) => {
-                                                        if (fileInputRefs.current) { fileInputRefs.current[catIndex] = el; }
-                                                    }}
-                                                    onChange={(event) => handleUploadFileChange(event, catIndex, category?.requestUuid)}
-                                                />
-                                            </div>
-                                        </div>
-                                    )) : (
-                                        <div className="text-center py-10 text-gray-400 font-medium">No file categories found.</div>
-                                    )}
-                                </div>
-                            </Paper>
-
-                            {/* Sticky Bottom Actions (same as manual-add-case) */}
-                            <div className="sticky bottom-8 z-10 mx-auto max-w-5xl">
-                                <Box className="p-4 bg-white/90 rounded-md border border-white flex justify-between items-center shadow-md">
-                                    <Button
-                                        sx={{ color: '#6B7280', fontWeight: 600, textTransform: 'none', px: 4 }}
-                                        onClick={handleClose}
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        onClick={handleUpdateCase}
-                                        disabled={loading}
-                                        variant="contained"
-                                        sx={{
-                                            backgroundColor: "#0090FF",
-                                            '&:hover': { backgroundColor: "#007acc" },
-                                            px: 6,
-                                            py: 1.5,
-                                            borderRadius: "12px",
-                                            textTransform: "none",
-                                            fontWeight: 700,
-                                            boxShadow: '0 8px 20px -6px rgba(0, 144, 255, 0.4)'
-                                        }}
-                                    >
-                                        {loading ? <CircularProgress size={24} color="inherit" /> : 'Update Case'}
-                                    </Button>
-                                </Box>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
+    const scroll = (direction: 'left' | 'right') => {
+        if (headerRef.current) {
+            const scrollAmount = 200;
+            headerRef.current.scrollBy({
+                left: direction === 'left' ? -scrollAmount : scrollAmount,
+                behavior: 'smooth'
+            });
+        }
     };
+
+    // Generate sidebar items based on accordion data (exact same as manual-add-case)
+    const sidebarItems = [
+        { id: "case-name", title: "Name your case", required: true },
+        ...(userType === "assistant"
+            ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
+            : []),
+        ...accordionData.map((section: any) => ({
+            id: section.requestUuid,
+            title: section.title,
+            required: section.required,
+        })),
+        { id: "upload-files", title: "Upload Files", required: true },
+    ];
 
     return (
         <div className=''>
@@ -852,29 +608,30 @@ const EditCasePage: React.FC = () => {
             {initialCaseData?.isAi ? (
                 // AI Case Edit - Use AddCaseContainer
                 <>
-            <div className='p-4 w-full bg-white flex justify-end sticky top-0 z-20 border-b border-[#e2e8f0]'>
-                <MainNavbar />
-            </div>
-
-            {loading ? (
-                <div className="flex w-full min-h-[60vh] items-center justify-center">
-                    <div className="flex flex-col items-center gap-4">
-                        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                        <p className="text-gray-500 font-medium">Loading Case Details...</p>
+                    <div className='p-4 w-full bg-white flex justify-end sticky top-0 z-20 border-b border-[#e2e8f0]'>
+                        <MainNavbar />
                     </div>
-                </div>
-            ) : (
-                <AddCaseContainer
-                    onClose={handleClose}
-                    fileData={fileData}
-                    getCaseDetails={getCaseDetails}
-                    getFileData={getFileData}
-                    caseUuid={caseUuid}
-                    initialCaseData={initialCaseData}
-                    onDeleteFile={deleteFile}
-                />
-            )}
-        </>
+
+                    {loading ? (
+                        <div className="flex w-full min-h-[60vh] items-center justify-center">
+                            <div className="flex flex-col items-center gap-4">
+                                <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                <p className="text-gray-500 font-medium">Loading Case Details...</p>
+                            </div>
+                        </div>
+                    ) : (
+                        <AddCaseContainer
+                            onClose={handleClose}
+                            fileData={fileData}
+                            getCaseDetails={getCaseDetails}
+                            getFileData={getFileData}
+                            caseUuid={caseUuid}
+                            initialCaseData={initialCaseData}
+                            onDeleteFile={deleteFile}
+                            isEdit={true}
+                        />
+                    )}
+                </>
             ) : (
                 // Manual Case Edit - Use manual-add-case layout
                 loading ? (
@@ -885,7 +642,311 @@ const EditCasePage: React.FC = () => {
                         </div>
                     </div>
                 ) : (
-                    <ManualCaseEditLayout />
+                    <div className="bg-[#F9FAFB] min-h-full">
+                        <div className='flex flex-col' style={{ height: '100%' }}>
+                            {/* Combined Sticky Header */}
+                            <div className='sticky top-0 z-30 bg-white border-b shadow-sm'>
+                                <div className="w-full mx-auto px-8 py-4 flex justify-between items-center">
+                                    <div className="flex items-center gap-4">
+                                        <IconButton
+                                            onClick={handleClose}
+                                            sx={{
+                                                bgcolor: '#F3F4F6',
+                                                '&:hover': { bgcolor: '#E5E7EB' },
+                                                borderRadius: '12px'
+                                            }}
+                                        >
+                                            <ArrowBackIcon sx={{ color: '#374151', fontSize: 20 }} />
+                                        </IconButton>
+                                        <h1 className="text-2xl font-bold text-gray-800 tracking-tight">Edit Investigation</h1>
+                                    </div>
+                                    <Button
+                                        onClick={handleUpdateCase}
+                                        disabled={loading}
+                                        sx={{
+                                            backgroundColor: "#0090FF",
+                                            color: "#fff",
+                                            '&:hover': { backgroundColor: "#007acc" },
+                                            px: 4,
+                                            py: 1.2,
+                                            borderRadius: "10px",
+                                            textTransform: "none",
+                                            fontWeight: 700,
+                                            boxShadow: '0 4px 6px -1px rgba(0, 144, 255, 0.2)'
+                                        }}
+                                    >
+                                        {loading ? <CircularProgress size={18} color="inherit" /> : 'Update Case'}
+                                    </Button>
+                                </div>
+
+                                {/* Navigation Tabs with Arrows */}
+                                <div className='flex items-center px-4 h-14 bg-gray-50/30 border-t border-gray-50'>
+                                    <IconButton onClick={() => scroll('left')} size="small" className="hover:bg-gray-200/50">
+                                        <ChevronLeftIcon sx={{ fontSize: 20 }} />
+                                    </IconButton>
+                                    <div
+                                        ref={headerRef}
+                                        className='flex items-center gap-4 overflow-x-auto px-4 no-scrollbar flex-1 h-full'
+                                        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                                    >
+                                        <style>{`
+                                            .no-scrollbar::-webkit-scrollbar {
+                                                display: none;
+                                            }
+                                        `}</style>
+                                        {sidebarItems.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className={`px-4 py-1.5 rounded-full cursor-pointer whitespace-nowrap transition-all duration-200 border ${activeSection === item.id
+                                                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                                                    : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600'
+                                                    }`}
+                                                onClick={() => handleSidebarItemClick(item.id)}
+                                            >
+                                                <div className='flex items-center gap-1.5'>
+                                                    <span className='font-bold text-[13px]'>{item.title}</span>
+                                                    {item.required && <span className={activeSection === item.id ? 'text-blue-200' : 'text-red-500'}>*</span>}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <IconButton onClick={() => scroll('right')} size="small" className="hover:bg-gray-200/50">
+                                        <ChevronRightIcon sx={{ fontSize: 20 }} />
+                                    </IconButton>
+                                </div>
+                            </div>
+
+                            {/* Main Scrollable Content */}
+                            <div className='flex-1 overflow-y-auto bg-gray-50/30' id="parent-container">
+                                <div className="max-w-5xl mx-auto p-8 pt-10 space-y-8">
+                                    {/* 1. Case Name Section */}
+                                    <Box className='p-8 mx-4 bg-white rounded-lg w border border-gray-100 shadow-sm transition-all' id="section-case-name">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="p-2.5 bg-blue-50 rounded-xl">
+                                                <MdOutlineDescription className="text-blue-500 text-xl" />
+                                            </div>
+                                            <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Name your case</h3>
+                                            <Chip label="Required" size="small" sx={{ bgcolor: '#800000', color: 'white', fontWeight: 700, borderRadius: '6px', height: '22px' }} />
+                                        </div>
+                                        <div className='w-full'>
+                                            <input
+                                                placeholder='Enter Your Case Name'
+                                                value={caseName}
+                                                onChange={handleChange}
+                                                className='w-full rounded-xl border-gray-200 p-4 border focus:border-blue-500 focus:ring-4 focus:ring-blue-50/50 outline-none transition-all text-[15px] font-medium placeholder:text-gray-400'
+                                            />
+                                        </div>
+                                        <div className="mt-4 flex items-start gap-2 text-gray-500 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
+                                            <MdInfoOutline className="text-gray-400 mt-0.5 flex-shrink-0" />
+                                            <p className="text-[13px] leading-relaxed text-left">
+                                                For the best AI results, please ensure your responses follow the format provided in the examples for each question.
+                                                Only sections marked with <span className="text-red-500 font-bold">*</span> are mandatory.
+                                            </p>
+                                        </div>
+                                    </Box>
+
+                                    {/* 2. Assign To Section (Conditional) */}
+                                    {userType === "assistant" && (
+                                        <Paper elevation={0} id='assigne-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
+                                            <div className="flex items-center gap-3 mb-6">
+                                                <div className="p-2.5 bg-purple-50 rounded-xl">
+                                                    <MdOutlineAssignmentInd className="text-purple-500 text-xl" />
+                                                </div>
+                                                <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Assign To</h3>
+                                                <Chip label="Required" size="small" sx={{ bgcolor: '#800000', color: 'white', fontWeight: 700, borderRadius: '6px', height: '22px' }} />
+                                            </div>
+                                            <div className='space-y-4'>
+                                                {assignees?.map((email, index) => (
+                                                    <div key={index} className='flex items-center gap-3 group'>
+                                                        <input
+                                                            type="email"
+                                                            placeholder='Enter Assignee Email'
+                                                            value={email}
+                                                            onChange={(e) => handleAssigneeChange(index, e)}
+                                                            className='w-full rounded-xl border-gray-200 p-4 border focus:border-purple-500 focus:ring-4 focus:ring-purple-50/50 outline-none transition-all text-[15px] font-medium'
+                                                        />
+                                                        <IconButton
+                                                            onClick={index === assignees.length - 1 ? addAssignee : () => removeAssignee(index)}
+                                                            className="transition-transform duration-200 hover:scale-110"
+                                                        >
+                                                            {index === assignees.length - 1 ? (
+                                                                <AddCircleOutlineIcon className="text-blue-500" fontSize="large" />
+                                                            ) : (
+                                                                <RemoveCircleOutlineIcon className="text-red-500" fontSize="large" />
+                                                            )}
+                                                        </IconButton>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </Paper>
+                                    )}
+
+                                    {/* 3. Investigation Details (Accordions) */}
+                                    <div className='space-y-4'>
+                                        <DetailAccordian
+                                            parentElement={undefined}
+                                            openSections={openSections}
+                                            toggleAccordion={toggleAccordion}
+                                            accordianLoader={accordianLoader}
+                                            accordionData={accordionData}
+                                            onQueryDataChange={handleQueryDataChange}
+                                            queryData={queryData}
+                                            isEdit={true}
+                                        />
+                                    </div>
+
+                                    {/* 4. File Upload Section (exact same as manual-add-case) */}
+                                    <Paper elevation={0} id="section-upload-files" className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
+                                        <div className="flex justify-between items-center mb-8">
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-2.5 bg-orange-50 rounded-xl">
+                                                    <MdOutlineFileUpload className="text-orange-500 text-xl" />
+                                                </div>
+                                                <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Case Documents </h3>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-8">
+                                            {fileData?.length ? fileData?.map((category: any, catIndex: number) => (
+                                                <div key={catIndex} className="space-y-5 animate-fade-in">
+                                                    <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                                                        <h4 className="font-bold text-gray-500 text-xs uppercase tracking-[0.1em]">{category?.title}</h4>
+                                                        <Button
+                                                            onClick={() => handleUploadFileButtonClick(catIndex)}
+                                                            startIcon={<IoMdAdd />}
+                                                            size="small"
+                                                            sx={{
+                                                                color: '#0090FF',
+                                                                textTransform: 'none',
+                                                                fontWeight: 700,
+                                                                fontSize: '12px',
+                                                                '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' }
+                                                            }}
+                                                        >
+                                                            Upload
+                                                        </Button>
+                                                    </div>
+
+                                                    <div className="space-y-4">
+                                                        {/* Show existing files first */}
+                                                        {initialCaseData?.caseDoc?.filter((doc: any) => doc.requestUuid === category?.requestUuid)?.map((doc: any, docIndex: number) => (
+                                                            doc.caseFile?.map((file: any, fileIndex: number) => (
+                                                                <div key={`existing-${docIndex}-${fileIndex}`} className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                                                                    <div className="flex items-center gap-4">
+                                                                        <div className="p-3 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors">
+                                                                            <LuFileText className="text-2xl text-gray-400 group-hover:text-blue-500" />
+                                                                        </div>
+                                                                        <div>
+                                                                            <p className="font-bold text-gray-800 text-[14px]">{file.fileName}</p>
+                                                                            <p className="text-[11px] text-gray-400 font-medium">Existing File</p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="flex items-center gap-4">
+                                                                        <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
+                                                                            <LuCircleCheck size={14} className="stroke-[3]" />
+                                                                            <span className="text-[10px] font-bold uppercase tracking-wider">Processed</span>
+                                                                        </div>
+                                                                        <IconButton
+                                                                            size="small"
+                                                                            onClick={() => deleteFile(file.fileUuid, "caseDoc")}
+                                                                            className="text-gray-300 hover:text-red-500"
+                                                                        >
+                                                                            <CloseIcon sx={{ fontSize: 18 }} />
+                                                                        </IconButton>
+                                                                    </div>
+                                                                </div>
+                                                            ))
+                                                        ))}
+
+                                                        {/* Show new uploaded files */}
+                                                        {casefilesData?.map((caseFileEntry, entryIndex) => {
+                                                            if (caseFileEntry?.requestUuid !== category?.requestUuid) return null;
+
+                                                            return (
+                                                                <div key={entryIndex} className="space-y-3">
+                                                                    {caseFileEntry?.fileIndexes?.length > 0 ? (
+                                                                        caseFileEntry?.fileIndexes?.map((fileIdx: number, idxInCat: number) => {
+                                                                            const actualFile = files?.[fileIdx]?.[0];
+                                                                            if (!actualFile) return null;
+
+                                                                            return (
+                                                                                <div key={idxInCat} className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+                                                                                    <div className="flex items-center gap-4">
+                                                                                        <div className="p-3 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors">
+                                                                                            <LuFileText className="text-2xl text-gray-400 group-hover:text-blue-500" />
+                                                                                        </div>
+                                                                                        <div>
+                                                                                            <p className="font-bold text-gray-800 text-[14px]">{actualFile.name}</p>
+                                                                                            <p className="text-[11px] text-gray-400 font-medium">{(actualFile.size / 1024).toFixed(1)} KB</p>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <div className="flex items-center gap-4">
+                                                                                        <div className="flex items-center gap-1.5 bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
+                                                                                            <LuCircleCheck size={14} className="stroke-[3]" />
+                                                                                            <span className="text-[10px] font-bold uppercase tracking-wider">Ready</span>
+                                                                                        </div>
+                                                                                        <IconButton size="small" onClick={() => handleRemoveFile(fileIdx, category?.requestUuid)} className="text-gray-300 hover:text-red-500">
+                                                                                            <CloseIcon sx={{ fontSize: 18 }} />
+                                                                                        </IconButton>
+                                                                                    </div>
+                                                                                </div>
+                                                                            );
+                                                                        })
+                                                                    ) : null}
+                                                                </div>
+                                                            );
+                                                        })}
+
+                                                        {/* Hidden Native Input */}
+                                                        <input
+                                                            type="file"
+                                                            multiple
+                                                            className="hidden"
+                                                            ref={(el: HTMLInputElement | null) => {
+                                                                if (fileInputRefs.current) { fileInputRefs.current[catIndex] = el; }
+                                                            }}
+                                                            onChange={(event) => handleUploadFileChange(event, catIndex, category?.requestUuid)}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )) : (
+                                                <div className="text-center py-10 text-gray-400 font-medium">No file categories found.</div>
+                                            )}
+                                        </div>
+                                    </Paper>
+
+                                    {/* Sticky Bottom Actions (same as manual-add-case) */}
+                                    <div className="sticky bottom-8 z-10 mx-auto max-w-5xl">
+                                        <Box className="p-4 bg-white/90 rounded-md border border-white flex justify-between items-center shadow-md">
+                                            <Button
+                                                sx={{ color: '#6B7280', fontWeight: 600, textTransform: 'none', px: 4 }}
+                                                onClick={handleClose}
+                                            >
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                onClick={handleUpdateCase}
+                                                disabled={loading}
+                                                variant="contained"
+                                                sx={{
+                                                    backgroundColor: "#0090FF",
+                                                    '&:hover': { backgroundColor: "#007acc" },
+                                                    px: 6,
+                                                    py: 1.5,
+                                                    borderRadius: "12px",
+                                                    textTransform: "none",
+                                                    fontWeight: 700,
+                                                    boxShadow: '0 8px 20px -6px rgba(0, 144, 255, 0.4)'
+                                                }}
+                                            >
+                                                {loading ? <CircularProgress size={24} color="inherit" /> : 'Update Case'}
+                                            </Button>
+                                        </Box>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 )
             )}
         </div>

@@ -275,64 +275,61 @@ const ManualAddCase = () => {
 
 
     const allRequiredFieldsFilled = () => {
-        // Iterate through accordionData to check for missing child IDs
-        const invalidField = accordionData?.reduce((foundInvalid: any, section: any) => {
-            if (foundInvalid) return foundInvalid; // Exit early if an invalid field is already found
+        // Iterate through accordionData to check for missing answers in required sections
+        const missingField = accordionData?.reduce((found: any, section: any) => {
+            if (found) return found;
 
             if (section.required) {
-                // Check if any child requestUuids in the current section are missing from queryData
-                const missingChild = section.questions.find((question: any) => {
-                    // Check if the question's requestUuid exists in queryData but doesn't have a valid answer
-                    const childExistsInQueryData = queryData.some(
-                        (item: any) => item.requestUuid === question.requestUuid && !(item.response?.answer)
-                    );
-                    return !childExistsInQueryData; // If a child does not exist or is missing an answer, return it
+                // Find first question in this required section that doesn't have a non-empty answer in queryData
+                const incompleteQuestion = section.questions.find((question: any) => {
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === question.requestUuid);
+                    return !existingAnswer || !existingAnswer.request || existingAnswer.request.trim() === '';
                 });
 
-                if (missingChild) {
-                    return missingChild; // Return the first missing child field
+                if (incompleteQuestion) {
+                    return {
+                        question: incompleteQuestion,
+                        section: section
+                    };
                 }
             }
-
-            return null; // Continue searching if no invalid fields are found
+            return null;
         }, null);
 
-        if (invalidField) {
-            const { requestUuid, id: fieldElementId } = invalidField; // Get requestUuid and element ID
+        if (missingField) {
+            const { section } = missingField;
+            const sectionId = section.requestUuid;
 
-            // Find the parent section of the invalid field
-            const parentSection = accordionData?.find((section: any) =>
-                section.questions.some((question: any) => question.requestUuid === requestUuid)
-            );
-
-            const parentSectionId = parentSection ? (parentSection as any).requestUuid : null;
-
-            // Open the accordion section if it's not already open
-            if (parentSectionId && !openSections.includes(parentSectionId)) {
-                toggleAccordion(parentSectionId);
+            // Open accordion if needed
+            if (!openSections.includes(sectionId)) {
+                toggleAccordion(sectionId);
             }
 
-            // Focus on the invalid question inside the section
-            if (parentSectionId) {
-                setParentElement(parentSectionId); // Set the parent element
-
-                // Find the element by its ID
-                const element = (window as any).document.getElementById(`accordion-${parentSectionId}`);
-
-
+            // Scroll to the accordion header and highlight it
+            setTimeout(() => {
+                const element = (window as any).document.getElementById(`accordion-${sectionId}`);
                 if (element) {
-
                     element.scrollIntoView({ behavior: "smooth", block: "center" });
-
-                    // Optional: Set focus to the invalid field to make it more noticeable
-                    element.focus();
+                    element.classList.add('bg-red-50', 'border-red-200');
+                    setTimeout(() => {
+                        element.classList.remove('bg-red-50', 'border-red-200');
+                    }, 3000);
                 }
-            }
 
-            return false; // Validation failed due to missing field
+                // Focus on the input within that section
+                const sectionContent = (window as any).document.getElementById(`section-${sectionId}`);
+                if (sectionContent) {
+                    const input = sectionContent.querySelector('input, textarea');
+                    if (input) {
+                        (input as HTMLElement).focus();
+                    }
+                }
+            }, 300);
+
+            return false;
         }
 
-        return true; // Validation passed if all required fields are filled
+        return true;
     };
 
 
@@ -1010,6 +1007,8 @@ const ManualAddCase = () => {
                                 accordianLoader={accordianLoader}
                                 accordionData={accordionData}
                                 onQueryDataChange={handleQueryDataChange}
+                                queryData={queryData}
+                                isEdit={false}
                             />
                         </div>
 
