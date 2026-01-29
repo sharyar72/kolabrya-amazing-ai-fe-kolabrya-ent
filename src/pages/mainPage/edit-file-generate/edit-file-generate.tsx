@@ -320,30 +320,19 @@ const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, ca
         fileCounter++;
       }
 
-      // STEP 3: Map uploaded files back to their requestUuids
-      // We need to match the indices in casefilesData with the metadata from uploadedFilesMetadata
-      const finalCaseFilesData = casefilesData.map(item => {
-        const mappedFiles = item.fileIndexes.map((idx: number) => uploadedFilesMetadata[idx]);
-        return {
-          requestUuid: caseUuid,
-          caseFiles: mappedFiles
-        };
-      });
+      // STEP 3 & 4: Map uploaded files back to their categories and submit to case/add-file
+      for (const categoryEntry of casefilesData) {
+        const categoryFiles = categoryEntry.fileIndexes.map((idx: number) => uploadedFilesMetadata[idx]);
 
-      // STEP 4: Submit the update
-      // const endpoint = caseDocument?.userType === 'Assistant' ? `assistant/case/edit/${caseUuid}` : `case/update/${caseUuid}`7
-      const endpoint = `add-file/${caseUuid}`;
-
-      const payload = {
-        caseFiles: finalCaseFilesData,
-        // Include any other necessary fields if needed, but the user specifically asked for presigned logic transition
-      };
-
-      const response = await HttpService.CoreApiPost(endpoint, payload);
-
-      if (response?.data?.message || response?.data?.body?.message) {
-        toast.success(response?.data?.body?.message || response?.data?.message);
+        if (categoryFiles.length > 0) {
+          await HttpService.CoreApiPost('case/add-file', {
+            requestUuid: caseUuid,
+            caseFiles: categoryFiles
+          });
+        }
       }
+
+      toast.success("Documents added successfully");
 
       // Proceed with the next step after successful submission
       stepHandler();
