@@ -27,6 +27,15 @@ interface fileArray {
   fileName: string,
   fileUuid: string,
 }
+interface UploadedFileMetadata {
+  fileName: string;
+  blobPath: string;
+  uploadUrl: string;
+}
+interface CaseFileData {
+  requestUuid: string;
+  fileIndexes: number[];
+}
 const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, caseUuid, editing, editTrue, stepHandler, backStepHandler }) => {
   const [caseFiles, setCaseFiles] = useState<fileArray[]>();
   const { caseFile, caseDocument, caseLoading, error } = useSelector((state: RootState) => state.fileCase);
@@ -36,7 +45,7 @@ const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, ca
   const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
   const [loading, setLoading] = useState(false)
   const [fileData, setFileData] = useState<FileDataDetail[]>([]);
-  const [casefilesData, setCasefilesData] = useState<any[]>([]);
+  const [casefilesData, setCasefilesData] = useState<CaseFileData[]>([]);
   const [files, setFiles] = useState<(File[] | undefined)[]>([]);
   const navigate = useNavigate();
   const isFileTypeAllowed = (file: File): boolean => {
@@ -242,7 +251,7 @@ const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, ca
       return newFilesArray;
     });
   };
-  
+
 
 
   const handleFormSubmission = async () => {
@@ -260,31 +269,93 @@ const EditGenerateFile: React.FC<EditGenerateFileProps> = ({ generatingFalse, ca
 
     // Proceed with form submission
     setLoading(true);
-    const formData = new FormData();
 
-    files.forEach((file) => {
-      if (file && file.length > 0) {
-        formData.append('caseFiles', file[0]); // Safely append only if file[0] is a valid File
-      }
-    });
-    formData.append("casefilesData", JSON.stringify(casefilesData));
-    const endpoint = caseDocument?.userType === 'Assistant' ? `assistant/case/edit/${caseUuid}` : `case/update/${caseUuid}`
     try {
-      const response = await HttpService.CoreApiPost(endpoint, formData);
+      // STEP 1: Get Presigned URLs for new files
+      const filesToPresign = files.flatMap((fileArr) => {
+        if (!fileArr || fileArr.length === 0) return [];
+        const file = fileArr[0];
+        return [{
+          fileName: file.name,
+          mimeType: file.type,
+          size: file.size,
+          fieldName: 'caseFiles'
+        }];
+      });
 
-      if (response?.data?.message) {
-        toast.success(response?.data?.body?.message);
+      const presignedResponse = await HttpService.CoreApiPost('case/presigned-urls', {
+        caseUuid: caseUuid,
+        files: filesToPresign
+      });
+
+      const presignedData = presignedResponse?.data?.body;
+      if (!presignedData || !Array.isArray(presignedData)) {
+        throw new Error("Failed to get presigned URLs");
+      }
+
+      // STEP 2: Upload each file to Blob Storage
+      const uploadedFilesMetadata: UploadedFileMetadata[] = [];
+      let fileCounter = 0;
+      for (let i = 0; i < files.length; i++) {
+        const fileArr = files[i];
+        if (!fileArr || fileArr.length === 0) continue;
+
+        const originalFile = fileArr[0];
+        const presignedFileInfo = presignedData[fileCounter];
+
+        if (!presignedFileInfo) continue;
+
+        // Use PUT for BlockBlob upload
+        await HttpService.Put(presignedFileInfo.uploadUrl, originalFile, {
+          'x-ms-blob-type': 'BlockBlob',
+          'Content-Type': 'application/octet-stream'
+        });
+
+        uploadedFilesMetadata.push({
+          fileName: presignedFileInfo.fileName,
+          blobPath: presignedFileInfo.blobPath,
+          uploadUrl: presignedFileInfo.uploadUrl
+        });
+
+        fileCounter++;
+      }
+
+      // STEP 3: Map uploaded files back to their requestUuids
+      // We need to match the indices in casefilesData with the metadata from uploadedFilesMetadata
+      const finalCaseFilesData = casefilesData.map(item => {
+        const mappedFiles = item.fileIndexes.map((idx: number) => uploadedFilesMetadata[idx]);
+        return {
+          requestUuid: caseUuid,
+          caseFiles: mappedFiles
+        };
+      });
+
+      // STEP 4: Submit the update
+      // const endpoint = caseDocument?.userType === 'Assistant' ? `assistant/case/edit/${caseUuid}` : `case/update/${caseUuid}`7
+      const endpoint = `add-file/${caseUuid}`;
+
+      const payload = {
+        caseFiles: finalCaseFilesData,
+        // Include any other necessary fields if needed, but the user specifically asked for presigned logic transition
+      };
+
+      const response = await HttpService.CoreApiPost(endpoint, payload);
+
+      if (response?.data?.message || response?.data?.body?.message) {
+        toast.success(response?.data?.body?.message || response?.data?.message);
       }
 
       // Proceed with the next step after successful submission
       stepHandler();
       getFile();
-      generatingFalse()
+      generatingFalse();
       editing(false);
       setCasefilesData([]);
+      setFiles([]);
 
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'An error occurred while submitting the form.');
+      console.error("File Upload/Update Error:", error);
+      toast.error(error.response?.data?.message || error.message || 'An error occurred while submitting the form.');
     } finally {
       setLoading(false);
     }
