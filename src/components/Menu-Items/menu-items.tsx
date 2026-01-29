@@ -125,16 +125,7 @@ export const GetMenuItems = () => {
         isVisible: true,
         subscriptionRequired: subscription ? false : true,
       },
-      {
-        name: "Medical Chronology",
-        iconSrc: "/images/home.svg",
-        icon: FaHistory,
-        route: routes.healthInsuranceHomeInvestigation,
-        isTooltip: false,
-        tooltipTitle: "",
-        isVisible: true,
-        subscriptionRequired: subscription ? false : true,
-      },
+
       {
         name: "Doc Enhancement",
         iconSrc: "/images/logging.png",
