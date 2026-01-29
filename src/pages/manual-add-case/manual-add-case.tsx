@@ -279,16 +279,52 @@ const ManualAddCase = () => {
         const missingField = accordionData?.reduce((found: any, section: any) => {
             if (found) return found;
 
-            if (section.required) {
+            // Check if section itself is marked required
+            const isSectionRequired = section.required === true || section.required === "true" || section.required === 1 || section.required === "1";
+
+            if (isSectionRequired) {
                 // Find first question in this required section that doesn't have a non-empty answer in queryData
-                const incompleteQuestion = section.questions.find((question: any) => {
-                    const existingAnswer = queryData.find((item: any) => item.requestUuid === question.requestUuid);
-                    return !existingAnswer || !existingAnswer.request || existingAnswer.request.trim() === '';
+                const incompleteQuestion = (section.questions || []).find((question: any) => {
+                    const qUuid = question.requestUuid || question.id || (question.response && question.response.requestUuid);
+                    if (!qUuid) return false;
+
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    // If it's an allegation form or similar, it might have labels but no content
+                    // Stripping labels like "Allegation 1:", "Issue 1:", "Complainant:", "Respondent:", "Witness:"
+                    const strippedText = String(answerText)
+                        .replace(/(Allegation|Issue|Incident|Incident\/issue|Occurrence)\s*\d*:?\s*/gi, '')
+                        .replace(/(Complainant|Respondent|Witness)(?:\(s\))?:?\s*/gi, '')
+                        .replace(/[\n\r\s,:]+/g, '')
+                        .trim();
+
+                    return !strippedText || strippedText.length === 0;
                 });
 
                 if (incompleteQuestion) {
                     return {
                         question: incompleteQuestion,
+                        section: section
+                    };
+                }
+            } else {
+                // If section is not required, individual questions might still be
+                const incompleteRequiredQuestion = (section.questions || []).find((question: any) => {
+                    const isQuestionRequired = question.required === true || question.required === "true" || question.required === 1 || question.required === "1";
+                    if (!isQuestionRequired) return false;
+
+                    const qUuid = question.requestUuid || question.id || (question.response && question.response.requestUuid);
+                    if (!qUuid) return false;
+
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    const answerText = existingAnswer?.request || existingAnswer?.answer || "";
+                    return !answerText || String(answerText).trim() === '';
+                });
+
+                if (incompleteRequiredQuestion) {
+                    return {
+                        question: incompleteRequiredQuestion,
                         section: section
                     };
                 }
@@ -353,17 +389,19 @@ const ManualAddCase = () => {
 
     // Function to handle data coming from child
     const handleQueryDataChange = (newData: any) => {
-        // Check if the requestUuid exists in the queryData array
-        const existingIndex = queryData.findIndex(item => item.requestUuid === newData.requestUuid);
-        if (existingIndex !== -1) {
-            // Update existing data if found
-            const updatedData = [...queryData];
-            updatedData[existingIndex] = newData;
-            setQueryData(updatedData);
-        } else {
-            // Add new data if not found
-            setQueryData(prevData => [...prevData, newData]);
-        }
+        setQueryData(prevData => {
+            // Check if the requestUuid exists in the queryData array
+            const existingIndex = prevData.findIndex(item => item.requestUuid === newData.requestUuid);
+            if (existingIndex !== -1) {
+                // Update existing data if found
+                const updatedData = [...prevData];
+                updatedData[existingIndex] = newData;
+                return updatedData;
+            } else {
+                // Add new data if not found
+                return [...prevData, newData];
+            }
+        });
     };
     const handleFindAndReplace = () => {
         const quill = quillRef.current?.getEditor();
