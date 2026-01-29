@@ -75,17 +75,17 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
     if (selectedFiles) {
       const updatedFiles = [...files];
       const newFileIndexes: number[] = [];
-  
+
       // Check if the current number of files plus the selected files exceeds the limit
       if (updatedFiles.length + selectedFiles.length > fileLimit) {
         toast.error(`You can only upload up to ${fileLimit} files.`);
         return;
       }
-  
+
       // Loop through each selected file and handle them individually
       for (let i = 0; i < selectedFiles.length; i++) {
         const file = selectedFiles[i];
-  
+
         // Validate file extension (must be lowercase)
         const fileNameParts = file.name.split(".");
         if (fileNameParts.length > 1) {
@@ -97,25 +97,25 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
             continue; // Skip this file
           }
         }
-  
+
         // Check if the file type is allowed
         if (!isFileTypeAllowed(file)) {
           toast.error(`${file.name} is not an allowed file type.`);
           continue;
         }
-  
+
         const fileIndex = updatedFiles.length; // New index for the current file
-  
+
         // Add the new file to the array
         updatedFiles.push([file]);
         newFileIndexes.push(fileIndex);
       }
-  
+
       setFiles(updatedFiles); // Update the state with all files
-  
+
       // Check if the requestUuid already exists in casefilesData
       const existingData = casefilesData.find((data) => data.requestUuid === requestUuid);
-  
+
       if (existingData) {
         // If it exists, update its fileIndexes
         existingData.fileIndexes = [...existingData.fileIndexes, ...newFileIndexes];
@@ -129,7 +129,7 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
       }
     }
   };
-  
+
   const handleUploadFileButtonClick = (index: number) => {
     if (fileInputRefs.current[index]) {
       fileInputRefs.current[index]?.click(); // Trigger the file input click
@@ -274,7 +274,7 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
 
           // Optional: Set focus to the invalid field to make it more noticeable
           element.focus();
-        } 
+        }
       }
 
       return false; // Validation failed due to missing field
@@ -623,10 +623,10 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
     const value = e.target.value;
     if (value.includes("/")) {
       toast.error("Slash (/) character is not allowed.");
-    }else{
+    } else {
       setCaseName(value);
     }
-    
+
   };
   return (
     <>
@@ -671,7 +671,7 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
                     <Typography sx={{ color: "#800000", fontSize: 14, m: 2, textAlign: 'justify' }}>For the best AI results, please ensure your responses follow the format provided in the examples for each question.           Please note that only sections marked with * are mandatory. All other fields are optional and can be filled out if relevant to you.
 
                     </Typography>
-                    <DetailAccordian parentElement={parentElement} openSections={openSections} toggleAccordion={toggleAccordion} accordianLoader={accordianLoader} accordionData={accordionData} onQueryDataChange={handleQueryDataChange} />
+                    <DetailAccordian parentElement={parentElement} openSections={openSections} toggleAccordion={toggleAccordion} accordianLoader={accordianLoader} accordionData={accordionData} onQueryDataChange={handleQueryDataChange} isEdit={false} />
                     {showEditor ?
                       <div className="w-full max-w-full overflow-x-auto mb-5 px-4 py-1 ">
                         <p className='text-[#FF0000] text-[14px]'>
@@ -805,9 +805,9 @@ const FeedbackPopup = ({ onClose, fileData, getFileData }: FeedbackProps) => {
                                     multiple
                                     className="hidden"
                                     ref={(el: HTMLInputElement | null) => {
-                                        if (fileInputRefs.current) {
-                                            fileInputRefs.current[index] = el;
-                                        }
+                                      if (fileInputRefs.current) {
+                                        fileInputRefs.current[index] = el;
+                                      }
                                     }}
                                     onChange={(event) => handleUploadFileChange(event, index, e?.requestUuid)}
                                   />

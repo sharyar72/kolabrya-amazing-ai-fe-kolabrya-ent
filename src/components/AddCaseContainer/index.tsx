@@ -37,6 +37,7 @@ interface FeedbackProps {
     initialCaseData?: any;
     onDeleteFile?: (fileUuid: string, category: string) => Promise<void>;
     getCaseDetails?: () => Promise<void>;
+    isEdit?: boolean;
 }
 
 interface CaseFileData {
@@ -44,7 +45,7 @@ interface CaseFileData {
     fileIndexes: number[];
 }
 
-const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile, getCaseDetails }: FeedbackProps) => {
+const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile, getCaseDetails, isEdit }: FeedbackProps) => {
     const [showEditor, setEditor] = useState(false);
     const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const [assignees, setAssignees] = useState(['']);
@@ -170,7 +171,8 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                     if (q.response?.answer) {
                         answers.push({
                             requestUuid: q.requestUuid,
-                            request: q.response.answer
+                            request: q.response.answer,
+                            form: q.response.form
                         });
                     }
                 });
@@ -261,10 +263,8 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
 
             // Refresh file list and re-trigger AI analysis from parent
             await getFileData();
-            if (getCaseDetails) {
-                await getCaseDetails();
-            }
 
+            await getCaseDetails?.();
         } catch (error: any) {
             console.error("File Upload Error:", error);
             toast.error(error?.response?.data?.message || error?.message || 'An error occurred while uploading files.');
@@ -1235,6 +1235,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                         accordionData={currentSectionData}
                         onQueryDataChange={handleQueryDataChange}
                         queryData={queryData}
+                        isEdit={isEdit}
                     />
                     {/* </Paper> */}
                 </div>
