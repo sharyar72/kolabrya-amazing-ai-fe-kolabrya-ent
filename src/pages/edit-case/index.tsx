@@ -404,11 +404,25 @@ const EditCasePage: React.FC = () => {
         const missingField = accordionData?.reduce((found: any, section: any) => {
             if (found) return found;
 
-            if (section.required) {
+            // Check if section itself is marked required
+            const isSectionRequired = section.required === true || section.required === "true" || section.required === 1 || section.required === "1";
+
+            if (isSectionRequired) {
                 // Find first question in this required section that doesn't have a non-empty answer in queryData
-                const incompleteQuestion = section.questions.find((question: any) => {
-                    const existingAnswer = queryData.find((item: any) => item.requestUuid === question.requestUuid);
-                    return !existingAnswer || !existingAnswer.request || existingAnswer.request.trim() === '';
+                const incompleteQuestion = (section.questions || []).find((question: any) => {
+                    const qUuid = question.requestUuid || question.id || (question.response && question.response.requestUuid);
+                    if (!qUuid) return false;
+
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    const strippedText = String(answerText)
+                        .replace(/(Allegation|Issue|Incident|Incident\/issue|Occurrence)\s*\d*:?\s*/gi, '')
+                        .replace(/(Complainant|Respondent|Witness)(?:\(s\))?:?\s*/gi, '')
+                        .replace(/[\n\r\s,:]+/g, '')
+                        .trim();
+
+                    return !strippedText || strippedText.length === 0;
                 });
 
                 if (incompleteQuestion) {
@@ -417,9 +431,36 @@ const EditCasePage: React.FC = () => {
                         section: section
                     };
                 }
+            } else {
+                // If section is not required, individual questions might still be
+                const incompleteRequiredQuestion = (section.questions || []).find((question: any) => {
+                    const isQuestionRequired = question.required === true || question.required === "true" || question.required === 1 || question.required === "1";
+                    if (!isQuestionRequired) return false;
+
+                    const qUuid = question.requestUuid || question.id || (question.response && question.response.requestUuid);
+                    if (!qUuid) return false;
+
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    const strippedText = String(answerText)
+                        .replace(/(Allegation|Issue|Incident|Incident\/issue|Occurrence)\s*\d*:?\s*/gi, '')
+                        .replace(/(Complainant|Respondent|Witness)(?:\(s\))?:?\s*/gi, '')
+                        .replace(/[\n\r\s,:]+/g, '')
+                        .trim();
+
+                    return !strippedText || strippedText.length === 0;
+                });
+
+                if (incompleteRequiredQuestion) {
+                    return {
+                        question: incompleteRequiredQuestion,
+                        section: section
+                    };
+                }
             }
             return null;
-        }, [accordionData, queryData]);
+        }, null);
 
         if (missingField) {
             const { section } = missingField;
