@@ -10,6 +10,7 @@ import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaC
 import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph } from "react-icons/md";
 import { HiOutlineDocumentReport } from "react-icons/hi";
 import { LuLibrary } from "react-icons/lu";
+import { VscGraph } from "react-icons/vsc";
 
 export const GetMenuItems = () => {
   const dispatch = useAppDispatch();
@@ -116,10 +117,20 @@ export const GetMenuItems = () => {
       //   subscriptionRequired: false,
       // },
       {
+        name: "Dashboard",
+        iconSrc: "/images/home.svg",
+        icon: VscGraph,
+        route: routes.home,
+        isTooltip: false,
+        tooltipTitle: "",
+        isVisible: true,
+        subscriptionRequired: subscription ? false : true,
+      },
+      {
         name: "Case Library",
         iconSrc: "/images/home.svg",
         icon: LuLibrary,
-        route: routes.home,
+        route: routes.caseHome,
         isTooltip: false,
         tooltipTitle: "",
         isVisible: true,
