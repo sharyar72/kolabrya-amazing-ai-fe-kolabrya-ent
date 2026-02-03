@@ -20,10 +20,10 @@ export class RoomService {
     meetingLink: string,
     otherContext: string,
     agenda: string,
-    joinAt? : string, 
+    joinAt?: string,
     ScheduleDate?: string,
     ScheduleTime?: string,
-    requestUuid? : string 
+    requestUuid?: string
   ) {
     return HttpService.CoreApiPost("rooms/create", {
       title,
@@ -67,7 +67,7 @@ export class RoomService {
     return HttpService.CoreApiGetCalender(`access/get-all/${botId}`)
 
   }
-  public static documentResponse(caseuuid? : string) {
+  public static documentResponse(caseuuid?: string) {
     const endpoint = caseuuid ? `analysis-all/${caseuuid}` : 'analysis-all'
     return HttpService.CoreApiGet(endpoint)
 
@@ -85,7 +85,7 @@ export class RoomService {
     return HttpService.CoreApiGet(`action`)
 
   }
-  public static visualFormattingResponse(id?:string) {
+  public static visualFormattingResponse(id?: string) {
 
     return HttpService.CoreApiGet(`visuals-all/${id}`)
 
@@ -116,24 +116,24 @@ export class RoomService {
 
   }
 
-  public static GetChatPrompts(activeTab:string) {
+  public static GetChatPrompts(activeTab: string) {
     const number = activeTab == "file-analysis" ? 33 : activeTab == "case-visualizer" ? 18 : ""
     return HttpService.CoreApiGet(`users/getPromptByType/${number}`)
   }
   public static GetPrompts() {
-   
+
     return HttpService.CoreApiGet(`users/getPromptByType/2`)
   }
   public static GetDraftMediationPrompts() {
-   
+
     return HttpService.CoreApiGet(`users/getPromptByType/51`)
   }
   public static GetAISettlmentTortPrompt() {
-   
+
     return HttpService.CoreApiGet(`users/getPromptByType/55`)
   }
   public static GetAISettlmentABPrompt() {
-   
+
     return HttpService.CoreApiGet(`users/getPromptByType/56`)
   }
   public static GetSummaryPrompts() {
@@ -166,14 +166,17 @@ export class RoomService {
   public static GetInsuranceFormABPrompts() {
     return HttpService.CoreApiGet(`users/getLLMPrompt/50`)
   }
-   public static GetInsuranceDropDownFormPrompts() {
+  public static GetInsuranceDropDownFormPrompts() {
     return HttpService.CoreApiGet(`users/getPromptByType/45`)
   }
- 
-   public static GetInsuranceFormOption() {
+  public static GetInvestigationPrompts() {
+    return HttpService.CoreApiGet(`users/getPromptByType/61`)
+  }
+
+  public static GetInsuranceFormOption() {
     return HttpService.CoreApiGet(`inc-case/get-types`)
   }
- 
+
 }
 
 
