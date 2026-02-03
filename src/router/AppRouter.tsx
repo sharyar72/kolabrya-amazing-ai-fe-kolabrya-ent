@@ -82,6 +82,7 @@ import AiCaseCreationPage from "pages/ai-case-creation";
 import AddCasePage from "pages/add-case";
 import EditCasePage from "pages/edit-case";
 import ManualAddCase from "pages/manual-add-case/manual-add-case";
+import EnterpriseDashboard from "pages/enterprise-dashboard/enterprise-dashboard";
 
 
 const AppRouter = () => {
@@ -191,7 +192,7 @@ const AppRouter = () => {
         Component={
           subscriptionType === 3
             ? (subscription ? InsuranceMain : InsuranceSummaryMagic)
-            : (subscriptionType === 2 ? MultiLLM : (userType === "assistant") ? AssistantHome : Home)
+            : (subscriptionType === 2 ? MultiLLM : (userType === "assistant") ? AssistantHome : EnterpriseDashboard)
         }
         path={routes.home}
         roomId=""
