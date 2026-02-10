@@ -59,11 +59,7 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
   queryData
 }) => {
   const [questions, setQuestions] = useState<any[]>([]);
-  console.log("DetailAccordion Render:", {
-    hasQuestions: questions.length,
-    accordionDataLength: accordionData?.length,
-    loader: accordianLoader
-  });
+
   // Accordion data ko local state me copy karein
   useEffect(() => {
     if (accordionData?.length) {
