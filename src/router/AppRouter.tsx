@@ -83,6 +83,7 @@ import AddCasePage from "pages/add-case";
 import EditCasePage from "pages/edit-case";
 import ManualAddCase from "pages/manual-add-case/manual-add-case";
 import EnterpriseDashboard from "pages/enterprise-dashboard/enterprise-dashboard";
+import EnterpriseMediationReport from "pages/enterprise-mediation/enterprise-mediation-report";
 
 
 const AppRouter = () => {
@@ -204,6 +205,7 @@ const AppRouter = () => {
         path={routes.dashboard}
         roomId=""
       />
+      <ProtectedRoute Component={EnterpriseMediationReport} path={routes.enterpriseMediation} />
       <ProtectedRoute Component={GenerateReport} path={routes.generateReport} />
       <ProtectedRoute Component={CaseDetails} path={routes.saveResponses} />
       <ProtectedRoute Component={InterviewAnalysis} path={routes.interviewAnalysis} />

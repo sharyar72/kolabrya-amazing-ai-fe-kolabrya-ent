@@ -137,6 +137,7 @@ export const GetMenuItems = () => {
         subscriptionRequired: subscription ? false : true,
       },
 
+
       {
         name: "Doc Enhancement",
         iconSrc: "/images/logging.png",
@@ -328,7 +329,17 @@ export const GetDashboardMenuItems = () => {
       isVisible: true,
       subscriptionRequired: false,
     },
+    {
+      name: "Enterprise Report",
+      iconSrc: "/images/home.svg",
+      icon: LuLibrary,
+      route: routes.enterpriseMediation?.replace(":caseuuid", caseUuid),
+      isTooltip: false,
+      tooltipTitle: "",
+      isVisible: true,
+      subscriptionRequired: false,
 
+    },
 
     {
       name: "Intelligent Analysis",

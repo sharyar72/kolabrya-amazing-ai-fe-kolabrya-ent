@@ -4,8 +4,13 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { IoDocumentTextOutline } from "react-icons/io5";
 import { BsCheck2Circle } from "react-icons/bs";
 
+interface CaseReportIntroSectionProps {
+    isDraft?: boolean;
+}
 
-const CaseReportIntroSection = () => {
+const CaseReportIntroSection: React.FC<CaseReportIntroSectionProps> = ({ isDraft = false }) => {
+    const documentType = isDraft ? "Draft" : "Report";
+
     return (
         <div className="w-full flex flex-col items-center text-center  bg-white">
             {/* Top Icon */}
@@ -15,10 +20,10 @@ const CaseReportIntroSection = () => {
 
             {/* Heading */}
             <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                Generate Your Case Report
+                Generate Your Case {documentType}
             </h2>
             <p className="text-gray-600 max-w-2xl">
-                Click the "Generate Report" button in the left panel to create a comprehensive legal analysis of this case using AI.
+                Click the "Generate {documentType}" button in the left panel to create a comprehensive legal analysis of this case using AI.
             </p>
 
             {/* Feature Card */}
@@ -38,7 +43,7 @@ const CaseReportIntroSection = () => {
                     <li className="flex items-start gap-3">
                         <BsCheck2Circle className="text-[#4A5565] mt-1" />
                         <div>
-                            <p className="font-medium">Structured Report</p>
+                            <p className="font-medium">Structured {documentType}</p>
                             <p className="">Organized sections covering case overview, injuries, treatment, and legal assessment</p>
                         </div>
 
@@ -56,14 +61,14 @@ const CaseReportIntroSection = () => {
             </div>
 
             {/* Time Indicator */}
-            <div className="w-[80%] mt-6 bg-gray-50 border border-gray-200 rounded-lg px-5 py-3">
+            <div className="w-[66%] mt-6 bg-gray-50 border border-gray-200 rounded-lg px-5 py-3">
                 <div className="flex  items-center gap-3 ">
                     <AccessTimeIcon className="text-gray-600" />
                     <span className="text-gray-700 text-sm">
-                        Processing time: <strong>10-15 minutes</strong>
+                        Processing time: <strong>15-30 minutes</strong>
                     </span>
                 </div>
-                <p className="text-[#4A5565] max-w-xl mt-2 text-sm">You'll receive an email when your report is ready. You can continue working on other tasks in the meantime.</p>
+                <p className="text-[#4A5565] text-left mt-2 text-sm">You can continue working on other tasks in the meantime.</p>
             </div>
         </div>
     );

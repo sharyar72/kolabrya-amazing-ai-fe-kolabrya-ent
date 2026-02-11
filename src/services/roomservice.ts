@@ -172,6 +172,12 @@ export class RoomService {
   public static GetInvestigationPrompts() {
     return HttpService.CoreApiGet(`users/getPromptByType/61`)
   }
+  public static GetClientSidePrompt() {
+    return HttpService.CoreApiGet(`users/getPromptByType/62`)
+  }
+  public static GetOptionPrompt() {
+    return HttpService.CoreApiGet(`users/getPromptByType/60`)
+  }
 
   public static GetInsuranceFormOption() {
     return HttpService.CoreApiGet(`inc-case/get-types`)
