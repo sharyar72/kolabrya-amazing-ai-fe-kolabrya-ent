@@ -16,6 +16,7 @@ import { setLibraryCase } from 'store/slices/file-slice';
 import { GetDashboardMenuItems } from 'components/Menu-Items/menu-items';
 import DocumentNavbar from 'layout/CaseLibraryDashboard';
 import { set_case_name } from 'store/slices/user-slice';
+import { MdOutlineDescription } from 'react-icons/md';
 
 const CaseLibraryDashboard = () => {
   const libraryName = useAppSelector(state => state.files.libraryCase);
@@ -95,11 +96,11 @@ const CaseLibraryDashboard = () => {
     },
 
   ];
-  useEffect(()=>{
-    if(dashboardData?.caseName){
+  useEffect(() => {
+    if (dashboardData?.caseName) {
       dispatch(set_case_name(dashboardData?.caseName))
     }
-  },[dashboardData])
+  }, [dashboardData])
   const handleReportEdit = () => {
     setViewReport(true);
   };
@@ -112,18 +113,47 @@ const CaseLibraryDashboard = () => {
     }
     navigate('/workplaceInvestigation');
   };
-   
+
   return (
     <>
       <DocumentNavbar menuItems={GetDashboardMenuItems()}>
         <Box>
+          {dashboardData && (
+            <Accordion
+              open={true}
+              title="Basic Case Information"
+              icon={<MdOutlineDescription />}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-12 gap-y-8">
+                {[
+                  { label: "Case Name", value: dashboardData.caseName },
+                  { label: "Case Number", value: dashboardData.caseNumber },
+                  { label: "Location", value: dashboardData.location },
+                  { label: "Department", value: dashboardData.department },
+                  { label: "Case Type", value: dashboardData.caseType },
+                  { label: "Date Reported", value: dashboardData.dateReported ? new Date(dashboardData.dateReported).toLocaleDateString() : '—' },
+                  { label: "Intake Method", value: dashboardData.intakeMethod }
+                ].map((item, idx) => (
+                  <div key={idx} className="group">
+                    <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-2 transition-colors group-hover:text-blue-500">
+                      {item.label}
+                    </p>
+                    <p className="text-[15px] font-semibold text-[#334155] leading-snug break-words">
+                      {item.value || '—'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </Accordion>
+          )}
+
           {/* Conditionally Render Timeline Graph Accordion */}
           {timeLineData && timeLineData.length > 0 && (
             <Accordion open={true} title="Timeline Graph">
               <TimelineGraph data={timeLineData} />
             </Accordion>
           )}
-  
+
           <Box className="grid grid-cols-1 gap-6 p-5">
             {/* Conditionally Render Text Field Data Section */}
             {textFieldData.some(item => item.data?.graphData) && (
@@ -198,7 +228,7 @@ const CaseLibraryDashboard = () => {
                 </Box>
               </Box>
             )}
-  
+
             {/* Conditionally Render Table Data Section */}
             {tableData.some(item => item.data?.graphData) && (
               <Box>
@@ -238,7 +268,7 @@ const CaseLibraryDashboard = () => {
               </Box>
             )}
           </Box>
-  
+
           {viewReport && (
             <GenerateReport
               caseUuid={id}
@@ -250,8 +280,8 @@ const CaseLibraryDashboard = () => {
       </DocumentNavbar>
     </>
   );
-  
-  
+
+
 };
 
 export default CaseLibraryDashboard;
