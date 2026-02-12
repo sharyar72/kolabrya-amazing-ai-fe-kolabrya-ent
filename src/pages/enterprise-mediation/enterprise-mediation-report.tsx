@@ -79,36 +79,28 @@ const EnterpriseMediationReport = () => {
     const isActiveRef = useRef(true);
     const [loading, setLoading] = useState(false)
     const [clientType, setClientType] = useState<any>([])
-    const [selectedClient, setSelectedClient] = useState<string | null>("0");
+    const [selectedClient, setSelectedClient] = useState<string>("0");
     const [reportType, setReportType] = useState<any>([]);
-    const [selectedReportType, setSelectedReportType] = useState<string | null>("0");
+    const [selectedReportType, setSelectedReportType] = useState<string>("0");
     const [selectedSections, setSelectedSections] = useState<string[]>([]);
     console.log({ files });
 
-    const getClientType = async () => {
-        try {
-
-            const res = await RoomService.GetClientSidePrompt()
-            const prompt = res?.data?.body[0]?.prompt
-            const parsedPrompt = JSON.parse(prompt)
-            setClientType(parsedPrompt)
-        } catch (error) {
-            console.log(error)
-        }
-    }
     const getReportType = async () => {
         try {
 
             const res = await RoomService.GetOptionPrompt()
             const prompt = res?.data?.body[0]?.prompt
             const parsedPrompt = JSON.parse(prompt)
+            console.log({ parsedPrompt });
+
+            setSelectedReportType(parsedPrompt[0].value)
             setReportType(parsedPrompt)
         } catch (error) {
             console.log(error)
         }
     }
     useEffect(() => {
-        getClientType()
+
         getReportType()
     }, [])
 
@@ -497,7 +489,7 @@ const EnterpriseMediationReport = () => {
                 reportType: "2",
                 caseUuid: caseuuid,
                 // jobUuid: selectedFile?.jobUuid,
-                clientSide: selectedClient,
+                // clientSide: selectedClient,
                 reportStructure: selectedReportType
             }
 
@@ -511,6 +503,8 @@ const EnterpriseMediationReport = () => {
                 handleResponse(id)
                 // Clear selected sections after successful generation
                 setSelectedSections([]);
+            } else {
+                setButtonDisable(false)
             }
 
         } catch (error: any) {
@@ -537,6 +531,7 @@ const EnterpriseMediationReport = () => {
                 setData(data?.data?.body[0]);
             } else {
                 console.warn('Unexpected status:', status);
+                setButtonDisable(false);
             }
         } catch (error: any) {
             if (!isActiveRef.current) return;
@@ -565,7 +560,7 @@ const EnterpriseMediationReport = () => {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [dropdownRef]);
     return (
-        <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+        <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
             <Box
                 sx={{
                     display: 'grid',
@@ -600,7 +595,7 @@ const EnterpriseMediationReport = () => {
                         }}
                     >
                         <p className='font-bold'>AI Assistant</p>
-                        <p className='text-sm'>Generate Your Case Draft</p>
+                        <p className='text-sm'>Generate Your Case Report</p>
 
                     </Box>
                     <Box sx={{ border: "1px solid #E5E7EB", borderRadius: "8px", bgcolor: "white", m: 1 }}>
@@ -749,30 +744,11 @@ const EnterpriseMediationReport = () => {
                                 )}
                             </Box>
                             :
-                            <Box sx={{ border: "1px solid #E5E7EB", padding: 2, borderRadius: "6px" }} >
-                                <p className='text-sm font-bold text-gray-900 mb-4'>1. Select Client Side</p>
-                                <div className="grid grid-cols-2 gap-3 mb-6">
-                                    {clientType?.filter((item: any) => item.display === "true")?.map((item: any) => (
-                                        <div
-                                            key={item.key}
-                                            onClick={() => setSelectedClient(item.value)}
-                                            className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${selectedClient === item.value
-                                                ? 'border-blue-500 bg-blue-50 text-blue-600'
-                                                : 'border-gray-100 bg-white text-gray-500 hover:border-gray-200 hover:bg-gray-50'
-                                                }`}
-                                        >
-                                            {item.key === 'Plaintiff' ? (
-                                                <FiUser size={24} className="mb-2" />
-                                            ) : (
-                                                <FiShield size={24} className="mb-2" />
-                                            )}
-                                            <span className="text-sm font-semibold">{item.key}</span>
-                                        </div>
-                                    ))}
-                                </div>
+                            <Box sx={{ border: "1px solid #E5E7EB", padding: 1, borderRadius: "6px" }} >
 
-                                <p className='text-sm font-bold text-gray-900 mb-4'>2. Draft Structure</p>
-                                <div className="space-y-3 mb-6">
+
+                                {/* <p className='text-sm font-bold text-gray-900 mb-4'>{reportType[0]?.key}</p> */}
+                                {/* <div className="space-y-3 mb-6">
                                     {reportType?.filter((item: any) => item.display === "true")?.map((item: any) => (
                                         <div
                                             key={item.key}
@@ -793,23 +769,23 @@ const EnterpriseMediationReport = () => {
                                             </div>
                                         </div>
                                     ))}
-                                </div>
+                                </div> */}
 
-                                <p className='text-sm font-bold text-gray-900 mb-3'>3. Draft Details</p>
+                                {/* <p className='text-sm font-bold text-gray-900 mb-3'>3. Draft Details</p> */}
 
                                 <p className='text-sm font-semibold flex gap-2 items-center'><LuSparkle
-                                    size={16} />Generate Draft</p>
-                                <p className='text-xs  flex gap-2 items-center text-[#6A7282] mt-3'>Create a comprehensive legal case draft with AI-powered analysis.</p>
+                                    size={16} />{reportType[0]?.key}</p>
 
-
+                                <CustomSections id={caseuuid || ""} type={2} selectedSections={selectedSections} setSelectedSections={setSelectedSections} />
+                                <p className='text-xs  flex gap-2 items-center text-[#6A7282] mt-3'>Create a comprehensive case report draft with AI-powered analysis.</p>
                                 <button
                                     type="submit"
-                                    className={`mx-auto justify-center w-full flex gap-2 text-[15px] font-bold mt-5 px-5 py-3 items-center bg-[#0068B4] text-white rounded-xl shadow-sm transition-all active:scale-[0.98] ${buttonDisable || Boolean(!files?.length) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#005c9e] shadow-md'}`}
+                                    className={`mx-auto justify-center w-full flex gap-2 text-[14px] font-bold mt-5 px-3 py-2 items-center bg-[#0068B4] text-white rounded-xl shadow-sm transition-all active:scale-[0.98] ${buttonDisable ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#005c9e] shadow-md'}`}
                                     onClick={generateReport}
-                                    disabled={buttonDisable || Boolean(!files?.length)}
+                                    disabled={buttonDisable}
                                 >
-                                    <LuSparkle size={18} />
-                                    Generate {clientType?.find((c: any) => c.value === selectedClient)?.key || "Medical"} Draft
+                                    <LuSparkle size={14} />
+                                    Generate Report
                                 </button>
                                 {/* <CustomSections /> */}
 
@@ -821,7 +797,7 @@ const EnterpriseMediationReport = () => {
 
                             </Box>
                         }
-                        {selectedReportType === "1" && <CustomSections id={caseuuid || ""} type={2} selectedSections={selectedSections} setSelectedSections={setSelectedSections} />}
+
 
                         {/* --- Selected Text Box --- */}
                         {/* {selectedText && (
@@ -884,7 +860,7 @@ const EnterpriseMediationReport = () => {
                             onClick={() => deleteData(caseuuid)}
                             className="text-[13px] font-medium text-white py-1.5 px-4 rounded-md transition-all duration-200 bg-[#0068B4] hover:bg-[#005c9e]"
                         >
-                            Start New Draft
+                            Start New Report
                         </button>
                     </Box>
                     <Box

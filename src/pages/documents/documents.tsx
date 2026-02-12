@@ -52,13 +52,13 @@ interface CaseDetails {
 }
 
 const CaseManagementSystem = () => {
-    const menuItems = GetDashboardMenuItems();
+    const { userType } = useAppSelector((state) => state.userReducer.value);
+    const { caseuuid } = useParams();
     const [open, setOpen] = useState(false);
     const [searchText, setSearchText] = useState('');
     const [question, setQuestion] = useState('');
     const [documents, setDocuments] = useState<CaseDetails[]>();
-    const { userType } = useAppSelector((state) => state.userReducer.value);
-    const { caseuuid } = useParams();
+    const menuItems = GetDashboardMenuItems(caseuuid);
 
     const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setSearchText(event.target.value);
@@ -128,7 +128,7 @@ const CaseManagementSystem = () => {
                             <TableHead>
                                 <TableRow>
                                     <TableCell sx={{ fontWeight: 'bold', display: 'flex', justifyContent: "space-between", alignItems: "center", borderRight: '1px solid #ccc' }}>Name
-                                     <button onClick={() => setOpen(true)} className={`bg-[${colors.button}] text-white rounded-md text-sm px-3 font-normal`}>+ Add</button>
+                                        <button onClick={() => setOpen(true)} className={`bg-[${colors.button}] text-white rounded-md text-sm px-3 font-normal`}>+ Add</button>
                                     </TableCell>
                                     <TableCell sx={{ fontWeight: 'bold', borderRight: '1px solid #ccc' }}>Parties Involved</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold', borderRight: '1px solid #ccc' }}>Evidence</TableCell>

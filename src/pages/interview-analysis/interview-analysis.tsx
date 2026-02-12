@@ -15,20 +15,20 @@ import { useForm } from 'react-hook-form'
 function InterviewAnalysis() {
     const [interview, setInterview] = useState(false)
     const { caseUuid } = useParams();
-    const [caseLoading,setCaseLoading] = useState(false)
-     const {
-    
+    const [caseLoading, setCaseLoading] = useState(false)
+    const {
+
         reset,
-        
-       
+
+
         formState: { errors },
-      } = useForm({
+    } = useForm({
         mode: "onTouched",
-      });
-    const [loading,setLoading] = useState(false)
-    const [caseData,setCaseData] = useState([]);
-    const [singleData,setSingleCaseData] = useState()
-    const getInterviewData = async()=>{
+    });
+    const [loading, setLoading] = useState(false)
+    const [caseData, setCaseData] = useState([]);
+    const [singleData, setSingleCaseData] = useState()
+    const getInterviewData = async () => {
         setLoading(true)
         try {
             const response = await HttpService.CoreApiGet(`case-interview/get-interview/${caseUuid}`)
@@ -36,40 +36,40 @@ function InterviewAnalysis() {
 
 
             setLoading(false)
-        } catch (error : any ) {
+        } catch (error: any) {
             toast(error?.response?.data?.message)
             setLoading(false)
         }
     }
-    useEffect(()=>{
+    useEffect(() => {
         getInterviewData()
-    },[])
-    const setSingleCase = (data : any )=>{
+    }, [])
+    const setSingleCase = (data: any) => {
         setInterview(true)
         setSingleCaseData(data)
     }
-    const setLoader = (value:boolean) =>{
+    const setLoader = (value: boolean) => {
         setCaseLoading(value)
     }
 
     return (
-        <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+        <DocumentNavbar menuItems={GetDashboardMenuItems(caseUuid)}>
             <DashboardLayoutCard title='Interview Assistant'>
 
-             {
-                loading && !caseLoading  ? <Loader/> : 
-                <Box>
+                {
+                    loading && !caseLoading ? <Loader /> :
+                        <Box>
 
-                {interview ? (
-                    <InterviewForm setSingleCase={setSingleCase} getInterviewData={getInterviewData} singleCase={singleData} caseUuid={caseUuid} onClose={() => setInterview(false)} />
-                ) : (
-                    <InterviewMain setLoader={setLoader} getInterviewData={getInterviewData} setSingleCase={setSingleCase} caseUuid={caseUuid} caseData={caseData?.length ?  caseData : []} onOpen={() => {
-                        setInterview(true);
-                        reset()
-                    }} />
-                )}
-            </Box>
-             }
+                            {interview ? (
+                                <InterviewForm setSingleCase={setSingleCase} getInterviewData={getInterviewData} singleCase={singleData} caseUuid={caseUuid} onClose={() => setInterview(false)} />
+                            ) : (
+                                <InterviewMain setLoader={setLoader} getInterviewData={getInterviewData} setSingleCase={setSingleCase} caseUuid={caseUuid} caseData={caseData?.length ? caseData : []} onOpen={() => {
+                                    setInterview(true);
+                                    reset()
+                                }} />
+                            )}
+                        </Box>
+                }
             </DashboardLayoutCard>
         </DocumentNavbar>
     )

@@ -23,12 +23,14 @@ import DetailAccordian from 'pages/mainPage/innerAccordian';
 import { LinearProgressWithLabel } from 'components/common/LinerProgress/linear-progress';
 import Accordion from 'components/common/Accordian/AccordianComponent';
 import colors from 'styles/color';
-import { IoMdAdd } from 'react-icons/io';
+import { IoMdAdd, IoIosArrowDown } from 'react-icons/io';
 import { FileDataDetail } from 'utils/interfaces';
 import { MdOutlineDescription, MdOutlineAssignmentInd, MdOutlineFileUpload, MdInfoOutline, MdVisibility } from 'react-icons/md';
 import { LuFileText, LuCircleCheck } from 'react-icons/lu';
 import { HiMiniSparkles } from 'react-icons/hi2';
 import { useNavigate } from '@reach/router';
+import Input from 'components/form/Input';
+import { RoomService } from 'services/roomservice';
 
 
 const ManualAddCase = () => {
@@ -60,6 +62,9 @@ const ManualAddCase = () => {
     const [occurrenceCount, setOccurrenceCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const headerRef = useRef<HTMLDivElement>(null);
+
+    const [investigationPrompts, setInvestigationPrompts] = useState<any[]>([]);
+    const [basicCaseInfo, setBasicCaseInfo] = useState<Record<string, any>>({});
 
     const scroll = (direction: 'left' | 'right') => {
         if (headerRef.current) {
@@ -93,15 +98,128 @@ const ManualAddCase = () => {
             toast.error(error?.response?.data?.message || "Something went wrong")
         }
     }
-    useEffect(() => {
-        getFileData()
-    }, [])
+
+
     // Function to toggle accordion state
     const toggleAccordion = (sectionId: string) => {
         setOpenSections((prevState) =>
             prevState.includes(sectionId)
                 ? prevState.filter((id) => id !== sectionId)
                 : [...prevState, sectionId]
+        );
+    };
+
+    const handleBasicInfoChange = (key: string, value: any) => {
+        setBasicCaseInfo((prev) => ({
+            ...prev,
+            [key]: value
+        }));
+        if (key === 'caseName') {
+            setCaseName(value);
+        }
+    };
+
+    const getInvestigationPrompts = async () => {
+        try {
+            const response = await RoomService.GetInvestigationPrompts();
+            let prompt = JSON.parse(response?.data?.body[0]?.prompt);
+
+            // Enhancing prompts with placeholders from the UI design
+            const enhancedPrompt = prompt.map((p: any) => {
+                if (p.key === 'caseName') return { ...p, placeholder: 'e.g., Carrie Cousins Workplace Investigation' };
+                if (p.key === 'caseNumber') return { ...p, placeholder: 'e.g., INV-2024-001' };
+                if (p.key === 'location') return { ...p, placeholder: 'e.g., New York Office' };
+                if (p.key === 'department') return { ...p, placeholder: 'e.g., Sales' };
+                if (p.key === 'intakeMethod') return { ...p, placeholder: 'How was this matter brought to your attention?' };
+                return p;
+            });
+
+            setInvestigationPrompts(enhancedPrompt);
+        } catch (error) {
+            console.error("Error fetching investigation prompts:", error);
+        }
+    };
+
+    const getQueryData = async () => {
+        try {
+            setAccordianLoader(true)
+            const response = await HttpService.CoreApiGet("case-queries/get")
+
+            setAccordianData(response?.data?.body)
+            setAccordianLoader(false)
+
+        } catch (error) {
+            console.error("Error fetching query data:", error);
+            setAccordianLoader(false);
+        }
+    }
+
+    useEffect(() => {
+        getInvestigationPrompts();
+        getQueryData();
+        getFileData();
+    }, []);
+
+    const CustomSelect = ({ value, onChange, options, placeholder, label }: any) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const dropdownRef = useRef<HTMLDivElement>(null);
+
+        useEffect(() => {
+            const handleClickOutside = (event: MouseEvent) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                    setIsOpen(false);
+                }
+            };
+            document.addEventListener("mousedown", handleClickOutside);
+            return () => document.removeEventListener("mousedown", handleClickOutside);
+        }, []);
+
+        return (
+            <div className="relative w-full" ref={dropdownRef}>
+                <style>{`
+                    .custom-select-scrollbar::-webkit-scrollbar {
+                        width: 6px;
+                    }
+                    .custom-select-scrollbar::-webkit-scrollbar-track {
+                        background: transparent;
+                    }
+                    .custom-select-scrollbar::-webkit-scrollbar-thumb {
+                        background: #e2e8f0;
+                        border-radius: 10px;
+                    }
+                    .custom-select-scrollbar::-webkit-scrollbar-thumb:hover {
+                        background: #cbd5e1;
+                    }
+                `}</style>
+                <div
+                    onClick={() => setIsOpen(!isOpen)}
+                    className={`w-full bg-[#f8fafc] border ${isOpen ? 'border-[#3b82f6] bg-white ring-4 ring-blue-50/50' : 'border-[#e2e8f0]'} rounded-[10px] p-[12px_16px] text-[14px] flex items-center justify-between cursor-pointer transition-all duration-300 hover:border-[#cbd5e1]`}
+                >
+                    <span className={value ? "text-[#334155]" : "text-[#94a3b8]"}>
+                        {value || placeholder || `Select ${label}`}
+                    </span>
+                    <IoIosArrowDown className={`text-lg text-[#94a3b8] transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#3b82f6]' : ''}`} />
+                </div>
+
+                {isOpen && (
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-[#e2e8f0] rounded-[12px] shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+                        <div className="max-h-[220px] overflow-y-auto custom-select-scrollbar p-1.5">
+                            {options?.map((opt: string) => (
+                                <div
+                                    key={opt}
+                                    onClick={() => {
+                                        onChange(opt);
+                                        setIsOpen(false);
+                                    }}
+                                    className={`px-4 py-2.5 text-[14px] rounded-[8px] cursor-pointer transition-colors ${value === opt ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-[#334155] hover:bg-[#f8fafc]'}`}
+                                >
+                                    {opt}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
         );
     };
     const handleAssigneeChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
@@ -189,24 +307,9 @@ const ManualAddCase = () => {
 
 
 
-    // Calculate progress, avoid division by zero
-    const totalCount = totalQuestions > 0 ? (queryDataCount / totalQuestions) * 100 : 0;
 
 
-    const getQueryData = async () => {
-        try {
-            setAccordianLoader(true)
-            const response = await HttpService.CoreApiGet("case-queries/get")
-
-            setAccordianData(response?.data?.body)
-            setAccordianLoader(false)
-
-        } catch (error) {
-
-        }
-    }
     useEffect(() => {
-        getQueryData();
         getFileData()
     }, [])
     const handleRemoveFile = (fileIndex: number, requestUuid: string) => {
@@ -275,93 +378,20 @@ const ManualAddCase = () => {
 
 
     const allRequiredFieldsFilled = () => {
-        // Iterate through accordionData to check for missing answers in required sections
-        const missingField = accordionData?.reduce((found: any, section: any) => {
-            if (found) return found;
-
-            // Check if section itself is marked required
-            const isSectionRequired = section.required === true || section.required === "true" || section.required === 1 || section.required === "1";
-
-            if (isSectionRequired) {
-                // Find first question in this required section that doesn't have a non-empty answer in queryData
-                const incompleteQuestion = (section.questions || []).find((question: any) => {
-                    const qUuid = question.requestUuid || question.id || (question.response && question.response.requestUuid);
-                    if (!qUuid) return false;
-
-                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
-                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
-
-                    // If it's an allegation form or similar, it might have labels but no content
-                    // Stripping labels like "Allegation 1:", "Issue 1:", "Complainant:", "Respondent:", "Witness:"
-                    const strippedText = String(answerText)
-                        .replace(/(Allegation|Issue|Incident|Incident\/issue|Occurrence)\s*\d*:?\s*/gi, '')
-                        .replace(/(Complainant|Respondent|Witness)(?:\(s\))?:?\s*/gi, '')
-                        .replace(/[\n\r\s,:]+/g, '')
-                        .trim();
-
-                    return !strippedText || strippedText.length === 0;
-                });
-
-                if (incompleteQuestion) {
-                    return {
-                        question: incompleteQuestion,
-                        section: section
-                    };
-                }
-            } else {
-                // If section is not required, individual questions might still be
-                const incompleteRequiredQuestion = (section.questions || []).find((question: any) => {
-                    const isQuestionRequired = question.required === true || question.required === "true" || question.required === 1 || question.required === "1";
-                    if (!isQuestionRequired) return false;
-
-                    const qUuid = question.requestUuid || question.id || (question.response && question.response.requestUuid);
-                    if (!qUuid) return false;
-
-                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
-                    const answerText = existingAnswer?.request || existingAnswer?.answer || "";
-                    return !answerText || String(answerText).trim() === '';
-                });
-
-                if (incompleteRequiredQuestion) {
-                    return {
-                        question: incompleteRequiredQuestion,
-                        section: section
-                    };
-                }
+        // Check dynamic investigation prompts for required fields in basic info
+        const missingBasicField = investigationPrompts.find(prompt => {
+            if (prompt.required) {
+                const value = basicCaseInfo[prompt.key];
+                return !value || (typeof value === 'string' && value.trim() === "");
             }
-            return null;
-        }, null);
+            return false;
+        });
 
-        if (missingField) {
-            const { section } = missingField;
-            const sectionId = section.requestUuid;
-
-            // Open accordion if needed
-            if (!openSections.includes(sectionId)) {
-                toggleAccordion(sectionId);
-            }
-
-            // Scroll to the accordion header and highlight it
-            setTimeout(() => {
-                const element = (window as any).document.getElementById(`accordion-${sectionId}`);
-                if (element) {
-                    element.scrollIntoView({ behavior: "smooth", block: "center" });
-                    element.classList.add('bg-red-50', 'border-red-200');
-                    setTimeout(() => {
-                        element.classList.remove('bg-red-50', 'border-red-200');
-                    }, 3000);
-                }
-
-                // Focus on the input within that section
-                const sectionContent = (window as any).document.getElementById(`section-${sectionId}`);
-                if (sectionContent) {
-                    const input = sectionContent.querySelector('input, textarea');
-                    if (input) {
-                        (input as HTMLElement).focus();
-                    }
-                }
-            }, 300);
-
+        if (missingBasicField) {
+            toast.error(`${missingBasicField.label} is required`);
+            setActiveSection('case-name');
+            const element = (window as any).document.getElementById(`section-case-name`);
+            if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
             return false;
         }
 
@@ -403,6 +433,7 @@ const ManualAddCase = () => {
             }
         });
     };
+
     const handleFindAndReplace = () => {
         const quill = quillRef.current?.getEditor();
 
@@ -504,7 +535,7 @@ const ManualAddCase = () => {
             }
         }
     };
-    const document = <UserInput userInput={editorContent} />
+    const userInputComponent = <UserInput userInput={editorContent} />
 
     const handleSave = async () => {
         const fileName = uploadedFileName ? uploadedFileName.replace(/\.[^/.]+$/, '') + '_updated.docx' : 'file_updated.docx';
@@ -668,10 +699,11 @@ const ManualAddCase = () => {
         setLoading(true);
 
         try {
-            // STEP 1: Create Case (JSON payload)
+            // STEP 1: Create Case (JSON payload with Basic Info and Queries)
             const createPayload = {
                 caseName,
-                caseQueries: queryData, // [{requestUuid, request}]
+                ...basicCaseInfo,
+                caseQueries: queryData,
                 ...(userType === 'assistant' && { assignees: validAssignees })
             };
 
@@ -789,90 +821,59 @@ const ManualAddCase = () => {
     const handleSidebarItemClick = (sectionId: string) => {
         setActiveSection(sectionId);
 
-        // For case name and upload files, which are not accordions
-        if (sectionId === "case-name" || sectionId === "upload-files") {
-            const element = (window as any).document.getElementById(`section-${sectionId}`);
-            if (element) {
-                // Add temporary highlight effect class
-                element.classList.add('bg-blue-50');
-                element.classList.add('border-l-4');
-                element.classList.add('border-blue-500');
+        // For non-accordion sections
+        const element = (window as any).document.getElementById(`section-${sectionId}`);
+        if (element) {
+            // Add temporary highlight effect class
+            element.classList.add('bg-blue-50');
+            element.classList.add('border-l-4');
+            element.classList.add('border-blue-500');
 
-                // Scroll the element to the top of the view
-                element.scrollIntoView({ behavior: "smooth", block: "start" });
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-                // Remove highlight effect after 2 seconds
-                setTimeout(() => {
-                    element.classList.remove('bg-blue-50');
-                    element.classList.remove('border-l-4');
-                    element.classList.remove('border-blue-500');
-                }, 2000);
-
-                // Focus the case name input if it's the case name section
-                if (sectionId === "case-name") {
-                    const caseNameInput = (window as any).document.querySelector('#section-case-name input');
-                    if (caseNameInput) {
-                        (caseNameInput as HTMLInputElement).focus();
-                    }
-                }
-            }
+            // Remove highlight after a delay
+            setTimeout(() => {
+                element.classList.remove('bg-blue-50');
+                element.classList.remove('border-l-4');
+                element.classList.remove('border-blue-500');
+            }, 2000);
             return;
         }
 
-        // For accordion sections
+        // For accordion sections (Case Queries)
         const accordionSection = accordionData.find((section: any) => section.requestUuid === sectionId);
         if (accordionSection) {
-            // First scroll to the accordion header which is always in the DOM
+            // Open the accordion if it's not already open
+            if (!openSections.includes(sectionId)) {
+                toggleAccordion(sectionId);
+            }
+
+            // Scroll to the accordion header first
             const headerElement = (window as any).document.getElementById(`accordion-${sectionId}`);
             if (headerElement) {
                 headerElement.scrollIntoView({ behavior: "smooth", block: "start" });
-
-                // Open the accordion if it's not already open
-                if (!openSections.includes(sectionId)) {
-                    toggleAccordion(sectionId);
-                }
-
-                // Define a function to check if section element exists and scroll to it
-                const scrollToSectionWhenReady = () => {
-                    const sectionElement = (window as any).document.getElementById(`section-${sectionId}`);
-                    if (sectionElement) {
-                        // Add temporary highlight effect class
-                        sectionElement.classList.add('bg-blue-50');
-                        sectionElement.classList.add('border-l-4');
-                        sectionElement.classList.add('border-blue-500');
-
-                        // Scroll the element to the top of the view
-                        sectionElement.scrollIntoView({ behavior: "smooth", block: "start" });
-
-                        // Remove highlight effect after 2 seconds
-                        setTimeout(() => {
-                            sectionElement.classList.remove('bg-blue-50');
-                            sectionElement.classList.remove('border-l-4');
-                            sectionElement.classList.remove('border-blue-500');
-                        }, 2000);
-
-                        // Try to focus the first input
-                        setTimeout(() => {
-                            const inputElement = sectionElement.querySelector('input');
-                            if (inputElement) {
-                                inputElement.focus();
-                            }
-                        }, 100);
-                    } else {
-                        // If section not found yet, try again after a delay
-                        setTimeout(scrollToSectionWhenReady, 100);
-                    }
-                };
-
-                // Start checking for the section element after a delay to give time for the accordion to open
-                setTimeout(scrollToSectionWhenReady, 500);
             }
+
+            // Then scroll to the section content when it's ready
+            const scrollToSectionWhenReady = () => {
+                const sectionElement = (window as any).document.getElementById(`section-${sectionId}`);
+                if (sectionElement) {
+                    sectionElement.scrollIntoView({ behavior: "smooth", block: "center" });
+
+                    sectionElement.classList.add('bg-blue-50');
+                    setTimeout(() => sectionElement.classList.remove('bg-blue-50'), 2000);
+                } else {
+                    setTimeout(scrollToSectionWhenReady, 100);
+                }
+            };
+            setTimeout(scrollToSectionWhenReady, 300);
         }
     };
 
+
     // Generate sidebar items based on accordion data
     const sidebarItems = [
-        { id: "case-name", title: "Name your case", required: true },
+        { id: "case-name", title: "Basic Case Information", required: true },
 
         ...(userType === "assistant"
             ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
@@ -890,8 +891,9 @@ const ManualAddCase = () => {
 
     // Calculate progress
     const totalSections = sidebarItems.length;
-    const completedSections = queryData.length > 0 ? (caseName ? 2 : 1) : (caseName ? 1 : 0);
-    const progressPercentage = (completedSections / totalSections) * 100;
+    const isBasicInfoComplete = investigationPrompts.every(p => !p.required || (basicCaseInfo[p.key] && String(basicCaseInfo[p.key]).trim() !== ""));
+    const completedSections = (isBasicInfoComplete ? 1 : 0) + (files.length > 0 ? 1 : 0) + (userType === 'assistant' && assignees.some(a => a.trim() !== "") ? 1 : 0);
+    const progressPercentage = Math.min((completedSections / totalSections) * 100, 100);
 
     return (
         <div className="bg-[#F9FAFB] min-h-full">
@@ -974,27 +976,99 @@ const ManualAddCase = () => {
 
 
 
-                        {/* 1. Case Name Section */}
-                        <Box className='p-8 mx-4 bg-white  rounded-lg w border border-gray-100 shadow-sm transition-all' id="section-case-name">
+                        {/* 1. Basic Case Information Section */}
+                        <Box className='p-8 mx-4 bg-white rounded-lg border border-gray-100 shadow-sm transition-all' id="section-case-name">
                             <div className="flex items-center gap-3 mb-6">
                                 <div className="p-2.5 bg-blue-50 rounded-xl">
                                     <MdOutlineDescription className="text-blue-500 text-xl" />
                                 </div>
-                                <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Name your case</h3>
+                                <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Basic Case Information</h3>
                                 <Chip label="Required" size="small" sx={{ bgcolor: '#800000', color: 'white', fontWeight: 700, borderRadius: '6px', height: '22px' }} />
                             </div>
-                            <div className='w-full'>
-                                <input
-                                    placeholder='Enter Your Case Name'
-                                    value={caseName}
-                                    onChange={e => handleChange(e)}
-                                    className='w-full rounded-xl border-gray-200 p-4 border focus:border-blue-500 focus:ring-4 focus:ring-blue-50/50 outline-none transition-all text-[15px] font-medium placeholder:text-gray-400'
-                                />
+
+                            <div className={`grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mx-auto w-full py-4`}>
+                                {investigationPrompts.length > 0 ? (
+                                    investigationPrompts.map((prompt: any) => (
+                                        <div key={prompt.key} className={`flex flex-col ${prompt.key === 'caseType' ? 'col-span-full' : ''}`}>
+                                            <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                {prompt.label} {prompt.required && <span className="text-[#3b82f6] ml-0.5">*</span>}
+                                            </label>
+                                            {prompt.type === 'dropdown' ? (
+                                                <CustomSelect
+                                                    value={basicCaseInfo[prompt.key] || ""}
+                                                    onChange={(val: string) => handleBasicInfoChange(prompt.key, val)}
+                                                    options={prompt.options}
+                                                    placeholder={prompt.placeholder}
+                                                    label={prompt.label}
+                                                />
+                                            ) : (
+                                                <Input
+                                                    name={prompt.key}
+                                                    fullWidth
+                                                    disableUnderline
+                                                    type={prompt.type === 'date' ? 'date' : 'text'}
+                                                    placeholder={prompt.placeholder || `Enter ${prompt.label}`}
+                                                    value={basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "")}
+                                                    onChange={(e) => handleBasicInfoChange(prompt.key, (e as any).target.value)}
+                                                    sx={{
+                                                        backgroundColor: '#f8fafc',
+                                                        border: '1px solid #e2e8f0',
+                                                        borderRadius: '10px',
+                                                        padding: '8px 16px',
+                                                        fontSize: '14px',
+                                                        color: '#334155',
+                                                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                        '&:hover': {
+                                                            borderColor: '#cbd5e1',
+                                                            backgroundColor: '#f1f5f9'
+                                                        },
+                                                        '&.Mui-focused': {
+                                                            borderColor: '#3b82f6',
+                                                            backgroundColor: '#fff',
+                                                            boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                        },
+                                                        '& input::placeholder': {
+                                                            color: '#94a3b8',
+                                                            opacity: 1
+                                                        }
+                                                    }}
+                                                />
+                                            )}
+                                        </div>
+                                    ))
+                                ) : (
+                                    <div className="col-span-full">
+                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                            Case Name <span className="text-[#3b82f6]">*</span>
+                                        </label>
+                                        <Input
+                                            name='caseName'
+                                            fullWidth
+                                            disableUnderline
+                                            placeholder='Enter Your Case Name'
+                                            value={caseName}
+                                            onChange={e => handleChange(e as any)}
+                                            sx={{
+                                                backgroundColor: '#f8fafc',
+                                                border: '1px solid #e2e8f0',
+                                                borderRadius: '10px',
+                                                padding: '8px 16px',
+                                                fontSize: '14px',
+                                                transition: 'all 0.2s',
+                                                '&.Mui-focused': {
+                                                    borderColor: '#3b82f6',
+                                                    backgroundColor: '#fff',
+                                                    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                )}
                             </div>
+
                             <div className="mt-4 flex items-start gap-2 text-gray-500 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
                                 <MdInfoOutline className="text-gray-400 mt-0.5 flex-shrink-0" />
                                 <p className="text-[13px] leading-relaxed text-left">
-                                    For the best AI results, please ensure your responses follow the format provided in the examples for each question.
                                     Only sections marked with <span className="text-red-500 font-bold">*</span> are mandatory.
                                 </p>
                             </div>

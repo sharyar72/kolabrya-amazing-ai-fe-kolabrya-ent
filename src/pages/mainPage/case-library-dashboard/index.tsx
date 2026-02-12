@@ -116,7 +116,7 @@ const CaseLibraryDashboard = () => {
 
   return (
     <>
-      <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+      <DocumentNavbar menuItems={GetDashboardMenuItems(id)}>
         <Box>
           {dashboardData && (
             <Accordion

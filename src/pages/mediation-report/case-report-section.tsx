@@ -9,7 +9,7 @@ interface CaseReportIntroSectionProps {
 }
 
 const CaseReportIntroSection: React.FC<CaseReportIntroSectionProps> = ({ isDraft = false }) => {
-    const documentType = isDraft ? "Draft" : "Report";
+    const documentType = "Report";
 
     return (
         <div className="w-full flex flex-col items-center text-center  bg-white">
@@ -23,7 +23,7 @@ const CaseReportIntroSection: React.FC<CaseReportIntroSectionProps> = ({ isDraft
                 Generate Your Case {documentType}
             </h2>
             <p className="text-gray-600 max-w-2xl">
-                Click the "Generate {documentType}" button in the left panel to create a comprehensive legal analysis of this case using AI.
+                Click the "Generate {documentType}" button in the left panel to create a comprehensive report of this case using AI.
             </p>
 
             {/* Feature Card */}
@@ -36,7 +36,7 @@ const CaseReportIntroSection: React.FC<CaseReportIntroSectionProps> = ({ isDraft
                         <BsCheck2Circle className="text-[#4A5565] mt-1" />
                         <div>
                             <p className="font-medium">Comprehensive Analysis</p>
-                            <p className="">AI will review all medical records, summaries, and case documentss</p>
+                            <p className="">The AI will review all provided documents and extract relevant information in accordance with your instructions</p>
                         </div>
 
                     </li>
@@ -44,7 +44,7 @@ const CaseReportIntroSection: React.FC<CaseReportIntroSectionProps> = ({ isDraft
                         <BsCheck2Circle className="text-[#4A5565] mt-1" />
                         <div>
                             <p className="font-medium">Structured {documentType}</p>
-                            <p className="">Organized sections covering case overview, injuries, treatment, and legal assessment</p>
+                            <p className="">sContent will be organized into clearly defined sections based on the instructions you provided</p>
                         </div>
 
                     </li>

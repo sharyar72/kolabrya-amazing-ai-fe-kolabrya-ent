@@ -7,7 +7,7 @@ import { set_case_uuid, set_sidebar_value } from "store/slices/user-slice";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import colors from "styles/color";
 import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaCog, FaUserShield, FaInfoCircle, FaChartLine, FaMapMarkedAlt, FaMagic, FaChartPie, FaFileDownload, FaStethoscope, FaHandHoldingUsd, FaFileContract, FaSearchPlus } from 'react-icons/fa';
-import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph } from "react-icons/md";
+import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph, MdClose } from "react-icons/md";
 import { HiOutlineDocumentReport } from "react-icons/hi";
 import { LuLibrary } from "react-icons/lu";
 import { VscGraph } from "react-icons/vsc";
@@ -252,7 +252,7 @@ export const GetInsuranceItems = () => {
   const menuItems = [
     {
       name: "",
-      iconSrc: "/images/close.svg",
+      icon: MdClose,
       onClick: () => dispatch(set_sidebar_value(false)),
       isTooltip: true,
       tooltipTitle: "Close Sidebar",
@@ -289,9 +289,10 @@ export const GetInsuranceItems = () => {
     color: colors.secondary,
   };
 };
-export const GetDashboardMenuItems = () => {
+export const GetDashboardMenuItems = (overrideCaseUuid?: string) => {
   const dispatch = useAppDispatch();
-  const { userType, caseUuid } = useAppSelector((state) => state.userReducer.value);
+  const { userType, caseUuid: reduxCaseUuid } = useAppSelector((state) => state.userReducer.value);
+  const caseUuid = overrideCaseUuid || reduxCaseUuid;
   const employmentLaw = process.env.REACT_EMPLOYMENT_LAW === 'true'; // Ensure to get the correct boolean value
   const themeColor = colors.secondary;
   const menuItems = [
@@ -330,7 +331,7 @@ export const GetDashboardMenuItems = () => {
       subscriptionRequired: false,
     },
     {
-      name: "Enterprise Report",
+      name: "Custom Report",
       iconSrc: "/images/home.svg",
       icon: LuLibrary,
       route: routes.enterpriseMediation?.replace(":caseuuid", caseUuid),
@@ -391,7 +392,7 @@ export const GetDashboardMenuItems = () => {
       subscriptionRequired: true,
     },
     {
-      name: "Generate Report",
+      name: "Generate Summary",
       iconSrc: "/images/create.png",
       icon: HiOutlineDocumentReport,
       route: `/generateReport/${caseUuid}`,
@@ -442,9 +443,10 @@ export const GetDashboardMenuItems = () => {
     themeColor: themeColor
   };
 };
-export const GetInsuranceMenuItems = () => {
+export const GetInsuranceMenuItems = (overrideCaseUuid?: string) => {
   const dispatch = useAppDispatch();
-  const { userType, caseUuid, subscriptionType } = useAppSelector((state) => state.userReducer.value);
+  const { userType, caseUuid: reduxCaseUuid, subscriptionType } = useAppSelector((state) => state.userReducer.value);
+  const caseUuid = overrideCaseUuid || reduxCaseUuid;
   const themeColor = colors.secondary;
   const menuItems = [
     // {

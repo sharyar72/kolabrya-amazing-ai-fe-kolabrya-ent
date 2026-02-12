@@ -368,7 +368,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
   // 1. Status 0: Processing UI
   if (mapStatus === 0) {
     return (
-      <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+      <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
         <div className="flex flex-col items-center justify-center h-[75vh] bg-gray-50 p-10">
           <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md border border-gray-100">
             {/* Spinner */}
@@ -395,7 +395,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
   // 2. Status 2: Failed UI
   if (mapStatus === 2) {
     return (
-      <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+      <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
         <div className="flex flex-col items-center justify-center h-[75vh] bg-gray-50">
           <div className="text-center p-8 bg-white rounded-xl shadow-lg border border-red-100 max-w-lg">
             <div className="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100">
@@ -414,14 +414,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // 3. Generic Loading (Initial fetch only)
   if (loader) {
-    return <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+    return <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
       <div className="p-10 text-center text-lg text-gray-600 font-semibold">Loading Case Map...</div>
     </DocumentNavbar>;
   }
 
   // 4. Error State (Generic) or Empty Data
   if (error || !caseData || !caseData.allegations || caseData.allegations.length === 0) {
-    return <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+    return <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
       <div className="p-10 text-center">
         <div className="text-lg font-semibold text-red-600">{error || "No data found to build the case map."}</div>
         <p className="text-sm text-gray-500 mt-2">Create a new case to try out this new feature.</p>
@@ -643,7 +643,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
   console.log({ caseData });
 
   return (
-    <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+    <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
       <div className="p-4 bg-gray-50 h-[75vh] relative overflow-y-auto">
         <h2 className="text-xl font-bold mb-4 text-gray-800">Case Investigation Map</h2>
 

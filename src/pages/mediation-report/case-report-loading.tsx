@@ -9,7 +9,7 @@ interface CaseReportLoadingProps {
 }
 
 const CaseReportLoading: React.FC<CaseReportLoadingProps> = ({ isDraft = false }) => {
-    const documentType = isDraft ? "Draft" : "Report";
+    const documentType = "Report";
 
     return (
         <div className="w-full flex flex-col items-center bg-white">
@@ -40,7 +40,7 @@ const CaseReportLoading: React.FC<CaseReportLoadingProps> = ({ isDraft = false }
                 Generating Your {documentType}<span className="dot-loading"></span>
             </h2>
             <p className="text-gray-600 max-w-xl text-center">
-                AI is analyzing your case documents and creating a comprehensive legal {documentType.toLowerCase()}...
+                AI is analyzing your case documents and creating a comprehensive {documentType.toLowerCase()}...
                 {/* <span className="dot-loading"></span> */}
             </p>
 

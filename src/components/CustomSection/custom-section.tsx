@@ -5,6 +5,9 @@ import { toast } from "react-toastify";
 import { CircularProgress } from "@mui/material";
 import { motion, AnimatePresence } from "framer-motion";
 import { LuSave, LuCheck, LuLayoutDashboard, LuTrash2, LuPencil, LuX, LuList } from "react-icons/lu";
+import { MdOutlineDashboardCustomize } from "react-icons/md";
+import { GrCheckboxSelected, GrRadialSelected } from "react-icons/gr";
+import { VscListSelection } from "react-icons/vsc";
 
 type SectionData = {
   id?: string | number;
@@ -39,7 +42,7 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
     if (!id || !type) return;
     setLoading(true);
     try {
-      const response: any = await HttpService.CoreApiGet(`inc-case/get-section/${id}/${type}`);
+      const response: any = await HttpService.CoreApiGet(`case/get-section/${id}/${type}`);
       const body = response?.data?.body;
 
       if (Array.isArray(body)) {
@@ -71,7 +74,7 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
     }
     setSaving(true);
     try {
-      await HttpService.CoreApiPost("inc-case/add-section", {
+      await HttpService.CoreApiPost("case/add-section", {
         reportType: type.toString(),
         caseUuid: id,
         title: section.name,
@@ -91,7 +94,7 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
   const handleDelete = async (sectionUuid: string) => {
     setLoading(true);
     try {
-      await HttpService.CoreApiGet(`inc-case/delete-section/${id}/${sectionUuid}`);
+      await HttpService.CoreApiGet(`case/delete-section/${id}/${sectionUuid}`);
       toast.success("Section deleted successfully");
       setSelectedSections(prev => prev.filter(uuid => uuid !== sectionUuid));
       fetchData();
@@ -110,7 +113,7 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
     }
     setSaving(true);
     try {
-      await HttpService.CoreApiPost("inc-case/update-section", {
+      await HttpService.CoreApiPost("case/update-section", {
         caseUuid: id,
         requestUuid: requestUuid,
         title: editSection.title,
@@ -164,9 +167,10 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
       {/* 2. Selected Structure Section */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600 font-bold text-xs">
-              2
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 items-center justify-center  font-bold text-xs">
+              <VscListSelection size={16} />
+
             </div>
             <h3 className="text-[15px] font-bold text-gray-900">Selected Structure</h3>
           </div>
@@ -187,10 +191,10 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
               const sectionItem = savedDataList.find(s => s.requestUuid === uuid);
               if (!sectionItem) return null;
               return (
-                <div key={uuid} className="flex items-center justify-between bg-white border border-gray-200 rounded-lg py-3 px-4 shadow-[0_1px_3px_rgba(0,0,0,0.05)] group hover:border-gray-300 transition-all">
+                <div key={uuid} className="flex items-center justify-between bg-white border border-gray-200 rounded-lg py-1 px-2 shadow-[0_1px_3px_rgba(0,0,0,0.05)] group hover:border-gray-300 transition-all">
                   <div className="flex items-center gap-3">
                     <span className="h-5 w-5 flex items-center justify-center bg-white border border-gray-200 text-[10px] font-bold text-gray-400 rounded-full">{index + 1}</span>
-                    <span className="text-[13px] font-semibold text-gray-800">{sectionItem.title}</span>
+                    <span className="text-[13px] font-semibold text-gray-800 p-2 px-3">{sectionItem.title}</span>
                   </div>
                   <button
                     onClick={() => removeSelectedSection(uuid)}
@@ -341,13 +345,14 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
       </div>
 
       {/* Create Custom Section */}
-      <div className="mb-4">
+      <div className="mb-4 flex items-center gap-2">
+        <MdOutlineDashboardCustomize size={16} />
         <h4 className="text-[15px] font-bold text-gray-900 ml-0.5">Create Custom Section</h4>
       </div>
 
-      <div className="rounded-2xl border border-gray-100 bg-gray-50/40 p-6 space-y-5">
+      <div className="rounded-2xl border border-gray-100 bg-gray-50/40 p-3 space-y-5">
         <div className="space-y-2">
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-widest block ml-1">Section Name (e.g. Impact Analysis)</label>
+          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-widest block ml-1">Section Name (E.G. Executive Summary)</label>
           <input
             value={section.name}
             onChange={(e) => updateSection({ name: e.target.value })}
@@ -360,7 +365,10 @@ const CustomSections: React.FC<CustomSectionProps> = ({ id, type, selectedSectio
           <textarea
             value={section.description}
             onChange={(e) => updateSection({ description: e.target.value })}
-            placeholder="Analyze the patient's physical limitations and impact on daily activities..."
+            placeholder="Write a two-paragraph executive summary based on the provided materials.
+Paragraph 1: Concisely summarize the main complaints, clearly identifying the key issues, parties involved, and relevant context.
+Paragraph 2: Summarize the witness statements, highlighting areas of consistency, differences in accounts, and any details that help clarify the events.
+"
             rows={3}
             className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-[14px] text-gray-800 font-medium leading-relaxed focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all resize-none shadow-sm font-sans"
           />

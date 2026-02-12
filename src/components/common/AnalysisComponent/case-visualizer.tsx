@@ -705,7 +705,7 @@ const CaseVisual: React.FC<CaseVisualProps> = ({ }) => {
         dispatch(setLibraryCase([]))
     }, [])
     const LayoutComponent = caseuuid ? DocumentNavbar : DashboardLayout;
-    const menuItems = caseuuid ? GetDashboardMenuItems() : GetMenuItems();
+    const menuItems = caseuuid ? GetDashboardMenuItems(caseuuid) : GetMenuItems();
     return (
         <LayoutComponent menuItems={menuItems}
         >
@@ -715,19 +715,19 @@ const CaseVisual: React.FC<CaseVisualProps> = ({ }) => {
             {/* Main Container */}
             <Box className="rounded-md h-full flex flex-col">
                 <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: {
-                        xs: "45% 55%", // For extra-small screens (mobile), the first column is 45% and second 55%
-                        sm: "39.5% 59.5%", // For small screens (tablet)
-                        md: "39.5% 59.5%", // For medium screens
-                        lg: closeSideBar ? "39% 60%" : "35% 64.5%", // For large screens (desktops)
-                    },
-                    justifyContent: "space-between",
-                    gap: "8px",
-                    height: "85vh",
-                    width: "100%",
-                }}
+                    sx={{
+                        display: "grid",
+                        gridTemplateColumns: {
+                            xs: "45% 55%", // For extra-small screens (mobile), the first column is 45% and second 55%
+                            sm: "39.5% 59.5%", // For small screens (tablet)
+                            md: "39.5% 59.5%", // For medium screens
+                            lg: closeSideBar ? "39% 60%" : "35% 64.5%", // For large screens (desktops)
+                        },
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        height: "85vh",
+                        width: "100%",
+                    }}
                 >
                     {/* LEFT COLUMN */}
                     <Box className='w-full h-full  flex flex-col  bg-[#ffffff]  rounded-md shadow-lg'>

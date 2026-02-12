@@ -1,4 +1,4 @@
-import { Box, Typography, Button, Divider, Chip, Grid, Menu, MenuItem } from "@mui/material";
+import { Box, Typography, Button, Divider, Chip, Grid, Menu, MenuItem, Tooltip as MuiTooltip, CircularProgress } from "@mui/material";
 import { GetMenuItems } from "components/Menu-Items/menu-items";
 import { DashboardLayout } from "layout";
 import { useEffect, useState } from "react";
@@ -10,6 +10,23 @@ import colors from "styles/color";
 import { LuFolder, LuPlus, LuLayoutList, LuChartBar, LuArrowRight, LuSparkles, LuMic, LuFileText, LuCircleUser, LuCalendarDays, LuInfo, LuFileSearch, LuClock, LuWrench } from "react-icons/lu";
 import { useNavigate } from "@reach/router";
 import routes from "router/routes";
+import { set_case_uuid } from "store/slices/user-slice";
+
+// Helper to check if a case is being processed
+const isCaseProcessing = (caseItem: any) => {
+    if (caseItem?.isDashboard === false) return true;
+    if (caseItem?.isAi) {
+        const requiredSections = caseItem?.caseQuery?.filter((section: any) => section.required);
+        if (requiredSections?.length > 0) {
+            return requiredSections.some((section: any) =>
+                section.questions?.some((question: any) =>
+                    !question.response?.answer || question.response.answer.trim() === ""
+                )
+            );
+        }
+    }
+    return false;
+};
 
 const QuickActionCard = ({ title, subtitle, icon, isPrimary = false, onClick }: { title: string, subtitle: string, icon: any, isPrimary?: boolean, onClick?: (event: React.MouseEvent<HTMLElement>) => void }) => (
     <Box
@@ -59,8 +76,9 @@ const QuickActionCard = ({ title, subtitle, icon, isPrimary = false, onClick }: 
     </Box>
 );
 
-const ActivityItem = ({ caseUuid, title, time, type }: { caseUuid: string, title: string, time: string, type: string }) => {
+const ActivityItem = ({ caseUuid, title, time, type, isProcessing }: { caseUuid: string, title: string, time: string, type: string, isProcessing?: boolean }) => {
     const navigate = useNavigate();
+    const dispatch = useAppDispatch();
     console.log({ caseUuid });
 
     return (
@@ -83,13 +101,44 @@ const ActivityItem = ({ caseUuid, title, time, type }: { caseUuid: string, title
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#6B7280',
-                mr: 2
+                color: isProcessing ? '#94a3b8' : '#6B7280',
+                mr: 2,
+                position: 'relative'
             }}>
-                <LuFileText size={20} />
+                {isProcessing ? (
+                    <CircularProgress size={20} sx={{ color: colors.button }} />
+                ) : (
+                    <LuFileText size={20} />
+                )}
             </Box>
             <Box sx={{ flex: 1 }}>
-                <Typography onClick={() => navigate(`/userDashboard/${caseUuid}`)} sx={{ fontWeight: 600, color: '#111827', mb: 0.5, cursor: 'pointer' }}>{title}</Typography>
+                <MuiTooltip title={isProcessing ? "Kolabrya is generating your dashboard. This may take several minutes." : ""}>
+                    <Typography
+                        onClick={() => {
+                            if (!isProcessing) {
+                                navigate(`/userDashboard/${caseUuid}`)
+                                dispatch(set_case_uuid(caseUuid))
+                            }
+                        }}
+                        sx={{
+                            fontWeight: 600,
+                            color: isProcessing ? '#94a3b8' : '#111827',
+                            mb: 0.5,
+                            cursor: isProcessing ? 'not-allowed' : 'pointer',
+                            textDecoration: isProcessing ? 'none' : 'none',
+                            '&:hover': {
+                                color: isProcessing ? '#94a3b8' : colors.button
+                            }
+                        }}
+                    >
+                        {title}
+                        {isProcessing && (
+                            <Typography component="span" sx={{ ml: 1, fontSize: '0.7rem', color: colors.button, fontWeight: 700 }}>
+                                (Processing...)
+                            </Typography>
+                        )}
+                    </Typography>
+                </MuiTooltip>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Typography sx={{ color: '#6B7280', fontSize: '0.75rem' }}>{time}</Typography>
                     <Chip
@@ -155,6 +204,17 @@ const EnterpriseDashboard = () => {
     useEffect(() => {
         dispatch(fetchHomeCases());
     }, [dispatch]);
+
+    useEffect(() => {
+        const intervalId = setInterval(() => {
+            const hasProcessingCases = casesData?.some((c: any) => c?.isDashboard === false);
+            if (hasProcessingCases) {
+                dispatch(fetchHomeCases());
+            }
+        }, 15000);
+
+        return () => clearInterval(intervalId);
+    }, [casesData, dispatch]);
 
     return (
         <DashboardLayout menuItems={GetMenuItems()} heading="Investigation Dashboard">
@@ -326,15 +386,17 @@ const EnterpriseDashboard = () => {
                             }}>
                                 {casesData && casesData.length > 0 ? (
                                     casesData.slice(0, 3).map((caseItem: any) => {
+                                        const isProcessing = isCaseProcessing(caseItem);
                                         const activeStatus = caseItem.caseStatus?.find((s: any) => s.status)?.caseType || "Pending";
-                                        console.log(caseItem, "CaseItem");
 
                                         return (
                                             <ActivityItem
+                                                key={caseItem?.caseUuid}
                                                 caseUuid={caseItem?.caseUuid}
                                                 title={caseItem.caseName}
-                                                time={caseItem.createdAt}
+                                                time={new Date(caseItem.createdAt).toLocaleDateString()}
                                                 type={activeStatus}
+                                                isProcessing={isProcessing}
                                             />
                                         );
                                     })
