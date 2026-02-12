@@ -16,18 +16,23 @@ import {
     IconButton,
     Input
 } from '@mui/material';
-import { ArrowLeft, Person as PersonIcon } from '@mui/icons-material';
-import { GetDashboardMenuItems } from "components/Menu-Items/menu-items";
-import DocumentNavbar from "layout/CaseLibraryDashboard";
-import { HttpService } from 'services/httpservice';
 import CommonModal from 'components/common/Modal/common-modal';
 import AddFiles from './add-file/add-file';
 import { useParams } from '@reach/router';
-import { FaArrowRight } from 'react-icons/fa';
+import { FaArrowRight, FaPlus, FaSearch } from 'react-icons/fa';
 import colors from 'styles/color';
 import { projectName } from 'utils/functions';
 import { toast } from 'react-toastify';
-import { useAppSelector } from 'store/store-hooks';
+import { useAppDispatch, useAppSelector } from 'store/store-hooks';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { FaArrowUp, FaCircle, FaSyncAlt } from 'react-icons/fa';
+import { RoomService } from 'services/roomservice';
+import { Payload, setPayload } from 'store/slices/payloadSlice';
+import { GetDashboardMenuItems } from 'components/Menu-Items/menu-items';
+import { HttpService } from 'services/httpservice';
+import DocumentNavbar from 'layout/CaseLibraryDashboard';
+import { PersonPinCircleOutlined } from '@mui/icons-material';
 
 interface CaseResponse {
     summary: string;
@@ -43,6 +48,7 @@ interface CaseDetails {
     caseName: string;
     caseUuid: string;
     requestUuid: string;
+    fileUuid?: string; // Adding just in case the API uses this instead
     fileName: string;
     status: number;
     response: CaseResponse | null;
@@ -58,6 +64,11 @@ const CaseManagementSystem = () => {
     const [searchText, setSearchText] = useState('');
     const [question, setQuestion] = useState('');
     const [documents, setDocuments] = useState<CaseDetails[]>();
+    const [caseFiles, setCaseFiles] = useState<any[]>([]);
+    const [caidiData, setCaidiData] = useState<any[]>([]);
+    const [caidiLoading, setCaidiLoading] = useState(false);
+    const chatContainerRef = React.useRef<HTMLDivElement>(null);
+    const dispatch = useAppDispatch();
     const menuItems = GetDashboardMenuItems(caseuuid);
 
     const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,13 +86,17 @@ const CaseManagementSystem = () => {
 
     // Fetch data from API
     const getData = async () => {
-
         try {
             const response = await HttpService.CoreApiGet(`document/${caseuuid}`);
             const { data } = response;
             const { body } = data;
-            console.log({ body });
             setDocuments(body);
+
+            // Fetch case details for correct fileUUIDs
+            const caseResponse = await HttpService.CoreApiGet(`case/get-case/${caseuuid}`);
+            if (caseResponse?.data?.body?.[0]?.caseFiles) {
+                setCaseFiles(caseResponse.data.body[0].caseFiles);
+            }
         } catch (error: any) {
             console.error("Error fetching data:", error);
             toast.error(error?.response?.data?.message);
@@ -109,31 +124,161 @@ const CaseManagementSystem = () => {
         doc.fileName.toLowerCase().includes(searchText.toLowerCase())
     ) : null;
 
+    const getCaidiData = () => {
+        RoomService.documentResponse(caseuuid).then((response) => {
+            setCaidiData(response?.data?.body);
+            setTimeout(() => {
+                if (chatContainerRef.current) {
+                    chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+                }
+            }, 100);
+        }).catch((err) => {
+            console.error("Error fetching analysis history:", err);
+        });
+    }
+
+    const sendQuestion = async () => {
+        if (!question.trim()) return;
+
+        const currentQuestion = question;
+        setQuestion("");
+        setCaidiLoading(true);
+
+        try {
+            const libraryItem = {
+                caseName: documents?.[0]?.caseName || "Case",
+                caseUuid: caseuuid || "",
+                caseDetails: caseFiles?.map(f => ({
+                    fileName: f.fileName,
+                    fileUuid: f.fileUuid
+                })) || []
+            };
+
+            const payload = {
+                kolabryaType: 1,
+                caseData: libraryItem,
+                userQuery: currentQuestion
+            };
+
+            const response = await HttpService.CoreApiPost("analysis/generate", payload);
+            await checkStatus(response);
+        } catch (error) {
+            console.error("Error sending analysis request:", error);
+            setCaidiLoading(false);
+            toast.error("Failed to send request");
+        }
+    };
+
+    const checkStatus = async (response: any) => {
+        const requestUuid = response?.data?.body?.requestUuid;
+        if (!requestUuid) {
+            setCaidiLoading(false);
+            return;
+        }
+
+        const pollStatus = async () => {
+            try {
+                const endpoint = caseuuid
+                    ? `analysis/${requestUuid}/${caseuuid}`
+                    : `analysis/${requestUuid}`;
+                const getResponse = await HttpService.CoreApiGet(endpoint);
+                const statusData = getResponse?.data?.body;
+
+                if (statusData?.status === 0 || getResponse?.data?.body?.retry === true) {
+                    setTimeout(pollStatus, 15000);
+                } else {
+                    setCaidiLoading(false);
+                    getCaidiData();
+                }
+            } catch (error: any) {
+                if (error?.response?.data?.body?.retry === true) {
+                    setTimeout(pollStatus, 15000);
+                } else {
+                    console.error("Error checking analysis status:", error);
+                    setCaidiLoading(false);
+                    getCaidiData();
+                }
+            }
+        };
+        pollStatus();
+    };
+
+    const deleteChat = async () => {
+        try {
+            const endPoint = caseuuid ? `analysis/clear/${caseuuid}` : "analysis/clear";
+            await HttpService.CoreApiGet(endPoint);
+            setCaidiData([]);
+            toast.success("Chat cleared");
+        } catch (error) {
+            console.error("Error clearing chat:", error);
+            toast.error("Failed to clear chat");
+        }
+    };
+
+    const handleKeyPress = (event: React.KeyboardEvent) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendQuestion();
+        }
+    };
+
     useEffect(() => {
         getData();
+        getCaidiData();
     }, []);
 
     return (
         <DocumentNavbar menuItems={menuItems}>
             <Box sx={{ width: '100%', margin: '0 auto' }}>
 
-                <Box className="grid grid-cols-4 gap-1" sx={{ mb: 2, width: '100%' }}>
+
+
+                <Box className="grid grid-cols-4 gap-4" sx={{ mb: 2, width: '100%' }}>
                     <TableContainer
                         className="col-span-3"
                         component={Paper}
-                        variant="outlined"
-                        sx={{ width: '100%', border: '1px solid #ccc', maxHeight: '80vh', overflowY: "scroll" }}
+                        elevation={0}
+                        sx={{
+                            width: '100%',
+                            border: '1px solid #EAECF0',
+                            borderRadius: '12px',
+                            maxHeight: '78vh',
+                            overflowY: "auto",
+                            boxShadow: '0 1px 3px rgba(16, 24, 40, 0.1), 0 1px 2px rgba(16, 24, 40, 0.06)'
+                        }}
                     >
                         <Table size="small">
                             <TableHead>
                                 <TableRow>
-                                    <TableCell sx={{ fontWeight: 'bold', display: 'flex', justifyContent: "space-between", alignItems: "center", borderRight: '1px solid #ccc' }}>Name
-                                        <button onClick={() => setOpen(true)} className={`bg-[${colors.button}] text-white rounded-md text-sm px-3 font-normal`}>+ Add</button>
+                                    <TableCell sx={{
+                                        fontWeight: 700,
+                                        color: '#344054',
+                                        bgcolor: '#F9FAFB',
+                                        py: 2,
+                                        borderBottom: '2px solid #EAECF0'
+                                    }}>
+                                        <Box sx={{ display: 'flex', justifyContent: "space-between", alignItems: "center" }}>
+                                            Name
+                                            <Button
+                                                variant="contained"
+                                                size="small"
+                                                onClick={() => setOpen(true)}
+                                                startIcon={<FaPlus size={12} />}
+                                                sx={{
+                                                    textTransform: 'none',
+                                                    bgcolor: colors.secondary,
+                                                    borderRadius: '8px',
+                                                    '&:hover': { bgcolor: '#004d85' }
+                                                }}
+                                            >
+                                                Add
+                                            </Button>
+                                        </Box>
                                     </TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold', borderRight: '1px solid #ccc' }}>Parties Involved</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold', borderRight: '1px solid #ccc' }}>Evidence</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold', borderRight: '1px solid #ccc' }}>Brief Summary</TableCell>
-                                    <TableCell sx={{ fontWeight: 'bold', borderRight: '1px solid #ccc' }}>Relevance</TableCell>
+                                    <TableCell sx={{ fontWeight: 700, color: '#344054', bgcolor: '#F9FAFB', borderBottom: '2px solid #EAECF0' }}>Parties Involved</TableCell>
+                                    <TableCell sx={{ fontWeight: 700, color: '#344054', bgcolor: '#F9FAFB', borderBottom: '2px solid #EAECF0' }}>Evidence</TableCell>
+                                    <TableCell sx={{ fontWeight: 700, color: '#344054', bgcolor: '#F9FAFB', borderBottom: '2px solid #EAECF0' }}>Brief Summary</TableCell>
+                                    <TableCell sx={{ fontWeight: 700, color: '#344054', bgcolor: '#F9FAFB', borderBottom: '2px solid #EAECF0' }}>Relevance</TableCell>
 
 
                                 </TableRow>
@@ -141,19 +286,31 @@ const CaseManagementSystem = () => {
                             <TableBody>
                                 {filteredDocuments?.length ? (
                                     filteredDocuments.map((doc) => (
-                                        <TableRow key={doc.id} hover>
+                                        <TableRow
+                                            key={doc.id}
+                                            hover
+                                            sx={{
+                                                '&:hover': { bgcolor: '#F9FAFB' },
+                                                '& td': { borderBottom: '1px solid #EAECF0', py: 2 }
+                                            }}
+                                        >
                                             {/* File Name */}
-                                            <TableCell sx={{ borderRight: '1px solid #ccc' }}>
-                                                {doc.status === 0 ? (
-                                                    <>
-                                                        {doc.fileName} - In Progress...
-                                                        <Typography variant="body2" color="textSecondary">
-                                                            {doc.message || "Processing..."}
-                                                        </Typography>
-                                                    </>
-                                                ) : (
-                                                    doc.fileName
-                                                )}
+                                            <TableCell>
+                                                <Typography variant="body2" sx={{ fontWeight: 500, color: '#101828' }}>
+                                                    {doc.status === 0 ? (
+                                                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                                {doc.fileName}
+                                                                <Chip label="Processing" size="small" sx={{ height: 20, fontSize: '0.65rem', bgcolor: '#E0E0E0' }} />
+                                                            </Box>
+                                                            <Typography variant="caption" sx={{ color: '#667085' }}>
+                                                                {doc.message || "Initializing analysis..."}
+                                                            </Typography>
+                                                        </Box>
+                                                    ) : (
+                                                        doc.fileName
+                                                    )}
+                                                </Typography>
                                             </TableCell>
 
                                             {/* Relevant Persons */}
@@ -172,7 +329,7 @@ const CaseManagementSystem = () => {
                                                                 className="cursor-pointer"
                                                                 label={person?.title}
                                                                 size="small"
-                                                                icon={<PersonIcon />}
+                                                                icon={<PersonPinCircleOutlined />}
                                                                 sx={{ mr: 0.5 }}
                                                             />
                                                         </Tooltip>
@@ -239,53 +396,197 @@ const CaseManagementSystem = () => {
                     {/* Output Box */}
                     <Box
                         sx={{
-                            height: '80vh',
+                            height: '78vh',
                             display: 'flex',
-                            p: 1,
-                            borderRadius: "5px",
+                            borderRadius: "12px",
                             flexDirection: 'column',
-                            border: '1px solid #ccc',
-                            backgroundColor: '#f9f9f9',
-                            boxSizing: 'border-box'
+                            border: '1px solid #EAECF0',
+                            backgroundColor: '#ffffff',
+                            boxSizing: 'border-box',
+                            overflow: 'hidden',
+                            boxShadow: '0 4px 24px rgba(0,0,0,0.06)'
                         }}
                     >
-                        {/* Response Box */}
+                        {/* Chat Header */}
+                        <Box sx={{
+                            background: `linear-gradient(90deg, ${colors.secondary} 0%, #004d85 100%)`,
+                            p: 2,
+                            color: 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                        }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <img src="/images/agent.svg" alt="Kolabrya" style={{ width: 32, height: 32, borderRadius: '50%' }} />
+                                <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: '0.5px' }}>Ask Kolabrya</Typography>
+                            </Box>
+                            <Tooltip title="Clear Chat">
+                                <IconButton
+                                    size="small"
+                                    onClick={deleteChat}
+                                    sx={{ color: 'white', '&:hover': { bgcolor: 'rgba(255,255,255,0.1)' } }}
+                                >
+                                    <FaSyncAlt size={16} />
+                                </IconButton>
+                            </Tooltip>
+                        </Box>
+
+                        {/* Message Area */}
                         <Box
-                            component={Paper}
+                            ref={chatContainerRef}
                             sx={{
                                 flexGrow: 1,
                                 overflowY: 'auto',
                                 p: 2,
-
-                                maxHeight: '75vh' // optional: restrict max height if needed
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 2,
+                                bgcolor: '#fdfdfd',
+                                scrollBehavior: 'smooth'
                             }}
                         >
-                            <div className={` relative cursor-pointer glow-container z-50 `}>
-                                <img
-                                    src="/images/agent.svg"
-                                    alt={projectName}
-                                    className={`w-[60px] h-[60px] relative z-50 rounded-full border-2 border-white`}
-                                />
-                            </div>
-                            {/* <Typography variant="h6">Here is Your Output</Typography>
-                            <Typography variant="body2">
-                                Response will be displayed here...
+                            {caidiData?.length > 0 ? caidiData.map((caidi: any, index: number) => (
+                                <Box key={index} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                    {(caidi.userQuery || caidi.question) && (
+                                        <Box sx={{
+                                            alignSelf: 'flex-end',
+                                            bgcolor: '#F2F4F7',
+                                            color: '#1D2939',
+                                            p: 1.5,
+                                            borderRadius: '20px 20px 4px 20px',
+                                            maxWidth: '90%',
+                                            boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
+                                            border: '1px solid #EAECF0'
+                                        }}>
+                                            <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontWeight: 500, lineHeight: 1.5 }}>
+                                                {caidi.userQuery || caidi.question}
+                                            </Typography>
+                                        </Box>
+                                    )}
 
-                            </Typography> */}
+                                    {(caidi.response || caidi.answer || caidi.prompt || caidi.message) && (
+                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', color: '#fff' }}>
+                                            <img src="/images/agent.svg" alt="Bot" style={{ width: 28, height: 28, borderRadius: '50%', marginTop: 4 }} />
+                                            <Box sx={{
+                                                bgcolor: '#0068B4',
+                                                p: 2,
+                                                borderRadius: '4px 20px 20px 20px',
+                                                maxWidth: '88%',
+                                                color: '#fff',
+                                                boxShadow: '0 4px 12px rgba(0, 104, 180, 0.15)',
+                                                position: 'relative',
+                                                '&::before': {
+                                                    content: '""',
+                                                    position: 'absolute',
+                                                    left: -8,
+                                                    top: 0,
+                                                    width: 8,
+                                                    height: 16,
+                                                    bgcolor: '#0068B4',
+                                                    color: '#fff',
+                                                    clipPath: 'polygon(100% 0, 0 0, 100% 100%)'
+                                                }
+                                            }}>
+                                                <ReactMarkdown
+                                                    remarkPlugins={[remarkGfm]}
+                                                    className="markdown-content  text-sm leading-relaxed font-medium"
+                                                >
+                                                    {caidi.response || caidi.answer || caidi.prompt || caidi.message}
+                                                </ReactMarkdown>
+                                            </Box>
+                                        </Box>
+                                    )}
+                                </Box>
+                            )) : (
+                                <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#999', flexDirection: 'column', gap: 2, p: 4, textAlign: 'center' }}>
+                                    <Box sx={{
+                                        width: 80,
+                                        height: 80,
+                                        borderRadius: '50%',
+                                        bgcolor: '#f0f4f8',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        mb: 1
+                                    }}>
+                                        <img src="/images/agent.svg" alt="Kolabrya" style={{ width: 50, height: 50, opacity: 0.5 }} />
+                                    </Box>
+                                    <Typography variant="h6" sx={{ color: '#101828', fontWeight: 700 }}>Ask Kolabrya</Typography>
+                                    <Typography variant="body2" sx={{ maxWidth: '240px', color: '#667085', lineHeight: 1.6 }}>
+                                        Ready to analyze your documents. Ask me to summarize findings or extract specific details.
+                                    </Typography>
+                                </Box>
+                            )}
+
+                            {caidiLoading && (
+                                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1 }}>
+                                    <Box sx={{
+                                        width: 28,
+                                        height: 28,
+                                        bgcolor: '#F2F4F7',
+                                        borderRadius: '50%',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}>
+                                        <FaCircle className="animate-pulse" style={{ fontSize: 6, color: colors.secondary }} />
+                                    </Box>
+                                    <Typography variant="caption" sx={{ color: '#667085', fontStyle: 'italic' }}>
+                                        Kolabrya is thinking...
+                                    </Typography>
+                                </Box>
+                            )}
                         </Box>
 
-                        {/* Input Box Fixed at Bottom */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, width: "100%" }}>
-                            <Input
-                                fullWidth
-                                multiline
-                                disabled
-                                sx={{ mt: 1 }}
-                                placeholder="Type your question..."
-                                endAdornment={<FaArrowRight className="text-[#0090FF]" />}
-
-                            />
-
+                        {/* Input Area */}
+                        <Box sx={{
+                            p: 2,
+                            bgcolor: 'white',
+                            borderTop: '1px solid #EAECF0',
+                            boxShadow: '0 -4px 10px rgba(0,0,0,0.02)'
+                        }}>
+                            <Box sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1,
+                                bgcolor: '#F9FAFB',
+                                borderRadius: '16px',
+                                p: '8px 16px',
+                                border: '1px solid #D0D5DD',
+                                transition: 'all 0.2s',
+                                '&:focus-within': {
+                                    borderColor: colors.secondary,
+                                    boxShadow: `0 0 0 4px rgba(0, 104, 180, 0.1)`,
+                                    bgcolor: 'white'
+                                }
+                            }}>
+                                <Input
+                                    fullWidth
+                                    disableUnderline
+                                    multiline
+                                    maxRows={6}
+                                    value={question}
+                                    onChange={(e) => setQuestion(e.target.value)}
+                                    onKeyPress={handleKeyPress}
+                                    placeholder="Ask Kolabrya about these files..."
+                                    sx={{ fontSize: '0.9rem', py: 0.5, color: '#101828' }}
+                                />
+                                <IconButton
+                                    onClick={() => sendQuestion()}
+                                    disabled={caidiLoading || !question.trim()}
+                                    sx={{
+                                        bgcolor: question.trim() ? colors.secondary : '#EAECF0',
+                                        color: 'white',
+                                        width: 36,
+                                        height: 36,
+                                        '&:hover': { bgcolor: '#004d85' },
+                                        '&.Mui-disabled': { bgcolor: '#EAECF0', color: '#98A2B3' }
+                                    }}
+                                >
+                                    <FaArrowUp size={16} />
+                                </IconButton>
+                            </Box>
                         </Box>
                     </Box>
                 </Box>
