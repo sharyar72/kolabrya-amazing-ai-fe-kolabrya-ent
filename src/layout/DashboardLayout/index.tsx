@@ -18,7 +18,7 @@ import { MainNavbar } from "components/common";
 // --- Type Definitions ---
 type MenuItem = {
   name: string,
-  iconSrc: string,
+  iconSrc?: string,
   icon?: any; // Add this line
   route?: string;
   isTooltip: boolean,
@@ -39,6 +39,7 @@ type DashboardLayoutProps = {
   padding?: boolean;
   menuItems: {
     menuItems: MenuItem[],
+
     themeColor: string,
     color: string
   };
@@ -317,7 +318,7 @@ const DashboardLayout = ({
 // --- MENU Component Definition ---
 
 interface MenuProps {
-  imgSrc: string;
+  imgSrc?: string;
   icon?: any; // Add this line
   route: string;
   name: string;

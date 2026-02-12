@@ -52,6 +52,10 @@ const InsuranceSummaryMagic = () => {
             getSingleCase(requestUuid)
         }
     }, [requestUuid])
+
+
+
+
     return (
         <DashboardLayout menuItems={GetInsuranceItems()}>
             <DashboardLayoutCard padding={10} title={`Case Library`}>
