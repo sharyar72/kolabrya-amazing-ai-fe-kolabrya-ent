@@ -84,6 +84,7 @@ import EditCasePage from "pages/edit-case";
 import ManualAddCase from "pages/manual-add-case/manual-add-case";
 import EnterpriseDashboard from "pages/enterprise-dashboard/enterprise-dashboard";
 import EnterpriseMediationReport from "pages/enterprise-mediation/enterprise-mediation-report";
+import KpiAnalytics from "pages/kpi-analytics/kpi-analytics";
 
 
 const AppRouter = () => {
@@ -231,6 +232,7 @@ const AppRouter = () => {
         path={routes.password}
       />
       <ProtectedRoute Component={Admin} path={routes.admin} />
+      <ProtectedRoute Component={KpiAnalytics} path={routes.kpiAnalytics} />
 
       <ProtectedRoute Component={Settings} path={routes.settings}>
         <ProtectedRoute Component={Profile} path="profile" />

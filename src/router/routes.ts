@@ -74,7 +74,8 @@ const routes = {
   addCase: '/add-case/:caseuuid',
   editCase: '/edit-case/:caseUuid',
   manualCaseCreation: '/manual-case-creation',
-  enterpriseMediation: '/enterprise-mediation/:caseuuid'
+  enterpriseMediation: '/enterprise-mediation/:caseuuid',
+  kpiAnalytics: '/kpi-analytics'
 };
 
 export default routes;

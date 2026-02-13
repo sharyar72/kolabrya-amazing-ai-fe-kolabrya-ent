@@ -6,7 +6,7 @@ import { setLibraryCase } from "store/slices/file-slice";
 import { set_case_uuid, set_sidebar_value } from "store/slices/user-slice";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import colors from "styles/color";
-import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaCog, FaUserShield, FaInfoCircle, FaChartLine, FaMapMarkedAlt, FaMagic, FaChartPie, FaFileDownload, FaStethoscope, FaHandHoldingUsd, FaFileContract, FaSearchPlus } from 'react-icons/fa';
+import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaCog, FaUserShield, FaInfoCircle, FaChartLine, FaMapMarkedAlt, FaMagic, FaChartPie, FaFileDownload, FaStethoscope, FaHandHoldingUsd, FaFileContract, FaSearchPlus, FaChartBar } from 'react-icons/fa';
 import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph, MdClose } from "react-icons/md";
 import { HiOutlineDocumentReport } from "react-icons/hi";
 import { LuLibrary } from "react-icons/lu";
@@ -131,6 +131,16 @@ export const GetMenuItems = () => {
         iconSrc: "/images/home.svg",
         icon: LuLibrary,
         route: routes.caseHome,
+        isTooltip: false,
+        tooltipTitle: "",
+        isVisible: true,
+        subscriptionRequired: subscription ? false : true,
+      },
+      {
+        name: "KPI & Analytics",
+        iconSrc: "/images/data-analysis.png",
+        icon: FaChartBar,
+        route: routes.kpiAnalytics,
         isTooltip: false,
         tooltipTitle: "",
         isVisible: true,

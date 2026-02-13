@@ -245,7 +245,7 @@ const EnterpriseMediationReport = () => {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'Mediation_Report.docx';
+            a.download = 'Custom_Report.docx';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
