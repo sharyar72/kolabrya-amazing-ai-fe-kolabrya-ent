@@ -18,13 +18,15 @@ import { FiUser, FiShield } from 'react-icons/fi';
 
 import { toast } from 'react-toastify';
 import { DeleteOutline } from '@mui/icons-material';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, IBorderOptions, BorderStyle, ExternalHyperlink } from 'docx';
+
 import { BiTrash } from 'react-icons/bi';
 import Loader from 'components/common/Loader/loader';
 import CaseReportLoading from 'pages/mediation-report/case-report-loading';
 import CaseReportIntroSection from 'pages/mediation-report/case-report-section';
 import remarkGfm from 'remark-gfm';
-import { marked } from 'marked';
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, IBorderOptions, BorderStyle, ExternalHyperlink } from 'docx';
+// import { marked } from 'marked';
+// import { Document, Packer, Paragraph, TextRun, HeadingLevel, IBorderOptions, BorderStyle, ExternalHyperlink } from 'docx';
 import CustomSections from 'components/CustomSection/custom-section';
 import { RoomService } from 'services/roomservice';
 import "../mediation-report/mediation-report.css"
@@ -124,6 +126,25 @@ const EnterpriseMediationReport = () => {
         setIsExpanded(!isExpanded);
     };
     const markdownRef: any = useRef(null);
+
+    const downloadDocx = (contentString: string) => {
+        const source = `
+      <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+            xmlns:w='urn:schemas-microsoft-com:office:word' 
+            xmlns='http://www.w3.org/TR/REC-html40'>
+      <head><meta charset="utf-8"></head><body>${contentString}</body></html>`;
+
+        const blob = new Blob(['\ufeff', source], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Medical_Report.docx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
     const stripCitations = (text: string) => {
         if (!text) return "";
         return text
@@ -172,7 +193,6 @@ const EnterpriseMediationReport = () => {
         }
         return elements;
     };
-
     const handleDownload = async (markdownText: string) => {
         try {
             const strippedMarkdown = stripCitations(markdownText);
@@ -189,19 +209,19 @@ const EnterpriseMediationReport = () => {
                     docxContent.push(new Paragraph({
                         children: parseInlineFormatting(line.substring(2)),
                         heading: HeadingLevel.HEADING_1,
-                        spacing: { before: 240, after: 120 },
+                        spacing: { before: 200, after: 100 },
                     }));
                 } else if (line.startsWith('## ')) {
                     docxContent.push(new Paragraph({
                         children: parseInlineFormatting(line.substring(3)),
                         heading: HeadingLevel.HEADING_2,
-                        spacing: { before: 220, after: 110 },
+                        spacing: { before: 180, after: 90 },
                     }));
                 } else if (line.startsWith('### ')) {
                     docxContent.push(new Paragraph({
                         children: parseInlineFormatting(line.substring(4)),
                         heading: HeadingLevel.HEADING_3,
-                        spacing: { before: 200, after: 100 },
+                        spacing: { before: 160, after: 80 },
                     }));
                 } else if (line.startsWith('- ')) {
                     docxContent.push(new Paragraph({
@@ -244,7 +264,7 @@ const EnterpriseMediationReport = () => {
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'Custom_Report.docx';
+            a.download = 'Medical_Report.docx';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -255,20 +275,19 @@ const EnterpriseMediationReport = () => {
         }
     };
 
-    const handleCopy = async (response: string) => {
-        const strippedMarkdown = stripCitations(response);
-        // Use marked to generate clean HTML without citations
-        const htmlContent = await marked.parse(strippedMarkdown);
+    const handleCopy = (response: string) => {
+        const htmlContent = markdownRef.current.innerHTML;
 
         navigator.clipboard.write([
             new ClipboardItem({
                 "text/html": new Blob([htmlContent], { type: "text/html" }),
-                "text/plain": new Blob([strippedMarkdown], { type: "text/plain" })
+                "text/plain": new Blob([response], { type: "text/plain" }) // fallback
             })
         ])
-            .then(() => toast.success("content copied"))
+            .then(() => toast.success("Formatted content copied!"))
             .catch((err) => console.error("Copy failed", err));
     };
+
     const getReport = async (caseUuid: string) => {
         setIsFilesLoading(true);
         try {
@@ -287,13 +306,13 @@ const EnterpriseMediationReport = () => {
             setIsFilesLoading(false);
         }
     };
+
     useEffect(() => {
         if (caseuuid) {
-
             getReport(caseuuid)
         }
-
     }, [caseuuid])
+
     const getData = async (caseuuid: string) => {
         setLoading(true)
         try {
@@ -314,6 +333,7 @@ const EnterpriseMediationReport = () => {
             // Handle error
         }
     }
+
     const deleteData = async (caseuuid: string) => {
         try {
             const { data } = await HttpService.CoreApiGet(`case/summary/delete/report/${caseuuid}/2`);
@@ -324,25 +344,21 @@ const EnterpriseMediationReport = () => {
             // Handle error
         }
     }
+
     useEffect(() => {
         if (caseuuid) {
             getData(caseuuid)
         }
     }, [caseuuid])
 
-    // --- Handlers for new functionality ---
-
     /**
      * Captures text selection on the right-hand panel.
      */
     const handleTextSelection = () => {
-        // Don't allow new selection if a suggestion is active or refining
         if (isRefining) return;
 
-        // Check for an existing suggestion box and remove it if user clicks away
         const existingBox = document.getElementById("ai-suggestion-box");
         if (existingBox) {
-            // If user clicks away without accepting/rejecting, default to rejecting
             const originalText = existingBox.getAttribute('data-original-text') || '';
             handleDomReject(existingBox, originalText);
         }
@@ -351,7 +367,6 @@ const EnterpriseMediationReport = () => {
         if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
             const range = selection.getRangeAt(0);
 
-            // Ensure the selection is within the report content area
             if (reportContentRef.current && reportContentRef.current.contains(range.commonAncestorContainer)) {
                 setSelectedText(selection.toString());
                 setSelectionRange(range);
@@ -364,7 +379,6 @@ const EnterpriseMediationReport = () => {
             setSelectionRange(null);
         }
     };
-    console.log({ data });
 
     /**
      * Rejects the AI suggestion (DOM manipulation helper).
@@ -382,24 +396,21 @@ const EnterpriseMediationReport = () => {
         suggestionBox.parentNode?.replaceChild(newTextNode, suggestionBox);
     };
 
-
     /**
      * Simulates AI refinement on button click.
      */
     const handleRefineClick = () => {
         if (!selectedText || !selectionRange || isRefining) return;
 
-        setIsRefining(true); // Disable left panel button
+        setIsRefining(true);
 
-        // --- 1. Store local copies of state ---
         const currentSelectedText = selectedText;
         const currentRange = selectionRange;
         const currentPrompt = userPrompt;
 
-        // --- 2. Create and insert a loading placeholder ---
         const loadingNode = document.createElement('span');
         loadingNode.className = "p-2 bg-yellow-100 border border-yellow-300 rounded text-sm text-yellow-700";
-        loadingNode.innerText = "AI is refining... ";
+        loadingNode.innerText = "AI is refining... ";
 
         try {
             currentRange.deleteContents();
@@ -410,27 +421,23 @@ const EnterpriseMediationReport = () => {
             return;
         }
 
-        // --- 3. Clear React selection state ---
         setSelectedText('');
         setSelectionRange(null);
         setUserPrompt('');
 
-        // --- 4. Simulate 20-second AI response ---
         setTimeout(() => {
             const dummyResponse = `[This is a dummy AI refinement for: "${currentSelectedText}". Your prompt was: "${currentPrompt}"]`;
 
-            // --- 5. Create the suggestion box element ---
             const suggestionBox = document.createElement('div');
-            suggestionBox.id = "ai-suggestion-box"; // Add ID for tracking
-            suggestionBox.setAttribute('data-original-text', currentSelectedText); // Store original text
+            suggestionBox.id = "ai-suggestion-box";
+            suggestionBox.setAttribute('data-original-text', currentSelectedText);
             suggestionBox.style.border = "1px solid #0068B4";
             suggestionBox.style.borderRadius = "6px";
             suggestionBox.style.padding = "10px";
-            suggestionBox.style.backgroundColor = "#EFF6FF"; // Light blue bg
+            suggestionBox.style.backgroundColor = "#EFF6FF";
             suggestionBox.style.display = "inline-block";
             suggestionBox.style.width = "100%";
 
-            // --- 6. Build inner HTML for the box (INLINE STYLES) ---
             suggestionBox.innerHTML = `
                 <div style="background-color: #FEE2E2; border: 1px solid #FCA5A5; color: #B91C1C; padding: 8px; border-radius: 6px; margin-bottom: 8px;">
                     <span style="font-weight: bold; font-size: 0.75rem; text-transform: uppercase;">Original:</span>
@@ -450,8 +457,6 @@ const EnterpriseMediationReport = () => {
                 </div>
             `;
 
-            // --- 7. Replace loading node with suggestion box ---
-            // Check if loadingNode is still in the DOM
             if (loadingNode.parentNode) {
                 loadingNode.parentNode.replaceChild(suggestionBox, loadingNode);
             } else {
@@ -460,7 +465,6 @@ const EnterpriseMediationReport = () => {
                 return;
             }
 
-            // --- 8. Add event listeners ---
             const rejectBtn = suggestionBox.querySelector("#ai-reject-btn");
             const acceptBtn = suggestionBox.querySelector("#ai-accept-btn");
 
@@ -471,10 +475,8 @@ const EnterpriseMediationReport = () => {
                 acceptBtn.addEventListener('click', () => handleDomAccept(suggestionBox, dummyResponse));
             }
 
-            // --- 9. Re-enable the Refine button ---
             setIsRefining(false);
-
-        }, 20000); // 20-second delay
+        }, 20000);
     };
 
     const generateReport = async () => {
@@ -487,8 +489,6 @@ const EnterpriseMediationReport = () => {
             const payload: any = {
                 reportType: "2",
                 caseUuid: caseuuid,
-                // jobUuid: selectedFile?.jobUuid,
-                // clientSide: selectedClient,
                 reportStructure: selectedReportType
             }
 
@@ -500,7 +500,6 @@ const EnterpriseMediationReport = () => {
             const id = data?.body?.requestUuid
             if (id) {
                 handleResponse(id)
-                // Clear selected sections after successful generation
                 setSelectedSections([]);
             } else {
                 setButtonDisable(false)
@@ -512,14 +511,15 @@ const EnterpriseMediationReport = () => {
             toast.error(message || 'Something went wrong');
         }
     }
+
     const handleResponse = async (id: string) => {
-        if (!isActiveRef.current) return; // stop if user switched tab/screen
+        if (!isActiveRef.current) return;
 
         try {
             const data: any = await HttpService.CoreApiGet(`case/summary/report/${id}/${caseuuid}/2`);
             const status = data?.data?.body?.status;
 
-            if (!isActiveRef.current) return; // check again to be safe
+            if (!isActiveRef.current) return;
 
             if (status === 0) {
                 setTimeout(() => {
@@ -881,14 +881,14 @@ const EnterpriseMediationReport = () => {
                                     >
                                         Copy
                                     </button>
-                                    <button
+                                    {/* <button
                                         onClick={() => handleDownload(data?.response)}
                                         disabled={buttonDisable}
                                         className={`${!buttonDisable ? 'bg-[#1677FF] hover:bg-[#0A5FFF]' : 'bg-gray-400'
                                             } text-[13px] font-medium text-white py-1.5 px-4 rounded-md transition-all duration-200`}
                                     >
                                         Download
-                                    </button>
+                                    </button> */}
                                 </div>
                                 <div className='markdown-content' ref={markdownRef}>
                                     <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} >
@@ -910,7 +910,7 @@ const EnterpriseMediationReport = () => {
                 </Box>
             </Box>
         </DocumentNavbar>
-    )
-}
+    );
+};
 
-export default EnterpriseMediationReport
+export default EnterpriseMediationReport;
