@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
         define: {
             'process.env': env,
             'global': 'window',
+            'Buffer': 'window.Buffer || []',
         },
     };
 });

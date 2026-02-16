@@ -8,9 +8,14 @@ import { selectError, selectLoading } from "store/slices/file-slice";
 import { useAppDispatch } from "store/store-hooks";
 import colors from "styles/color";
 import { LuFolder, LuPlus, LuLayoutList, LuChartBar, LuArrowRight, LuSparkles, LuMic, LuFileText, LuCircleUser, LuCalendarDays, LuInfo, LuFileSearch, LuClock, LuWrench } from "react-icons/lu";
+import { FiEdit } from "react-icons/fi";
+import { FaRegTrashAlt } from "react-icons/fa";
 import { useNavigate } from "@reach/router";
 import routes from "router/routes";
 import { set_case_uuid } from "store/slices/user-slice";
+import DeleteCase from "pages/mainPage/deleteCase";
+import { toast } from "react-toastify";
+import { useAppSelector } from "store/store-hooks";
 
 // Helper to check if a case is being processed
 const isCaseProcessing = (caseItem: any) => {
@@ -76,9 +81,11 @@ const QuickActionCard = ({ title, subtitle, icon, isPrimary = false, onClick }: 
     </Box>
 );
 
-const ActivityItem = ({ caseUuid, title, time, type, isProcessing }: { caseUuid: string, title: string, time: string, type: string, isProcessing?: boolean }) => {
+const ActivityItem = ({ caseUuid, title, time, type, isProcessing, onEdit, onDelete, caseItem, userType }: { caseUuid: string, title: string, time: string, type: string, isProcessing?: boolean, onEdit: (row: any) => void, onDelete: (id: string, row: any) => void, caseItem: any, userType: string }) => {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const canDelete = (userType === "assistant-user" && caseItem?.userType === 'Assistant Users') ||
+        (["assistant", "admin", "user"].includes(userType));
     console.log({ caseUuid });
 
     return (
@@ -154,6 +161,42 @@ const ActivityItem = ({ caseUuid, title, time, type, isProcessing }: { caseUuid:
                     />
                 </Box>
             </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 2 }}>
+                <Box
+                    onClick={(e) => { e.stopPropagation(); onEdit(caseItem); }}
+                    sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        p: 1,
+                        borderRadius: '6px',
+                        border: '1px solid #E5E7EB',
+                        cursor: isProcessing ? 'not-allowed' : 'pointer',
+                        opacity: isProcessing ? 0.5 : 1,
+                        '&:hover': { bgcolor: isProcessing ? 'transparent' : '#F3F4F6' }
+                    }}
+                >
+                    <FiEdit size={16} color={isProcessing ? "#94a3b8" : "#4B5563"} />
+                </Box>
+                {canDelete && (
+                    <Box
+                        onClick={(e) => { e.stopPropagation(); onDelete(caseUuid, caseItem); }}
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            p: 1,
+                            borderRadius: '6px',
+                            border: '1px solid #E5E7EB',
+                            cursor: isProcessing ? 'not-allowed' : 'pointer',
+                            opacity: isProcessing ? 0.5 : 1,
+                            '&:hover': { bgcolor: isProcessing ? 'transparent' : '#FEE2E2' }
+                        }}
+                    >
+                        <FaRegTrashAlt size={14} color="#EF4444" />
+                    </Box>
+                )}
+            </Box>
         </Box>
     );
 }
@@ -189,6 +232,8 @@ const EnterpriseDashboard = () => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const openMenu = Boolean(anchorEl);
+    const [deletedCase, setDeletedCase] = useState(false);
+    const [selectedCaseId, setSelectedCaseId] = useState("");
 
     const handleMenuClick = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorEl(event.currentTarget);
@@ -196,6 +241,25 @@ const EnterpriseDashboard = () => {
     const handleMenuClose = () => {
         setAnchorEl(null);
     };
+
+    const handleEdit = (row: any) => {
+        if (isCaseProcessing(row)) {
+            toast.warning("Case is currently being processed. Please wait until processing is complete.");
+            return;
+        }
+        navigate(`/edit-case/${row.caseUuid}`);
+    };
+
+    const handleDelete = (id: string, row: any) => {
+        if (isCaseProcessing(row)) {
+            toast.warning("Case is currently being processed. Please wait until processing is complete.");
+            return;
+        }
+        setSelectedCaseId(id);
+        setDeletedCase(true);
+    };
+
+    const { userType } = useAppSelector((state) => state.userReducer.value);
 
     const casesData = useSelector(selectCases);
     const loading = useSelector(selectLoading);
@@ -367,7 +431,7 @@ const EnterpriseDashboard = () => {
                                     title="Analytics"
                                     subtitle="View insights"
                                     icon={<LuChartBar size={22} />}
-                                // onClick={() => navigate(routes.analytics)}
+                                    onClick={() => navigate(routes.kpiAnalytics)}
                                 />
                             </Box>
                         </Box>
@@ -397,6 +461,10 @@ const EnterpriseDashboard = () => {
                                                 time={new Date(caseItem.createdAt).toLocaleDateString()}
                                                 type={activeStatus}
                                                 isProcessing={isProcessing}
+                                                onEdit={handleEdit}
+                                                onDelete={handleDelete}
+                                                caseItem={caseItem}
+                                                userType={userType}
                                             />
                                         );
                                     })
@@ -458,6 +526,13 @@ const EnterpriseDashboard = () => {
                     </Grid>
                 </Grid>
             </Box>
+            {deletedCase && (
+                <DeleteCase
+                    id={selectedCaseId}
+                    emptyId={() => setSelectedCaseId('')}
+                    onClose={() => setDeletedCase(false)}
+                />
+            )}
         </DashboardLayout>
     );
 };

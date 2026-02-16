@@ -259,7 +259,7 @@ const CaseManagementSystem = () => {
                                     }}>
                                         <Box sx={{ display: 'flex', justifyContent: "space-between", alignItems: "center" }}>
                                             Name
-                                            <Button
+                                            {/* <Button
                                                 variant="contained"
                                                 size="small"
                                                 onClick={() => setOpen(true)}
@@ -272,7 +272,7 @@ const CaseManagementSystem = () => {
                                                 }}
                                             >
                                                 Add
-                                            </Button>
+                                            </Button> */}
                                         </Box>
                                     </TableCell>
                                     <TableCell sx={{ fontWeight: 700, color: '#344054', bgcolor: '#F9FAFB', borderBottom: '2px solid #EAECF0' }}>Parties Involved</TableCell>
@@ -476,6 +476,9 @@ const CaseManagementSystem = () => {
                                                 color: '#fff',
                                                 boxShadow: '0 4px 12px rgba(0, 104, 180, 0.15)',
                                                 position: 'relative',
+                                                '& .markdown-content p': { color: '#fff !important' },
+                                                '& .markdown-content li': { color: '#fff !important' },
+                                                '& .markdown-content h1, & .markdown-content h2, & .markdown-content h3': { color: '#fff !important' },
                                                 '&::before': {
                                                     content: '""',
                                                     position: 'absolute',

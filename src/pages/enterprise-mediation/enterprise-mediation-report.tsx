@@ -19,7 +19,6 @@ import { FiUser, FiShield } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { DeleteOutline } from '@mui/icons-material';
 import { BiTrash } from 'react-icons/bi';
-import { truncate } from 'node:fs';
 import Loader from 'components/common/Loader/loader';
 import CaseReportLoading from 'pages/mediation-report/case-report-loading';
 import CaseReportIntroSection from 'pages/mediation-report/case-report-section';
@@ -28,7 +27,7 @@ import { marked } from 'marked';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, IBorderOptions, BorderStyle, ExternalHyperlink } from 'docx';
 import CustomSections from 'components/CustomSection/custom-section';
 import { RoomService } from 'services/roomservice';
-// import CustomSections from 'components/CustomSection/custom-section';
+import "../mediation-report/mediation-report.css"
 
 interface FileItem {
     requestUuid: string;
@@ -190,19 +189,19 @@ const EnterpriseMediationReport = () => {
                     docxContent.push(new Paragraph({
                         children: parseInlineFormatting(line.substring(2)),
                         heading: HeadingLevel.HEADING_1,
-                        spacing: { before: 200, after: 100 },
+                        spacing: { before: 240, after: 120 },
                     }));
                 } else if (line.startsWith('## ')) {
                     docxContent.push(new Paragraph({
                         children: parseInlineFormatting(line.substring(3)),
                         heading: HeadingLevel.HEADING_2,
-                        spacing: { before: 180, after: 90 },
+                        spacing: { before: 220, after: 110 },
                     }));
                 } else if (line.startsWith('### ')) {
                     docxContent.push(new Paragraph({
                         children: parseInlineFormatting(line.substring(4)),
                         heading: HeadingLevel.HEADING_3,
-                        spacing: { before: 160, after: 80 },
+                        spacing: { before: 200, after: 100 },
                     }));
                 } else if (line.startsWith('- ')) {
                     docxContent.push(new Paragraph({
@@ -892,7 +891,7 @@ const EnterpriseMediationReport = () => {
                                     </button>
                                 </div>
                                 <div className='markdown-content' ref={markdownRef}>
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]} >
+                                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} >
                                         {data?.response}
                                     </ReactMarkdown>
                                 </div>
