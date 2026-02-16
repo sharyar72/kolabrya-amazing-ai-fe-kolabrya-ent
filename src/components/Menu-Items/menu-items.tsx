@@ -154,10 +154,11 @@ export const GetMenuItems = () => {
         icon: FaFileAlt,
         route: routes.insuranceReportEdit,
         isTooltip: false,
-        // isNew: true,
+        isNew: true,
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: subscription ? false : true,
+        isStandalone: true,
       },
       {
         name: "Audio Transcription",
@@ -168,6 +169,7 @@ export const GetMenuItems = () => {
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: false,
+        isStandalone: true,
       },
       {
         name: "Doc Assistant",
@@ -178,6 +180,7 @@ export const GetMenuItems = () => {
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: false,
+        isStandalone: true,
       },
 
       {
@@ -209,6 +212,7 @@ export const GetMenuItems = () => {
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: subscription ? false : true,
+        isStandalone: true,
       },
 
       {
@@ -221,16 +225,16 @@ export const GetMenuItems = () => {
         isVisible: userType === "admin",
         subscriptionRequired: subscription ? false : true,
       },
-      {
-        name: "Resource Center",
-        iconSrc: "/images/user-guide.png",
-        icon: FaInfoCircle,
-        onClick: () => window.open('https://www.kolabrya.com/documentation'),
-        isTooltip: false,
-        tooltipTitle: "",
-        isVisible: userType === 'assistant' ? false : true,
-        subscriptionRequired: true,
-      },
+      // {
+      //   name: "Resource Center",
+      //   iconSrc: "/images/user-guide.png",
+      //   icon: FaInfoCircle,
+      //   onClick: () => window.open('https://www.kolabrya.com/documentation'),
+      //   isTooltip: false,
+      //   tooltipTitle: "",
+      //   isVisible: userType === 'assistant' ? false : true,
+      //   subscriptionRequired: true,
+      // },
       {
         name: "Settings",
         iconSrc: "/images/settings.svg",

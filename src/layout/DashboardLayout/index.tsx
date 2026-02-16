@@ -1,4 +1,4 @@
-import { Box, Tooltip, Typography, Divider, IconButton } from "@mui/material";
+import { Box, Tooltip, Typography, Divider, IconButton, Collapse } from "@mui/material";
 import { navigate, useLocation, useNavigate } from "@reach/router";
 // import DefaultModal from "components/common/DefaultModal";
 import { useEffect, useRef, useState } from "react";
@@ -12,6 +12,9 @@ import colors from "styles/color";
 import { projectName } from "utils/functions";
 import CommonModal from "components/common/Modal/common-modal";
 import MenuIcon from '@mui/icons-material/Menu';
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import DefaultModal from "components/common/DefaultModal"; // Re-importing default modal
 import { MainNavbar } from "components/common";
 
@@ -67,6 +70,7 @@ const DashboardLayout = ({
 
   const dispatch = useAppDispatch();
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [isStandaloneOpen, setIsStandaloneOpen] = useState(true);
   const styles = getStyles<StylesClasses>(defaultStyles, customStyles);
 
   // --- END: Search State and Handlers ---
@@ -238,49 +242,65 @@ const DashboardLayout = ({
                 ))}
               </div>
               {/* --- 3. DIVIDER (Hidden when closed) --- */}
-              {/* {!closeSideBar && (
-                 <Divider sx={{ my: 2, borderColor: '#e2e8f0' }} />
-              )} */}
+              {!closeSideBar && (
+                <Divider sx={{ my: 2, borderColor: '#e2e8f0' }} />
+              )}
 
               {/* --- 4. STANDALONE TOOLS HEADER (Hidden when closed) --- */}
-              {/* {!closeSideBar && (
-                <Box sx={{
-                  mb: 1.5,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer'
-                }}>
-                  <Typography variant="caption" sx={{
-                    color: '#64748b',
-                    fontWeight: 600,
-                    fontSize: '11px',
-                    letterSpacing: '0.5px',
-                    textTransform: 'uppercase',
-                    whiteSpace: 'nowrap'
+              {!closeSideBar && (
+                <Box
+                  onClick={() => setIsStandaloneOpen(!isStandaloneOpen)}
+                  sx={{
+                    mb: 1.5,
+                    px: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                    '&:hover': {
+                      opacity: 0.8
+                    }
                   }}>
-                    STANDALONE TOOLS
-                  </Typography>
-                  <KeyboardArrowDownIcon sx={{ fontSize: 16, color: '#64748b' }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <BuildOutlinedIcon sx={{ fontSize: 18, color: '#64748b' }} />
+                    <Typography variant="caption" sx={{
+                      color: '#64748b',
+                      fontWeight: 600,
+                      fontSize: '11px',
+                      letterSpacing: '0.5px',
+                      textTransform: 'uppercase',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      STANDALONE TOOLS
+                    </Typography>
+                  </Box>
+                  {isStandaloneOpen ?
+                    <KeyboardArrowUpIcon sx={{ fontSize: 16, color: '#64748b' }} /> :
+                    <KeyboardArrowDownIcon sx={{ fontSize: 16, color: '#64748b' }} />
+                  }
                 </Box>
-              )} */}
+              )}
 
               {/* --- 5. STANDALONE TOOLS ITEMS --- */}
-              {standaloneItems.map((item, index) => (
-                <Box onClick={() => handleMenuClick(item)} key={index}>
-                  <Menu
-                    menuItems={menuItems}
-                    name={item.name}
-                    isNew={item?.isNew}
-                    imgSrc={item.iconSrc}
-                    icon={item?.icon}
-                    route={item?.route ? item.route : ''}
-                    subscriptionRequired={item?.subscriptionRequired}
-                    onNavigate={handleMenuNavigation}
-                    closeSideBar={closeSideBar} // Pass the state
-                  />
-                </Box>
-              ))}
+              <Collapse in={isStandaloneOpen || closeSideBar}>
+                <div className="p-1 space-y-2">
+                  {standaloneItems.map((item, index) => (
+                    <Box onClick={() => handleMenuClick(item)} key={index}>
+                      <Menu
+                        menuItems={menuItems}
+                        name={item.name}
+                        isNew={item?.isNew}
+                        imgSrc={item.iconSrc}
+                        icon={item?.icon}
+                        route={item?.route ? item.route : ''}
+                        subscriptionRequired={item?.subscriptionRequired}
+                        onNavigate={handleMenuNavigation}
+                        closeSideBar={closeSideBar} // Pass the state
+                      />
+                    </Box>
+                  ))}
+                </div>
+              </Collapse>
 
             </Box>
           </Box>
