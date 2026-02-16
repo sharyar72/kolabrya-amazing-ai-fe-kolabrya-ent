@@ -369,6 +369,10 @@ const ExternalDocument = () => {
 
     }
     const deleteChat = () => {
+        if (buttonDisable) {
+            toast.warning("Cannot clear chat while analysis is in progress.");
+            return;
+        }
         const endPoint = "access/delete-thread/fb9c9ffb-d208-47e3-8115-df4de55cb54c"
         dispatch(delete_loader_status(true))
 
@@ -566,6 +570,22 @@ const ExternalDocument = () => {
         dispatch(concate_status(false));
         getData()
     }, [])
+
+    useEffect(() => {
+        const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+            if (buttonDisable) {
+                const message = "A file operation or analysis is in progress. Refreshing may result in data loss.";
+                event.preventDefault();
+                event.returnValue = message;
+                return message;
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [buttonDisable]);
     const postCitation = async (value?: boolean) => {
         try {
             // Use the provided value or toggle the current state

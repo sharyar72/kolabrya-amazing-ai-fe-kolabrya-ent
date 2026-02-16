@@ -452,6 +452,22 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
         }
     }, [showOldUi, activeTab])
 
+    useEffect(() => {
+        const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+            if (buttonDisable || caidiLoading) {
+                const message = "A file operation or analysis is in progress. Refreshing may result in data loss.";
+                event.preventDefault();
+                event.returnValue = message;
+                return message;
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [buttonDisable, caidiLoading]);
+
 
     const removeFile = (index: number) => {
         dispatch(removeTranscriptFile(index))
@@ -460,6 +476,10 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
 
 
     const deleteChat = () => {
+        if (buttonDisable || caidiLoading) {
+            toast.warning("Cannot clear chat while analysis is in progress.");
+            return;
+        }
         const endPoint = activeTab === "text-enhancement" ? "action/clear" : activeTab === "file-analysis" ? caseuuid ? `analysis/clear/${caseuuid}` : "analysis/clear" : activeTab === "case-visualizer" ? "visuals/clear" : "";
         dispatch(delete_loader_status(true))
 
@@ -1357,6 +1377,10 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
 
 
     const deleteCaidiChat = async (state: number) => {
+        if (buttonDisable || caidiLoading) {
+            toast.warning("Cannot clear chat while analysis is in progress.");
+            return;
+        }
         setCitationText("")
         const response = await HttpService.CoreApiGet(`access/delete-caidi-thread`).then((success) => {
             if (sampleInputRef.current) {

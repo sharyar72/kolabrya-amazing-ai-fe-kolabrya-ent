@@ -20,9 +20,8 @@ export default defineConfig(({ mode }) => {
             },
         },
         define: {
-            'process.env': env,
-            'global': 'window',
-            'Buffer': 'window.Buffer || []',
+            'process.env': JSON.stringify(env),
+            'global': 'globalThis',
         },
     };
 });

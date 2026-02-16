@@ -2,6 +2,7 @@
   "name": "flow-digital-fe",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@babel/traverse": "^7.25.6",
     "@dagrejs/dagre": "^1.0.2",
