@@ -401,7 +401,7 @@ const Home = () => {
     // boxShadow: 24,
     p: 4,
   };
-  console.log({ formattedData });
+
 
   return (
 

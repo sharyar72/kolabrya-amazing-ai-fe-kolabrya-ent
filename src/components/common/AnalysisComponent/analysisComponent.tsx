@@ -346,8 +346,9 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
                     <Box sx={{ display: 'flex', gap: 1.5 }}>
 
                         <button
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium transition-colors ${buttonDisable || caidiLoading ? 'text-gray-400 bg-gray-50 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-50'}`}
+                            disabled={buttonDisable || caidiLoading}
                             onClick={deleteChat}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
                         >
                             <RefreshIcon sx={{ fontSize: 18 }} />
                             Refresh
@@ -418,11 +419,15 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
                         </Box> : null}
 
                         {/* 🔄 Clear Chat Icon */}
-                        <Tooltip title="Clear">
+                        <Tooltip title={buttonDisable || caidiLoading ? "Please wait..." : "Clear"}>
                             <RestartAltIcon
-                                onClick={deleteChat}
+                                onClick={buttonDisable || caidiLoading ? undefined : deleteChat}
                                 fontSize="medium"
-                                sx={{ color: "#ffffff", cursor: "pointer" }}
+                                sx={{
+                                    color: buttonDisable || caidiLoading ? "#cccccc" : "#ffffff",
+                                    cursor: buttonDisable || caidiLoading ? "not-allowed" : "pointer",
+                                    opacity: buttonDisable || caidiLoading ? 0.6 : 1
+                                }}
                             />
                         </Tooltip>
                     </Box>

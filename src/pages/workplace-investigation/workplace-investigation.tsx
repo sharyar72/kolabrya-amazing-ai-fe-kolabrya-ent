@@ -12,30 +12,30 @@ import { continous_summary_status } from "store/slices/user-slice";
 import { useAppDispatch } from "store/store-hooks";
 
 const WorkPlaceInvestigation = () => {
-    const {caseuuid ,currentComponent } = useParams();
+    const { caseuuid, currentComponent } = useParams();
     const [currentComponents, setCurrentComponent] = useState('Document-Assistant');
-    const [isWorkPlace,setisWorkPlace ]= useState(true);
+    const [isWorkPlace, setisWorkPlace] = useState(true);
     const dispatch = useAppDispatch()
-    const [showOldUi,setShowOldUi] = useState(true)
+    const [showOldUi, setShowOldUi] = useState(true)
     const changeComponent = (component: string) => {
         setCurrentComponent(component);
     };
-    const setOldUi = (value:boolean) => {
+    const setOldUi = (value: boolean) => {
         setShowOldUi(value)
     }
-    useEffect(()=>{
+    useEffect(() => {
         dispatch(continous_summary_status(false))
-    },[])
+    }, [])
     const LayoutComponent = caseuuid ? DocumentNavbar : DashboardLayout;
-    const menuItems = caseuuid ? GetDashboardMenuItems() : GetMenuItems();
+    const menuItems = caseuuid ? GetDashboardMenuItems(caseuuid) : GetMenuItems();
     return (
         <LayoutComponent menuItems={menuItems} showAgent={currentComponent === 'Document-Assistant' ? true : false} heading="WorkPlace Investigation">
             <Box>
-                {currentComponent === 'Document-Assistant' ? <DocumentAssistant caseuuid={caseuuid} setOldUi={setOldUi} showOldUi={showOldUi} currentComponent={currentComponent} changeComponent={changeComponent} />  
-                : 
-                currentComponent === 'Report-Assistant' ? <ReportAssistant showOldUi={showOldUi} currentComponent={currentComponent} changeComponent={changeComponent} /> :
-                currentComponent === 'Summary-Analysis' ? <SummaryAnalysis showOldUi={showOldUi} currentComponent={currentComponent} isWorkPlace={isWorkPlace}  changeComponent={changeComponent} /> : 
-                null    
+                {currentComponent === 'Document-Assistant' ? <DocumentAssistant caseuuid={caseuuid} setOldUi={setOldUi} showOldUi={showOldUi} currentComponent={currentComponent} changeComponent={changeComponent} />
+                    :
+                    currentComponent === 'Report-Assistant' ? <ReportAssistant showOldUi={showOldUi} currentComponent={currentComponent} changeComponent={changeComponent} /> :
+                        currentComponent === 'Summary-Analysis' ? <SummaryAnalysis showOldUi={showOldUi} currentComponent={currentComponent} isWorkPlace={isWorkPlace} changeComponent={changeComponent} /> :
+                            null
                 }
             </Box>
         </LayoutComponent>

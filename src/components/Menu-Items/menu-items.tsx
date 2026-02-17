@@ -6,10 +6,11 @@ import { setLibraryCase } from "store/slices/file-slice";
 import { set_case_uuid, set_sidebar_value } from "store/slices/user-slice";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import colors from "styles/color";
-import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaCog, FaUserShield, FaInfoCircle, FaChartLine, FaMapMarkedAlt, FaMagic, FaChartPie, FaFileDownload, FaStethoscope, FaHandHoldingUsd, FaFileContract, FaSearchPlus } from 'react-icons/fa';
-import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph } from "react-icons/md";
+import { FaHome, FaHistory, FaFileAlt, FaMicrophone, FaBook, FaMoneyBillAlt, FaCog, FaUserShield, FaInfoCircle, FaChartLine, FaMapMarkedAlt, FaMagic, FaChartPie, FaFileDownload, FaStethoscope, FaHandHoldingUsd, FaFileContract, FaSearchPlus, FaChartBar } from 'react-icons/fa';
+import { MdOutlineDocumentScanner, MdOutlineDashboard, MdOutlineAutoGraph, MdClose } from "react-icons/md";
 import { HiOutlineDocumentReport } from "react-icons/hi";
 import { LuLibrary } from "react-icons/lu";
+import { VscGraph } from "react-icons/vsc";
 
 export const GetMenuItems = () => {
   const dispatch = useAppDispatch();
@@ -116,15 +117,36 @@ export const GetMenuItems = () => {
       //   subscriptionRequired: false,
       // },
       {
-        name: "Case Library",
+        name: "Dashboard",
         iconSrc: "/images/home.svg",
-        icon: LuLibrary,
+        icon: VscGraph,
         route: routes.home,
         isTooltip: false,
         tooltipTitle: "",
         isVisible: true,
         subscriptionRequired: subscription ? false : true,
       },
+      {
+        name: "Case Library",
+        iconSrc: "/images/home.svg",
+        icon: LuLibrary,
+        route: routes.caseHome,
+        isTooltip: false,
+        tooltipTitle: "",
+        isVisible: true,
+        subscriptionRequired: subscription ? false : true,
+      },
+      {
+        name: "KPI & Analytics",
+        iconSrc: "/images/data-analysis.png",
+        icon: FaChartBar,
+        route: routes.kpiAnalytics,
+        isTooltip: false,
+        tooltipTitle: "",
+        isVisible: true,
+        subscriptionRequired: subscription ? false : true,
+      },
+
 
       {
         name: "Doc Enhancement",
@@ -132,10 +154,11 @@ export const GetMenuItems = () => {
         icon: FaFileAlt,
         route: routes.insuranceReportEdit,
         isTooltip: false,
-        // isNew: true,
+        isNew: true,
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: subscription ? false : true,
+        isStandalone: true,
       },
       {
         name: "Audio Transcription",
@@ -146,6 +169,7 @@ export const GetMenuItems = () => {
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: false,
+        isStandalone: true,
       },
       {
         name: "Doc Assistant",
@@ -156,6 +180,7 @@ export const GetMenuItems = () => {
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: false,
+        isStandalone: true,
       },
 
       {
@@ -187,6 +212,7 @@ export const GetMenuItems = () => {
         tooltipTitle: "",
         isVisible: userType === 'assistant' ? false : true,
         subscriptionRequired: subscription ? false : true,
+        isStandalone: true,
       },
 
       {
@@ -199,16 +225,16 @@ export const GetMenuItems = () => {
         isVisible: userType === "admin",
         subscriptionRequired: subscription ? false : true,
       },
-      {
-        name: "Resource Center",
-        iconSrc: "/images/user-guide.png",
-        icon: FaInfoCircle,
-        onClick: () => window.open('https://www.kolabrya.com/documentation'),
-        isTooltip: false,
-        tooltipTitle: "",
-        isVisible: userType === 'assistant' ? false : true,
-        subscriptionRequired: true,
-      },
+      // {
+      //   name: "Resource Center",
+      //   iconSrc: "/images/user-guide.png",
+      //   icon: FaInfoCircle,
+      //   onClick: () => window.open('https://www.kolabrya.com/documentation'),
+      //   isTooltip: false,
+      //   tooltipTitle: "",
+      //   isVisible: userType === 'assistant' ? false : true,
+      //   subscriptionRequired: true,
+      // },
       {
         name: "Settings",
         iconSrc: "/images/settings.svg",
@@ -240,7 +266,7 @@ export const GetInsuranceItems = () => {
   const menuItems = [
     {
       name: "",
-      iconSrc: "/images/close.svg",
+      icon: MdClose,
       onClick: () => dispatch(set_sidebar_value(false)),
       isTooltip: true,
       tooltipTitle: "Close Sidebar",
@@ -277,9 +303,10 @@ export const GetInsuranceItems = () => {
     color: colors.secondary,
   };
 };
-export const GetDashboardMenuItems = () => {
+export const GetDashboardMenuItems = (overrideCaseUuid?: string) => {
   const dispatch = useAppDispatch();
-  const { userType, caseUuid } = useAppSelector((state) => state.userReducer.value);
+  const { userType, caseUuid: reduxCaseUuid } = useAppSelector((state) => state.userReducer.value);
+  const caseUuid = overrideCaseUuid || reduxCaseUuid;
   const employmentLaw = process.env.REACT_EMPLOYMENT_LAW === 'true'; // Ensure to get the correct boolean value
   const themeColor = colors.secondary;
   const menuItems = [
@@ -317,7 +344,17 @@ export const GetDashboardMenuItems = () => {
       isVisible: true,
       subscriptionRequired: false,
     },
+    {
+      name: "Custom Report",
+      iconSrc: "/images/home.svg",
+      icon: LuLibrary,
+      route: routes.enterpriseMediation?.replace(":caseuuid", caseUuid),
+      isTooltip: false,
+      tooltipTitle: "",
+      isVisible: true,
+      subscriptionRequired: false,
 
+    },
 
     {
       name: "Intelligent Analysis",
@@ -369,7 +406,7 @@ export const GetDashboardMenuItems = () => {
       subscriptionRequired: true,
     },
     {
-      name: "Generate Report",
+      name: "Generate Summary",
       iconSrc: "/images/create.png",
       icon: HiOutlineDocumentReport,
       route: `/generateReport/${caseUuid}`,
@@ -420,9 +457,10 @@ export const GetDashboardMenuItems = () => {
     themeColor: themeColor
   };
 };
-export const GetInsuranceMenuItems = () => {
+export const GetInsuranceMenuItems = (overrideCaseUuid?: string) => {
   const dispatch = useAppDispatch();
-  const { userType, caseUuid, subscriptionType } = useAppSelector((state) => state.userReducer.value);
+  const { userType, caseUuid: reduxCaseUuid, subscriptionType } = useAppSelector((state) => state.userReducer.value);
+  const caseUuid = overrideCaseUuid || reduxCaseUuid;
   const themeColor = colors.secondary;
   const menuItems = [
     // {
