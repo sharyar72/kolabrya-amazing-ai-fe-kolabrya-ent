@@ -186,7 +186,7 @@ const TextEnhancement: React.FC<TextEnhancementProps> = ({ }) => {
     };
 
     const LayoutComponent = caseuuid ? DocumentNavbar : DashboardLayout;
-    const menuItems = caseuuid ? GetDashboardMenuItems() : GetMenuItems();
+    const menuItems = caseuuid ? GetDashboardMenuItems(caseuuid) : GetMenuItems();
 
     return (
         <LayoutComponent menuItems={menuItems}>

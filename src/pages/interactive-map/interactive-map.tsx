@@ -98,28 +98,32 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // ----- Helper Functions -----
   const getPartyDisplayName = (partyId: string, data: any) => {
-    const party = data?.parties?.find((p: any) => p.party_id === partyId);
+    if (!partyId || !data?.parties) return `Party ${partyId || 'Unknown'}`;
+    const party = data.parties.find((p: any) => p?.party_id === partyId);
     return party ? party.display_name : `Party ${partyId}`;
   };
 
   const getPartyBackground = (partyId: string, data: any) => {
-    return data?.parties?.find((p: any) => p.party_id === partyId)?.role_background;
+    if (!partyId || !data?.parties) return undefined;
+    return data.parties.find((p: any) => p?.party_id === partyId)?.role_background;
   };
 
   const getEvidence = (evidenceId: string, data: any) => {
-    return data?.evidence?.find((e: any) => e.evidence_id === evidenceId);
+    if (!evidenceId || !data?.evidence) return null;
+    return data.evidence.find((e: any) => e?.evidence_id === evidenceId);
   }
 
   // --- Modal Detail Generator ---
   const getModalDetails = (type: string, nodeDatum: any) => {
+    if (!nodeDatum || !nodeDatum.details) return null;
     switch (type) {
       case 'allegation':
       case 'incident':
       case 'incident_party_role':
         return {
-          title: nodeDatum.name,
+          title: nodeDatum.name || 'Details',
           type: 'summary',
-          content: nodeDatum.details.summary || nodeDatum.details.description || `Role: ${nodeDatum.details.role}`,
+          content: nodeDatum.details.summary || nodeDatum.details.description || (nodeDatum.details.role ? `Role: ${nodeDatum.details.role}` : ''),
           violations: nodeDatum.details.policy_violations,
           date: nodeDatum.details.date_or_period,
           location: nodeDatum.details.location
@@ -138,7 +142,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // --- Tree Data Construction ---
   const treeData = useMemo(() => {
-    if (!caseData || !caseData.allegations || caseData.allegations.length === 0) {
+    if (!caseData || !caseData.allegations || !Array.isArray(caseData.allegations) || caseData.allegations.length === 0) {
       return { name: "Loading...", children: [] };
     }
 
@@ -146,22 +150,25 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
       name: "Case Map",
       attributes: { type: "root" },
       children: caseData.allegations.map((allegation: any) => {
+        if (!allegation) return null;
         const isAllegationExpanded = expandedAllegations.includes(allegation.allegation_id);
 
-        const filteredIncidents = caseData.incidents.filter((inc: any) => inc.allegation_id === allegation.allegation_id);
+        const filteredIncidents = (caseData.incidents || []).filter((inc: any) => inc?.allegation_id === allegation.allegation_id);
         const canExpandAllegation = filteredIncidents.length > 0;
 
         const incidents = isAllegationExpanded
           ? filteredIncidents
             .map((inc: any) => {
+              if (!inc) return null;
               const isIncidentExpanded = expandedIncidents.includes(inc.incident_id);
 
-              const filteredParties = caseData.incident_parties.filter((ip: any) => ip.incident_id === inc.incident_id);
+              const filteredParties = (caseData.incident_parties || []).filter((ip: any) => ip?.incident_id === inc.incident_id);
               const canExpandIncident = filteredParties.length > 0;
 
               const incidentParties = isIncidentExpanded
                 ? filteredParties
                   .map((ip: any) => {
+                    if (!ip) return null;
 
                     const partyRoleId = `${ip.incident_id}-${ip.party_id}`;
                     const isPartyRoleExpanded = expandedParties.includes(partyRoleId);
@@ -202,7 +209,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                           details: {
                             evidence: ip.evidence_ids?.length > 0 ? getEvidence(ip.evidence_ids[0], caseData) : null,
                             evidenceIds: ip.evidence_ids,
-                            allEvidence: caseData.evidence.filter((e: any) => ip.evidence_ids?.includes(e.evidence_id))
+                            allEvidence: (caseData.evidence || []).filter((e: any) => ip.evidence_ids?.includes(e?.evidence_id))
                           },
                           children: [],
                         },
@@ -216,7 +223,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                     }] : [];
 
                     return {
-                      name: `${ip.role_in_incident.charAt(0).toUpperCase() + ip.role_in_incident.slice(1)}`,
+                      name: `${(ip.role_in_incident || '').charAt(0).toUpperCase() + (ip.role_in_incident || '').slice(1)}`,
                       attributes: {
                         ...ip, // Spread might be too much, but let's be safe with current attributes
                         type: "incident_party_role",
@@ -227,23 +234,23 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                       details: { role: ip.role_in_incident },
                       children: partyNameNode,
                     };
-                  })
+                  }).filter(Boolean)
                 : []
               return {
-                name: inc.title,
+                name: inc.title || 'Untitled Incident',
                 attributes: { type: "incident", id: inc.incident_id, expanded: isIncidentExpanded, canExpand: canExpandIncident },
                 details: inc,
                 children: incidentParties,
               };
-            })
+            }).filter(Boolean)
           : [];
         return {
-          name: allegation.title,
+          name: allegation.title || 'Untitled Allegation',
           attributes: { type: "allegation", id: allegation.allegation_id, expanded: isAllegationExpanded, canExpand: canExpandAllegation },
           details: { summary: allegation.summary, policy_violations: allegation.policy_violations },
           children: incidents,
         };
-      }),
+      }).filter(Boolean),
     };
   }, [expandedAllegations, expandedIncidents, expandedParties, expandedPartyDetails, caseData]);
 
@@ -257,11 +264,11 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
       const { data } = await HttpService.CoreApiGet(`intelligent-map/${caseuuid}`);
 
-      const responseBody = data?.body?.[0];
+      const responseBody = Array.isArray(data?.body) ? data.body[0] : null;
       const actualCaseData = responseBody?.response;
       const status = responseBody?.status; // 0=InProgress, 1=Success, 2=Failed
 
-      setMapStatus(status);
+      setMapStatus(status ?? null);
 
       if (status === 1) {
         // Success
@@ -432,6 +439,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // --- Custom Node Renderer ---
   const renderNode = ({ nodeDatum }: any) => {
+    if (!nodeDatum) return <g></g>;
     const type = nodeDatum.attributes?.type;
     if (type === "root") return <g></g>;
 
@@ -463,7 +471,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
     const handleExpansionClick = (e: React.MouseEvent) => {
       e.stopPropagation();
-      const id = nodeDatum.attributes.id;
+      const id = nodeDatum.attributes?.id;
+      if (!id) return;
       if (isAllegation) {
         setExpandedAllegations((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
       } else if (isIncident) {
@@ -496,6 +505,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
     const { base, detailColor } = getCardStyle();
 
+    const nodeTitle = (nodeDatum.name || "Unknown").toUpperCase();
+
     return (
       <g>
         <foreignObject x={x} y={y} width={width} height={height}>
@@ -516,7 +527,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                 </div>
                 {/* Truncated Title */}
                 <span className="text-xs font-semibold truncate leading-tight block" title={nodeDatum.name}>
-                  {nodeDatum.name.toUpperCase()}
+                  {nodeTitle}
                 </span>
               </div>
 

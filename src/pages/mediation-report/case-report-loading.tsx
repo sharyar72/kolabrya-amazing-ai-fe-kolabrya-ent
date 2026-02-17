@@ -4,7 +4,13 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { IoDocumentTextOutline } from "react-icons/io5";
 import { FiMessageCircle } from "react-icons/fi";
 
-const CaseReportLoading = () => {
+interface CaseReportLoadingProps {
+    isDraft?: boolean;
+}
+
+const CaseReportLoading: React.FC<CaseReportLoadingProps> = ({ isDraft = false }) => {
+    const documentType = "Report";
+
     return (
         <div className="w-full flex flex-col items-center bg-white">
             {/* Inline CSS for animation */}
@@ -31,15 +37,15 @@ const CaseReportLoading = () => {
 
             {/* Heading */}
             <h2 className="text-2xl font-semibold text-gray-900 mb-2 text-center">
-                Generating Your Report<span className="dot-loading"></span>
+                Generating Your {documentType}<span className="dot-loading"></span>
             </h2>
             <p className="text-gray-600 max-w-xl text-center">
-                AI is analyzing your case documents and creating a comprehensive legal report...
+                AI is analyzing your case documents and creating a comprehensive {documentType.toLowerCase()}...
                 {/* <span className="dot-loading"></span> */}
             </p>
 
             {/* Time Indicator */}
-            <div className="w-[80%] mt-6 bg-gray-50 border border-gray-200 rounded-lg px-5 py-3">
+            {/* <div className="w-[80%] mt-6 bg-gray-50 border border-gray-200 rounded-lg px-5 py-3">
                 <div className="flex items-start gap-3">
                     <FiMessageCircle className="text-gray-600 mt-1" />
                     <div>
@@ -51,7 +57,7 @@ const CaseReportLoading = () => {
                         </p>
                     </div>
                 </div>
-            </div>
+            </div> */}
         </div>
     );
 };

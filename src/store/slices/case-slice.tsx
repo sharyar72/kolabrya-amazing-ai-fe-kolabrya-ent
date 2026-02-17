@@ -16,6 +16,7 @@ interface Case {
     caseName: string;
     createdAt: string;
     caseStatus: CaseStatus[];
+    caseType?: string;
     id?: number;
     status?: string;
 }

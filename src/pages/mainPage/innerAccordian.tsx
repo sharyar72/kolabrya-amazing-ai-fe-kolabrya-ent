@@ -2,7 +2,7 @@ import { CircularProgress, Input } from "@mui/material";
 import AllegationEntryForm from "components/AllegationTable/allegation-table";
 import Accordion from "components/common/Accordian/AccordianComponent";
 import UserInput from "components/userInput/userInput";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   MdOutlineQuestionAnswer,
   MdOutlineAssignment,
@@ -20,9 +20,79 @@ import {
   MdOutlineDescription,
   MdOutlineContentPaste,
   MdOutlineFeedback,
+  // MdOutlineArticle,
   MdOutlineArticle,
   MdOutlineHelpCenter
 } from "react-icons/md";
+
+const AnswerInput: React.FC<{
+  question: any;
+  section: any;
+  handleInputChange: any;
+  isEdit: boolean;
+  isRequired?: boolean;
+}> = ({ question, section, handleInputChange, isEdit, isRequired }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const value = question?.response?.answer || "";
+  const isLong = value.length > 250;
+
+  return (
+    <div className="flex-grow flex flex-col justify-end w-full">
+      <Input
+        multiline
+        disableUnderline
+        required={isRequired}
+        type="text"
+        value={value}
+        id={question?.requestUuid}
+        onChange={(e) => handleInputChange(e, section?.requestUuid, question?.requestUuid)}
+        placeholder={question?.placeholder}
+        minRows={question.textArea ? 10 : (isExpanded ? 5 : 1)}
+        maxRows={isExpanded ? 100 : (question.textArea ? 10 : 3)}
+        sx={{
+          width: '100%',
+          backgroundColor: '#F9FAFB',
+          border: '1px solid #E5E7EB',
+          borderRadius: '12px',
+          padding: '16px 20px',
+          fontSize: '14px',
+          color: '#1F2937',
+          lineHeight: '1.6',
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          display: 'flex',
+          alignItems: 'start',
+          '&.Mui-focused': {
+            borderColor: '#0090FF',
+            backgroundColor: '#fff',
+            boxShadow: '0 8px 30px rgba(0, 144, 255, 0.12)',
+            transform: 'translateY(-1px)'
+          },
+          '& .MuiInputBase-input': {
+            padding: 0,
+            overflowY: isExpanded ? 'auto' : (isLong && !question.textArea ? 'hidden' : 'auto'),
+            '&::placeholder': {
+              color: '#9CA3AF',
+              opacity: 0.8
+            }
+          }
+        }}
+      />
+      {isLong && !question.textArea && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsExpanded(!isExpanded);
+          }}
+          className="text-[#3b82f6] hover:text-[#2563eb] text-[12px] font-bold mt-2 self-start transition-colors duration-200"
+        >
+          {isExpanded ? "See Less" : "See More"}
+        </button>
+      )}
+    </div>
+  );
+};
 
 const sectionIcons = [
   <MdOutlineQuestionAnswer />,
@@ -168,61 +238,19 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                   >
                     <span>
                       {isEdit && !(question?.response?.form) ? (
-                        <> <UserInput userInput={question?.queryName} />
-                          {/* {console.log(question, { isEdit }, question?.response?.form)} */}
-
-                        </>
-
-
+                        <UserInput userInput={question?.queryName} />
                       ) : (question?.response?.form || question?.textArea) ? null : (
-                        <>
-                          {question.queryName}
-
-                        </>
-
+                        <span>{question.queryName}</span>
                       )}
                     </span>
                   </label>
                   <div className="flex-grow flex flex-col justify-end">
                     {isEdit && !(question?.response?.form) ? (
-                      <Input
-                        multiline
-                        disableUnderline
-                        type="text"
-                        value={question?.response?.answer}
-                        id={question?.requestUuid}
-                        onChange={(e) =>
-                          handleInputChange(e, section?.requestUuid, question?.requestUuid)
-                        }
-                        rows={question.textArea ? 10 : 0}
-                        placeholder={question?.placeholder}
-                        sx={{
-                          width: '100%',
-                          height: '100%',
-                          backgroundColor: '#F9FAFB',
-                          border: '1px solid #E5E7EB',
-                          borderRadius: '12px',
-                          padding: '16px 20px',
-                          fontSize: '14px',
-                          color: '#1F2937',
-                          lineHeight: '1.6',
-                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                          display: 'flex',
-                          alignItems: 'start',
-                          '&.Mui-focused': {
-                            borderColor: '#0090FF',
-                            backgroundColor: '#fff',
-                            boxShadow: '0 8px 30px rgba(0, 144, 255, 0.12)',
-                            transform: 'translateY(-1px)'
-                          },
-                          '& .MuiInputBase-input': {
-                            height: '100% !important',
-                            '&::placeholder': {
-                              color: '#9CA3AF',
-                              opacity: 0.8
-                            }
-                          }
-                        }}
+                      <AnswerInput
+                        question={question}
+                        section={section}
+                        handleInputChange={handleInputChange}
+                        isEdit={!!isEdit}
                       />
                     ) : (question?.textArea || question?.response?.form) ? (
                       <div className="w-full h-full">
@@ -234,45 +262,12 @@ const DetailAccordion: React.FC<DetailAccordianProps> = ({
                         />
                       </div>
                     ) : (
-                      <Input
-                        multiline
-                        disableUnderline
-                        required={!!section?.required}
-                        type="text"
-                        value={question?.response?.answer}
-                        id={question?.requestUuid}
-                        onChange={(e) =>
-                          handleInputChange(e, section?.requestUuid, question?.requestUuid)
-                        }
-                        placeholder={question?.placeholder}
-                        sx={{
-                          width: '100%',
-                          height: '100%',
-                          backgroundColor: '#F9FAFB',
-                          border: '1px solid #E5E7EB',
-                          borderRadius: '12px',
-                          padding: '16px 20px',
-                          fontSize: '14px',
-                          color: '#1F2937',
-                          lineHeight: '1.6',
-                          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                          display: 'flex',
-                          alignItems: 'start',
-                          '&.Mui-focused': {
-                            borderColor: '#0090FF',
-                            backgroundColor: '#fff',
-                            boxShadow: '0 8px 30px rgba(0, 144, 255, 0.12)',
-                            transform: 'translateY(-1px)'
-                          },
-                          '& .MuiInputBase-input': {
-                            padding: 0,
-                            height: '100% !important',
-                            '&::placeholder': {
-                              color: '#9CA3AF',
-                              opacity: 0.8
-                            }
-                          }
-                        }}
+                      <AnswerInput
+                        question={question}
+                        section={section}
+                        handleInputChange={handleInputChange}
+                        isEdit={!!isEdit}
+                        isRequired={!!section?.required}
                       />
                     )}
                   </div>

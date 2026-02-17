@@ -17,12 +17,77 @@ import { MdOutlineDescription, MdOutlineAssignmentInd, MdOutlineFileUpload, MdIn
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
 import DetailAccordian from 'pages/mainPage/innerAccordian';
-import { IoMdAdd } from 'react-icons/io';
+import { IoMdAdd, IoIosArrowDown } from 'react-icons/io';
 import { LuFileText, LuCircleCheck } from 'react-icons/lu';
 import CloseIcon from '@mui/icons-material/Close';
+import { RoomService } from 'services/roomservice';
+import Input from 'components/form/Input';
 
 const EditCasePage: React.FC = () => {
     const { caseUuid } = useParams();
+
+    const CustomSelect = ({ value, onChange, options, placeholder, label }: any) => {
+        const [isOpen, setIsOpen] = useState(false);
+        const dropdownRef = useRef<HTMLDivElement>(null);
+
+        useEffect(() => {
+            const handleClickOutside = (event: MouseEvent) => {
+                if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                    setIsOpen(false);
+                }
+            };
+            document.addEventListener("mousedown", handleClickOutside);
+            return () => document.removeEventListener("mousedown", handleClickOutside);
+        }, []);
+
+        return (
+            <div className="relative w-full" ref={dropdownRef}>
+                <style>{`
+                    .custom-select-scrollbar::-webkit-scrollbar {
+                        width: 6px;
+                    }
+                    .custom-select-scrollbar::-webkit-scrollbar-track {
+                        background: transparent;
+                    }
+                    .custom-select-scrollbar::-webkit-scrollbar-thumb {
+                        background: #e2e8f0;
+                        border-radius: 10px;
+                    }
+                    .custom-select-scrollbar::-webkit-scrollbar-thumb:hover {
+                        background: #cbd5e1;
+                    }
+                `}</style>
+                <div
+                    onClick={() => setIsOpen(!isOpen)}
+                    className={`w-full bg-[#f8fafc] border ${isOpen ? 'border-[#3b82f6] bg-white ring-4 ring-blue-50/50' : 'border-[#e2e8f0]'} rounded-[10px] p-[12px_16px] text-[14px] flex items-center justify-between cursor-pointer transition-all duration-300 hover:border-[#cbd5e1]`}
+                >
+                    <span className={value ? "text-[#334155]" : "text-[#94a3b8]"}>
+                        {value || placeholder || `Select ${label}`}
+                    </span>
+                    <IoIosArrowDown className={`text-lg text-[#94a3b8] transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#3b82f6]' : ''}`} />
+                </div>
+
+                {isOpen && (
+                    <div className="absolute z-50 w-full mt-2 bg-white border border-[#e2e8f0] rounded-[12px] shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+                        <div className="max-h-[220px] overflow-y-auto custom-select-scrollbar p-1.5">
+                            {options?.map((opt: string) => (
+                                <div
+                                    key={opt}
+                                    onClick={() => {
+                                        onChange(opt);
+                                        setIsOpen(false);
+                                    }}
+                                    className={`px-4 py-2.5 text-[14px] rounded-[8px] cursor-pointer transition-colors ${value === opt ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-[#334155] hover:bg-[#f8fafc]'}`}
+                                >
+                                    {opt}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    };
     const [fileData, setFileData] = useState<FileDataDetail[]>([]);
     const [initialCaseData, setInitialCaseData] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -39,6 +104,8 @@ const EditCasePage: React.FC = () => {
     const [accordianLoader, setAccordianLoader] = useState(false);
     const [files, setFiles] = useState<(File[] | undefined)[]>([]);
     const [casefilesData, setCasefilesData] = useState<any[]>([]);
+    const [investigationPrompts, setInvestigationPrompts] = useState<any[]>([]);
+    const [basicCaseInfo, setBasicCaseInfo] = useState<Record<string, any>>({});
     const fileInputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const fileLimit = Number(import.meta.env.VITE_FILE_LIMIT);
 
@@ -61,6 +128,36 @@ const EditCasePage: React.FC = () => {
             setAccordianLoader(false);
         }
     }, []);
+
+    const getInvestigationPrompts = useCallback(async () => {
+        try {
+            const response = await RoomService.GetInvestigationPrompts();
+            let prompt = JSON.parse(response?.data?.body[0]?.prompt);
+
+            const enhancedPrompt = prompt.map((p: any) => {
+                if (p.key === 'caseName') return { ...p, placeholder: 'e.g., Carrie Cousins Workplace Investigation' };
+                if (p.key === 'caseNumber') return { ...p, placeholder: 'e.g., INV-2024-001' };
+                if (p.key === 'location') return { ...p, placeholder: 'e.g., New York Office' };
+                if (p.key === 'department') return { ...p, placeholder: 'e.g., Sales' };
+                if (p.key === 'intakeMethod') return { ...p, placeholder: 'How was this matter brought to your attention?' };
+                return p;
+            });
+
+            setInvestigationPrompts(enhancedPrompt);
+        } catch (error) {
+            console.error("Error fetching investigation prompts:", error);
+        }
+    }, []);
+
+    const handleBasicInfoChange = (key: string, value: any) => {
+        setBasicCaseInfo((prev) => ({
+            ...prev,
+            [key]: value
+        }));
+        if (key === 'caseName') {
+            setCaseName(value);
+        }
+    };
 
     // File handling functions (exact same as manual-add-case)
     const isFileTypeAllowed = (file: File): boolean => {
@@ -204,6 +301,7 @@ const EditCasePage: React.FC = () => {
             toast.error("Slash (/) character is not allowed.");
         } else {
             setCaseName(value);
+            setBasicCaseInfo(prev => ({ ...prev, caseName: value }));
         }
     };
 
@@ -308,7 +406,20 @@ const EditCasePage: React.FC = () => {
                     setCaseName(caseData.caseName || '');
                     setAssignees(caseData.assignees || ['']);
 
-                    // Populate query data if available - transform the nested structure to flat array
+                    // Populate basicCaseInfo
+                    const initialBasicInfo: Record<string, any> = {};
+                    // Use caseData fields directly
+                    initialBasicInfo.caseName = caseData.caseName || "";
+                    initialBasicInfo.caseNumber = caseData.caseNumber || "";
+                    initialBasicInfo.location = caseData.location || "";
+                    initialBasicInfo.department = caseData.department || "";
+                    initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
+                    initialBasicInfo.dateReceived = caseData.dateReceived || "";
+                    initialBasicInfo.caseType = caseData.caseType || "";
+
+                    setBasicCaseInfo(initialBasicInfo);
+
+                    // Populate query data if available
                     if (caseData.caseQuery) {
                         const flatQueryData: any[] = [];
                         caseData.caseQuery.forEach((section: any) => {
@@ -400,6 +511,23 @@ const EditCasePage: React.FC = () => {
     }, [caseUuid, initialCaseData?.userType, getCaseDetails, dispatch]);
 
     const allRequiredFieldsFilled = useCallback(() => {
+        // Check dynamic investigation prompts for required fields in basic info
+        const missingBasicField = investigationPrompts.find(prompt => {
+            if (prompt.required) {
+                const value = basicCaseInfo[prompt.key];
+                return !value || (typeof value === 'string' && value.trim() === "");
+            }
+            return false;
+        });
+
+        if (missingBasicField) {
+            toast.error(`${missingBasicField.label} is required`);
+            setActiveSection('case-name');
+            const element = (window as any).document.getElementById(`section-case-name`);
+            if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+            return false;
+        }
+
         // Iterate through accordionData to check for missing answers in required sections
         const missingField = accordionData?.reduce((found: any, section: any) => {
             if (found) return found;
@@ -524,6 +652,7 @@ const EditCasePage: React.FC = () => {
                 // STEP 1: Update Case basic info
                 const updatePayload = {
                     caseName,
+                    ...basicCaseInfo,
                     caseQueries: queryData,
                     ...(userType === 'assistant' && { assignees: validAssignees })
                 };
@@ -614,8 +743,9 @@ const EditCasePage: React.FC = () => {
             getCaseDetails();
         }
         getFileData();
-        getQueryData(); // Always load query data, will be used only for manual cases
-    }, [caseUuid, getCaseDetails, getFileData, getQueryData]);
+        getQueryData();
+        getInvestigationPrompts();
+    }, [caseUuid, getCaseDetails, getFileData, getQueryData, getInvestigationPrompts]);
 
     const headerRef = useRef<HTMLDivElement>(null);
 
@@ -631,7 +761,7 @@ const EditCasePage: React.FC = () => {
 
     // Generate sidebar items based on accordion data (exact same as manual-add-case)
     const sidebarItems = [
-        { id: "case-name", title: "Name your case", required: true },
+        { id: "case-name", title: "Basic Case Information", required: true },
         ...(userType === "assistant"
             ? [{ id: "assignee-name", title: "Assignee Name", required: true }]
             : []),
@@ -760,23 +890,96 @@ const EditCasePage: React.FC = () => {
                             {/* Main Scrollable Content */}
                             <div className='flex-1 overflow-y-auto bg-gray-50/30' id="parent-container">
                                 <div className="max-w-5xl mx-auto p-8 pt-10 space-y-8">
-                                    {/* 1. Case Name Section */}
-                                    <Box className='p-8 mx-4 bg-white rounded-lg w border border-gray-100 shadow-sm transition-all' id="section-case-name">
+                                    {/* 1. Basic Case Information Section */}
+                                    <Box className='p-8 mx-4 bg-white rounded-lg border border-gray-100 shadow-sm transition-all' id="section-case-name">
                                         <div className="flex items-center gap-3 mb-6">
                                             <div className="p-2.5 bg-blue-50 rounded-xl">
                                                 <MdOutlineDescription className="text-blue-500 text-xl" />
                                             </div>
-                                            <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Name your case</h3>
+                                            <h3 className='font-bold text-xl text-gray-800 tracking-tight'>Basic Case Information</h3>
                                             <Chip label="Required" size="small" sx={{ bgcolor: '#800000', color: 'white', fontWeight: 700, borderRadius: '6px', height: '22px' }} />
                                         </div>
-                                        <div className='w-full'>
-                                            <input
-                                                placeholder='Enter Your Case Name'
-                                                value={caseName}
-                                                onChange={handleChange}
-                                                className='w-full rounded-xl border-gray-200 p-4 border focus:border-blue-500 focus:ring-4 focus:ring-blue-50/50 outline-none transition-all text-[15px] font-medium placeholder:text-gray-400'
-                                            />
+
+                                        <div className={`grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mx-auto w-full py-4`}>
+                                            {investigationPrompts.length > 0 ? (
+                                                investigationPrompts.map((prompt: any) => (
+                                                    <div key={prompt.key} className={`flex flex-col ${prompt.key === 'caseType' ? 'col-span-full' : ''}`}>
+                                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                            {prompt.label} {prompt.required && <span className="text-[#3b82f6] ml-0.5">*</span>}
+                                                        </label>
+                                                        {prompt.type === 'dropdown' ? (
+                                                            <CustomSelect
+                                                                value={basicCaseInfo[prompt.key] || ""}
+                                                                onChange={(val: string) => handleBasicInfoChange(prompt.key, val)}
+                                                                options={prompt.options}
+                                                                placeholder={prompt.placeholder}
+                                                                label={prompt.label}
+                                                            />
+                                                        ) : (
+                                                            <Input
+                                                                name={prompt.key}
+                                                                fullWidth
+                                                                disableUnderline
+                                                                type={prompt.type === 'date' ? 'date' : 'text'}
+                                                                placeholder={prompt.placeholder || `Enter ${prompt.label}`}
+                                                                value={basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "")}
+                                                                onChange={(e) => handleBasicInfoChange(prompt.key, (e as any).target.value)}
+                                                                sx={{
+                                                                    backgroundColor: '#f8fafc',
+                                                                    border: '1px solid #e2e8f0',
+                                                                    borderRadius: '10px',
+                                                                    padding: '8px 16px',
+                                                                    fontSize: '14px',
+                                                                    color: '#334155',
+                                                                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                                    '&:hover': {
+                                                                        borderColor: '#cbd5e1',
+                                                                        backgroundColor: '#f1f5f9'
+                                                                    },
+                                                                    '&.Mui-focused': {
+                                                                        borderColor: '#3b82f6',
+                                                                        backgroundColor: '#fff',
+                                                                        boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                                    },
+                                                                    '& input::placeholder': {
+                                                                        color: '#94a3b8',
+                                                                        opacity: 1
+                                                                    }
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <div className="col-span-full">
+                                                    <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                        Case Name <span className="text-[#3b82f6]">*</span>
+                                                    </label>
+                                                    <Input
+                                                        name='caseName'
+                                                        fullWidth
+                                                        disableUnderline
+                                                        placeholder='Enter Your Case Name'
+                                                        value={caseName}
+                                                        onChange={e => handleChange(e as any)}
+                                                        sx={{
+                                                            backgroundColor: '#f8fafc',
+                                                            border: '1px solid #e2e8f0',
+                                                            borderRadius: '10px',
+                                                            padding: '8px 16px',
+                                                            fontSize: '14px',
+                                                            transition: 'all 0.2s',
+                                                            '&.Mui-focused': {
+                                                                borderColor: '#3b82f6',
+                                                                backgroundColor: '#fff',
+                                                                boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                            }
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
+
                                         <div className="mt-4 flex items-start gap-2 text-gray-500 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
                                             <MdInfoOutline className="text-gray-400 mt-0.5 flex-shrink-0" />
                                             <p className="text-[13px] leading-relaxed text-left">

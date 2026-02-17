@@ -149,7 +149,7 @@ const GenerateReport: React.FC<GenerateReportProps> = ({ handleReportEdit, onClo
 
   return (
     <div>
-      <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+      <DocumentNavbar menuItems={GetDashboardMenuItems(caseUuid)}>
         <Box>
 
           {step === 1 && (
