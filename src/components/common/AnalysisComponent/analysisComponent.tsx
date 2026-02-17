@@ -348,7 +348,7 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
                         <button
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium transition-colors ${buttonDisable || caidiLoading ? 'text-gray-400 bg-gray-50 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-50'}`}
                             disabled={buttonDisable || caidiLoading}
-                            onClick={buttonDisable || caidiLoading ? undefined : () => window.location.reload()}
+                            onClick={deleteChat}
                         >
                             <RefreshIcon sx={{ fontSize: 18 }} />
                             Refresh

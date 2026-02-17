@@ -98,28 +98,32 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // ----- Helper Functions -----
   const getPartyDisplayName = (partyId: string, data: any) => {
-    const party = data?.parties?.find((p: any) => p.party_id === partyId);
+    if (!partyId || !data?.parties) return `Party ${partyId || 'Unknown'}`;
+    const party = data.parties.find((p: any) => p?.party_id === partyId);
     return party ? party.display_name : `Party ${partyId}`;
   };
 
   const getPartyBackground = (partyId: string, data: any) => {
-    return data?.parties?.find((p: any) => p.party_id === partyId)?.role_background;
+    if (!partyId || !data?.parties) return undefined;
+    return data.parties.find((p: any) => p?.party_id === partyId)?.role_background;
   };
 
   const getEvidence = (evidenceId: string, data: any) => {
-    return data?.evidence?.find((e: any) => e.evidence_id === evidenceId);
+    if (!evidenceId || !data?.evidence) return null;
+    return data.evidence.find((e: any) => e?.evidence_id === evidenceId);
   }
 
   // --- Modal Detail Generator ---
   const getModalDetails = (type: string, nodeDatum: any) => {
+    if (!nodeDatum || !nodeDatum.details) return null;
     switch (type) {
       case 'allegation':
       case 'incident':
       case 'incident_party_role':
         return {
-          title: nodeDatum.name,
+          title: nodeDatum.name || 'Details',
           type: 'summary',
-          content: nodeDatum.details.summary || nodeDatum.details.description || `Role: ${nodeDatum.details.role}`,
+          content: nodeDatum.details.summary || nodeDatum.details.description || (nodeDatum.details.role ? `Role: ${nodeDatum.details.role}` : ''),
           violations: nodeDatum.details.policy_violations,
           date: nodeDatum.details.date_or_period,
           location: nodeDatum.details.location
@@ -138,7 +142,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // --- Tree Data Construction ---
   const treeData = useMemo(() => {
-    if (!caseData || !caseData.allegations || caseData.allegations.length === 0) {
+    if (!caseData || !caseData.allegations || !Array.isArray(caseData.allegations) || caseData.allegations.length === 0) {
       return { name: "Loading...", children: [] };
     }
 
@@ -146,22 +150,25 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
       name: "Case Map",
       attributes: { type: "root" },
       children: caseData.allegations.map((allegation: any) => {
+        if (!allegation) return null;
         const isAllegationExpanded = expandedAllegations.includes(allegation.allegation_id);
 
-        const filteredIncidents = caseData.incidents.filter((inc: any) => inc.allegation_id === allegation.allegation_id);
+        const filteredIncidents = (caseData.incidents || []).filter((inc: any) => inc?.allegation_id === allegation.allegation_id);
         const canExpandAllegation = filteredIncidents.length > 0;
 
         const incidents = isAllegationExpanded
           ? filteredIncidents
             .map((inc: any) => {
+              if (!inc) return null;
               const isIncidentExpanded = expandedIncidents.includes(inc.incident_id);
 
-              const filteredParties = caseData.incident_parties.filter((ip: any) => ip.incident_id === inc.incident_id);
+              const filteredParties = (caseData.incident_parties || []).filter((ip: any) => ip?.incident_id === inc.incident_id);
               const canExpandIncident = filteredParties.length > 0;
 
               const incidentParties = isIncidentExpanded
                 ? filteredParties
                   .map((ip: any) => {
+                    if (!ip) return null;
 
                     const partyRoleId = `${ip.incident_id}-${ip.party_id}`;
                     const isPartyRoleExpanded = expandedParties.includes(partyRoleId);
@@ -202,7 +209,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                           details: {
                             evidence: ip.evidence_ids?.length > 0 ? getEvidence(ip.evidence_ids[0], caseData) : null,
                             evidenceIds: ip.evidence_ids,
-                            allEvidence: caseData.evidence.filter((e: any) => ip.evidence_ids?.includes(e.evidence_id))
+                            allEvidence: (caseData.evidence || []).filter((e: any) => ip.evidence_ids?.includes(e?.evidence_id))
                           },
                           children: [],
                         },
@@ -216,7 +223,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                     }] : [];
 
                     return {
-                      name: `${ip.role_in_incident.charAt(0).toUpperCase() + ip.role_in_incident.slice(1)}`,
+                      name: `${(ip.role_in_incident || '').charAt(0).toUpperCase() + (ip.role_in_incident || '').slice(1)}`,
                       attributes: {
                         ...ip, // Spread might be too much, but let's be safe with current attributes
                         type: "incident_party_role",
@@ -227,23 +234,23 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                       details: { role: ip.role_in_incident },
                       children: partyNameNode,
                     };
-                  })
+                  }).filter(Boolean)
                 : []
               return {
-                name: inc.title,
+                name: inc.title || 'Untitled Incident',
                 attributes: { type: "incident", id: inc.incident_id, expanded: isIncidentExpanded, canExpand: canExpandIncident },
                 details: inc,
                 children: incidentParties,
               };
-            })
+            }).filter(Boolean)
           : [];
         return {
-          name: allegation.title,
+          name: allegation.title || 'Untitled Allegation',
           attributes: { type: "allegation", id: allegation.allegation_id, expanded: isAllegationExpanded, canExpand: canExpandAllegation },
           details: { summary: allegation.summary, policy_violations: allegation.policy_violations },
           children: incidents,
         };
-      }),
+      }).filter(Boolean),
     };
   }, [expandedAllegations, expandedIncidents, expandedParties, expandedPartyDetails, caseData]);
 
@@ -257,11 +264,11 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
       const { data } = await HttpService.CoreApiGet(`intelligent-map/${caseuuid}`);
 
-      const responseBody = data?.body?.[0];
+      const responseBody = Array.isArray(data?.body) ? data.body[0] : null;
       const actualCaseData = responseBody?.response;
       const status = responseBody?.status; // 0=InProgress, 1=Success, 2=Failed
 
-      setMapStatus(status);
+      setMapStatus(status ?? null);
 
       if (status === 1) {
         // Success
@@ -368,7 +375,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
   // 1. Status 0: Processing UI
   if (mapStatus === 0) {
     return (
-      <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
+      <DocumentNavbar menuItems={GetDashboardMenuItems()}>
         <div className="flex flex-col items-center justify-center h-[75vh] bg-gray-50 p-10">
           <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md border border-gray-100">
             {/* Spinner */}
@@ -395,7 +402,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
   // 2. Status 2: Failed UI
   if (mapStatus === 2) {
     return (
-      <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
+      <DocumentNavbar menuItems={GetDashboardMenuItems()}>
         <div className="flex flex-col items-center justify-center h-[75vh] bg-gray-50">
           <div className="text-center p-8 bg-white rounded-xl shadow-lg border border-red-100 max-w-lg">
             <div className="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100">
@@ -414,14 +421,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // 3. Generic Loading (Initial fetch only)
   if (loader) {
-    return <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
+    return <DocumentNavbar menuItems={GetDashboardMenuItems()}>
       <div className="p-10 text-center text-lg text-gray-600 font-semibold">Loading Case Map...</div>
     </DocumentNavbar>;
   }
 
   // 4. Error State (Generic) or Empty Data
   if (error || !caseData || !caseData.allegations || caseData.allegations.length === 0) {
-    return <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
+    return <DocumentNavbar menuItems={GetDashboardMenuItems()}>
       <div className="p-10 text-center">
         <div className="text-lg font-semibold text-red-600">{error || "No data found to build the case map."}</div>
         <p className="text-sm text-gray-500 mt-2">Create a new case to try out this new feature.</p>
@@ -432,6 +439,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
   // --- Custom Node Renderer ---
   const renderNode = ({ nodeDatum }: any) => {
+    if (!nodeDatum) return <g></g>;
     const type = nodeDatum.attributes?.type;
     if (type === "root") return <g></g>;
 
@@ -463,7 +471,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
     const handleExpansionClick = (e: React.MouseEvent) => {
       e.stopPropagation();
-      const id = nodeDatum.attributes.id;
+      const id = nodeDatum.attributes?.id;
+      if (!id) return;
       if (isAllegation) {
         setExpandedAllegations((prev) => prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]);
       } else if (isIncident) {
@@ -496,6 +505,8 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
 
     const { base, detailColor } = getCardStyle();
 
+    const nodeTitle = (nodeDatum.name || "Unknown").toUpperCase();
+
     return (
       <g>
         <foreignObject x={x} y={y} width={width} height={height}>
@@ -516,7 +527,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
                 </div>
                 {/* Truncated Title */}
                 <span className="text-xs font-semibold truncate leading-tight block" title={nodeDatum.name}>
-                  {nodeDatum.name.toUpperCase()}
+                  {nodeTitle}
                 </span>
               </div>
 
@@ -643,7 +654,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = () => {
   console.log({ caseData });
 
   return (
-    <DocumentNavbar menuItems={GetDashboardMenuItems(caseuuid)}>
+    <DocumentNavbar menuItems={GetDashboardMenuItems()}>
       <div className="p-4 bg-gray-50 h-[75vh] relative overflow-y-auto">
         <h2 className="text-xl font-bold mb-4 text-gray-800">Case Investigation Map</h2>
 
