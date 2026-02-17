@@ -13,6 +13,11 @@
 
   <link rel="apple-touch-icon" href="/logo192.png" />
   <link rel="manifest" href="/manifest.json" />
+  <script>
+    if (typeof global === 'undefined') {
+      window.global = window;
+    }
+  </script>
   <title>Kolabrya - AI</title>
 </head>
 

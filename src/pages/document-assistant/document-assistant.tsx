@@ -132,10 +132,10 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
     const settingCaidiPrompt = (value: string) => {
         setCaidiPrompt(value)
     }
-    
 
-    console.log({selectedFiles});
-    
+
+    console.log({ selectedFiles });
+
     const waitForDelay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
     useEffect(() => {
@@ -330,7 +330,7 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
     const loadingRef = useRef<HTMLDivElement>(null);
     const caidiChatContainerRef = useRef<HTMLDivElement | null>(null);
     const caidiLoadingRef = useRef<HTMLDivElement | null>(null);
-   
+
     const scrollToBottom = () => {
         if (chatContainerRef.current) {
             const lastMessage = chatContainerRef.current.lastElementChild;
@@ -416,9 +416,9 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
     }, [])
     const [defaulyChatPrompts, setdefaulyChatPrompts] = useState<ChatPrompt[]>([])
     useEffect(() => {
-        if (activeTab === "text-enhancement") {
-            dispatch(setLibraryCase([]));
-        }
+        // if (activeTab === "text-enhancement") {
+        //     dispatch(setLibraryCase([]));
+        // }
         if (showOldUi) {
             getData()
             setStreamingText(false)
@@ -452,6 +452,22 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
         }
     }, [showOldUi, activeTab])
 
+    useEffect(() => {
+        const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+            if (buttonDisable || caidiLoading) {
+                const message = "A file operation or analysis is in progress. Refreshing may result in data loss.";
+                event.preventDefault();
+                event.returnValue = message;
+                return message;
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [buttonDisable, caidiLoading]);
+
 
     const removeFile = (index: number) => {
         dispatch(removeTranscriptFile(index))
@@ -460,6 +476,10 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
 
 
     const deleteChat = () => {
+        if (buttonDisable || caidiLoading) {
+            toast.warning("Cannot clear chat while analysis is in progress.");
+            return;
+        }
         const endPoint = activeTab === "text-enhancement" ? "action/clear" : activeTab === "file-analysis" ? caseuuid ? `analysis/clear/${caseuuid}` : "analysis/clear" : activeTab === "case-visualizer" ? "visuals/clear" : "";
         dispatch(delete_loader_status(true))
 
@@ -653,7 +673,7 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
             handleSubmissionError?.(err);
         }
     };
-  const handleFormSubmission = async (
+    const handleFormSubmission = async (
         formData: FormData | any
     ) => {
         try {
@@ -703,7 +723,7 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
     }, [chatData]);
 
 
-  
+
 
 
 
@@ -1357,6 +1377,10 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
 
 
     const deleteCaidiChat = async (state: number) => {
+        if (buttonDisable || caidiLoading) {
+            toast.warning("Cannot clear chat while analysis is in progress.");
+            return;
+        }
         setCitationText("")
         const response = await HttpService.CoreApiGet(`access/delete-caidi-thread`).then((success) => {
             if (sampleInputRef.current) {
@@ -1431,18 +1455,18 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
                                     boxShadow: "rgba(99, 99, 99, 0.2) 0px 2px 8px 0px",
                                 }}
                             >
-                                    <Box className="rounded-tl-md rounded-tr-md flex justify-between" sx={{
+                                <Box className="rounded-tl-md rounded-tr-md flex justify-between" sx={{
                                     bgcolor: colors.secondary,
                                     position: "sticky",
                                     width: "100%",
                                     top: 0,
                                     left: 0,
-                                    padding:  "15px 10px ",
+                                    padding: "15px 10px ",
                                     mb: "15px",
                                     zIndex: 5,
                                     color: "white"
                                 }}>
-                                Case Analysis
+                                    Case Analysis
 
 
                                 </Box>

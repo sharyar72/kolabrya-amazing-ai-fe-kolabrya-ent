@@ -1,7 +1,13 @@
 import React, { useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
+import { Buffer } from 'buffer/';
 import "./index.css";
+
+if (typeof window !== 'undefined') {
+  window.Buffer = window.Buffer || Buffer;
+}
+
 
 // import reportWebVitals from './reportWebVitals';
 
@@ -11,9 +17,9 @@ const RootComponent = () => {
   useEffect(() => { // Move useEffect inside a component
     if (import.meta.env.VITE_NODE_ENV === "production") {
       console.clear();
-      console.log = () => {};
-      console.warn = () => {};
-      console.error = () => {};
+      console.log = () => { };
+      console.warn = () => { };
+      console.error = () => { };
     }
   }, []);
 

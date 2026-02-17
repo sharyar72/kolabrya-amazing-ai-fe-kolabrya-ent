@@ -72,7 +72,10 @@ const routes = {
   billingDetails: "/billing/detail",
   aiCaseCreation: '/ai-case-creation',
   addCase: '/add-case/:caseuuid',
-  editCase: '/edit-case/:caseUuid'
+  editCase: '/edit-case/:caseUuid',
+  manualCaseCreation: '/manual-case-creation',
+  enterpriseMediation: '/enterprise-mediation/:caseuuid',
+  kpiAnalytics: '/kpi-analytics'
 };
 
 export default routes;

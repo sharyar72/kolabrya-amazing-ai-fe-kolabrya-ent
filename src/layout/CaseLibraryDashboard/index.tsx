@@ -14,7 +14,8 @@ import routes from "router/routes";
 // --- Type definitions (no changes here) ---
 type MenuItem = {
     name: string;
-    iconSrc: string;
+    iconSrc: string; // Keeping for backward compatibility if needed, but we'll use icon
+    icon?: React.ElementType;
     route?: string;
     isTooltip: boolean;
     tooltipTitle: string;
@@ -132,11 +133,7 @@ const DocumentNavbar: React.FC<DocumentNavbarProps> = ({ menuItems, children, is
                                         }`}
                                     title={isDisabled ? "Processing in progress..." : item.tooltipTitle}
                                 >
-                                    <img
-                                        src={item.iconSrc}
-                                        alt={item.name}
-                                        className={`w-4 h-4 transition-all group-hover:invert group-hover:brightness-200 ${isDisabled ? "opacity-40" : ""}`}
-                                    />
+                                    {item.icon && <item.icon className={`w-4 h-4 transition-all ${isDisabled ? "opacity-40" : ""}`} />}
                                     <span className="text-sm font-medium">{item.name}</span>
                                 </button>
                             );
@@ -176,12 +173,7 @@ const DocumentNavbar: React.FC<DocumentNavbarProps> = ({ menuItems, children, is
                                                         : 'text-gray-700 hover:bg-gray-100 hover:text-[#003864]'
                                                         }`}
                                                 >
-                                                    <img
-                                                        src={item.iconSrc}
-                                                        alt={item.name}
-                                                        className={`w-4 h-4 transition-all ${isActive ? "invert-[0.8] sepia-[1] hue-rotate-[190deg] brightness-[0.8] contrast-[1.2]" : ""
-                                                            }`}
-                                                    />
+                                                    {item.icon && <item.icon className={`w-4 h-4 transition-all ${isActive ? "text-blue-500" : ""}`} />}
                                                     <span>{item.name}</span>
                                                 </button>
                                             );

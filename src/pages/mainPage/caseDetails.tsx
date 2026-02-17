@@ -66,18 +66,18 @@ const CaseDetails = () => {
     }, [])
 
     return (
-        <DocumentNavbar menuItems={GetDashboardMenuItems()}>
+        <DocumentNavbar menuItems={GetDashboardMenuItems(caseUuid)}>
             <DashboardLayoutCard title="Save Responses">
                 <div>
                     <div className="bg-white flex flex-col gap-5 pb-4 pt-5 sm:p-6 sm:pb-4">
                         <p className='font-semibold pb-2'>Case Name : <span className='capitalize'>
-                        {rowDetail?.caseName}
-                            </span></p>
+                            {rowDetail?.caseName}
+                        </span></p>
 
 
                         {rowDetail?.caseSummary ?
-                        <p className='font-semibold pb-2'>Case Summary : <span>
-                        {rowDetail?.caseSummary}
+                            <p className='font-semibold pb-2'>Case Summary : <span>
+                                {rowDetail?.caseSummary}
                             </span></p> : null}
                         <p className='font-semibold pb-2'>Saved Responses:</p>
 

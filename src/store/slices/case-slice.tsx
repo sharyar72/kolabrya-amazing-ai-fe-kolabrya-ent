@@ -6,11 +6,19 @@ import { CaseService } from '../../services/caseService';
 import { AppThunk } from 'store/store-hooks';
 import { toast } from 'react-toastify';
 
+interface CaseStatus {
+    caseType: string;
+    status: boolean;
+}
+
 interface Case {
-    id: number;
+    caseUuid: string;
     caseName: string;
     createdAt: string;
-    status: string;
+    caseStatus: CaseStatus[];
+    caseType?: string;
+    id?: number;
+    status?: string;
 }
 
 interface CasesState {
@@ -145,7 +153,7 @@ export const selectAudioError = (state: RootState) => state.audioCase.audioError
 export const fetchAudioCase = (): AppThunk => async (dispatch) => {
     dispatch(setAudioLoading(true));
     try {
-        
+
         // 👈 yahan safe hai
         const response = await CaseService.getAllAudioCases();
         dispatch(setAudioCases(response?.data?.body || []));
@@ -154,10 +162,10 @@ export const fetchAudioCase = (): AppThunk => async (dispatch) => {
     }
 };
 
-export const fetchHomeCases = (): AppThunk => async (dispatch , getState) => {
+export const fetchHomeCases = (): AppThunk => async (dispatch, getState) => {
     dispatch(setLoading(true));
-    const userType = getState().userReducer.value.userType; 
-        console.log({userType} , 'user type');
+    const userType = getState().userReducer.value.userType;
+    console.log({ userType }, 'user type');
     try {
         const response = await CaseService.getAllHomeCases(userType);
         dispatch(setCases(response?.data?.body || []));

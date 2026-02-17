@@ -81,6 +81,10 @@ import CreateBilling from "pages/create-billing/create-billing";
 import AiCaseCreationPage from "pages/ai-case-creation";
 import AddCasePage from "pages/add-case";
 import EditCasePage from "pages/edit-case";
+import ManualAddCase from "pages/manual-add-case/manual-add-case";
+import EnterpriseDashboard from "pages/enterprise-dashboard/enterprise-dashboard";
+import EnterpriseMediationReport from "pages/enterprise-mediation/enterprise-mediation-report";
+import KpiAnalytics from "pages/kpi-analytics/kpi-analytics";
 
 
 const AppRouter = () => {
@@ -158,6 +162,7 @@ const AppRouter = () => {
       <ProtectedRoute Component={AiCaseCreationPage} path={routes.aiCaseCreation} />
       <ProtectedRoute Component={AddCasePage} path={routes.addCase} />
       <ProtectedRoute Component={EditCasePage} path={routes.editCase} />
+      <ProtectedRoute Component={ManualAddCase} path={routes.manualCaseCreation} />
       <ProtectedRoute
         path={routes.intelligentAnalysis}
         Component={WorkPlaceInvestigation}
@@ -189,7 +194,7 @@ const AppRouter = () => {
         Component={
           subscriptionType === 3
             ? (subscription ? InsuranceMain : InsuranceSummaryMagic)
-            : (subscriptionType === 2 ? MultiLLM : (userType === "assistant") ? AssistantHome : Home)
+            : (subscriptionType === 2 ? MultiLLM : (userType === "assistant") ? AssistantHome : EnterpriseDashboard)
         }
         path={routes.home}
         roomId=""
@@ -201,6 +206,7 @@ const AppRouter = () => {
         path={routes.dashboard}
         roomId=""
       />
+      <ProtectedRoute Component={EnterpriseMediationReport} path={routes.enterpriseMediation} />
       <ProtectedRoute Component={GenerateReport} path={routes.generateReport} />
       <ProtectedRoute Component={CaseDetails} path={routes.saveResponses} />
       <ProtectedRoute Component={InterviewAnalysis} path={routes.interviewAnalysis} />
@@ -226,6 +232,7 @@ const AppRouter = () => {
         path={routes.password}
       />
       <ProtectedRoute Component={Admin} path={routes.admin} />
+      <ProtectedRoute Component={KpiAnalytics} path={routes.kpiAnalytics} />
 
       <ProtectedRoute Component={Settings} path={routes.settings}>
         <ProtectedRoute Component={Profile} path="profile" />

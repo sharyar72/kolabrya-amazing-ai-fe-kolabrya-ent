@@ -136,7 +136,7 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                 setSingleCaseLoading(false);  // Stop loading
             });
     };
-   
+
 
     return (
         <div className="relative z-10" aria-labelledby="modal-title" role="dialog" aria-modal="true">
@@ -165,13 +165,13 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                                 onChange={handleFileChange}
                                             />
                                             <Button
-                                                disabled={libraryName?.length || saveResponseName?.length || audioName?.length ? true : false}
+                                                disabled={buttonDisable || libraryName?.length || saveResponseName?.length || audioName?.length ? true : false}
                                                 onClick={
                                                     () => {
-                                                       if(handleButtonClick){
-                                                        handleButtonClick();
-                                                       }
-                                                       
+                                                        if (handleButtonClick) {
+                                                            handleButtonClick();
+                                                        }
+
                                                     }
                                                 }
                                                 startIcon={<FileUploadOutlinedIcon />}
@@ -185,7 +185,7 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                 }
                                 {!showLibrary && saveLibrary && !(reportComponent === 'finalize-report') && !(reportComponent === 'redline-report') ?
                                     <Dropdown
-                                        isDisabled={transcript?.length || libraryName?.length || audioName?.length ? true : false}
+                                        isDisabled={buttonDisable || transcript?.length || libraryName?.length || audioName?.length ? true : false}
                                         buttonClassName='!bg-[#0090FF] !text-[#fff] !h-[36.5px] hover:!bg-[#0742B2]  !text-sm  !font-medium'
                                         position='right'
                                         title={<p>Select from Save Response </p>}
@@ -240,7 +240,7 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
 
                                 {!(reportComponent === 'redline-report') ?
                                     <Dropdown
-                                        isDisabled={transcript?.length || saveResponseName?.length || audioName?.length ? true : false}
+                                        isDisabled={buttonDisable || transcript?.length || saveResponseName?.length || audioName?.length ? true : false}
                                         buttonClassName='!bg-[#0090FF] !text-[#fff] !h-[36.5px] hover:!bg-[#0742B2] !text-sm  !font-medium'
                                         position='right'
                                         title={<p> Select From Library</p>}
@@ -254,55 +254,55 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                                 <div className='flex justify-center'>
                                                     <CircularProgress size={30} />
                                                 </div> :
-                                                casesData?.length? 
-                                                casesData?.map((e: any) => (
-                                                    <div className="w-full" key={e.caseUuid}>
-                                                        <Dropdown.Item>
-                                                            <div className="w-full" onMouseEnter={() => handleMouseEnter(e.caseFiles)}>
-                                                                {e.caseName}
-                                                            </div>
-                                                            <Dropdown.Submenu position="right">
-                                                                {singleCaseLoading ? (
-                                                                    <div className="flex justify-center p-3">
-                                                                        <CircularProgress size={30} />
-                                                                    </div>
-                                                                ) : isLoading ? (
-                                                                    <p className="p-2">Loading...</p>
-                                                                ) : singleCaseData?.length ? (
-                                                                    singleCaseData.map((singleCase: any) => {
-                                                                        const handleClick = () => {
-                                                                            library(
-                                                                                e.caseName,
-                                                                                e.caseUuid,
-                                                                                e.caseSummary,
-                                                                                singleCase.fileName,
-                                                                                singleCase.fileUuid
+                                                casesData?.length ?
+                                                    casesData?.map((e: any) => (
+                                                        <div className="w-full" key={e.caseUuid}>
+                                                            <Dropdown.Item>
+                                                                <div className="w-full" onMouseEnter={() => handleMouseEnter(e.caseFiles)}>
+                                                                    {e.caseName}
+                                                                </div>
+                                                                <Dropdown.Submenu position="right">
+                                                                    {singleCaseLoading ? (
+                                                                        <div className="flex justify-center p-3">
+                                                                            <CircularProgress size={30} />
+                                                                        </div>
+                                                                    ) : isLoading ? (
+                                                                        <p className="p-2">Loading...</p>
+                                                                    ) : singleCaseData?.length ? (
+                                                                        singleCaseData.map((singleCase: any) => {
+                                                                            const handleClick = () => {
+                                                                                library(
+                                                                                    e.caseName,
+                                                                                    e.caseUuid,
+                                                                                    e.caseSummary,
+                                                                                    singleCase.fileName,
+                                                                                    singleCase.fileUuid
+                                                                                );
+                                                                            };
+
+                                                                            return (
+                                                                                <Dropdown.Item onClick={handleClick} key={singleCase.fileUuid}>
+                                                                                    <Tooltip title={singleCase.fileName} placement="right">
+                                                                                        <p className="overflow-ellipsis">
+                                                                                            {singleCase.fileName && singleCase.fileName.length > 15
+                                                                                                ? `${singleCase.fileName.slice(0, 15)}...`
+                                                                                                : singleCase.fileName}
+                                                                                        </p>
+                                                                                    </Tooltip>
+                                                                                </Dropdown.Item>
                                                                             );
-                                                                        };
+                                                                        })
+                                                                    ) : (
+                                                                        <p className="p-3 text-gray-500">No cases available</p>
+                                                                    )}
+                                                                </Dropdown.Submenu>
 
-                                                                        return (
-                                                                            <Dropdown.Item onClick={handleClick} key={singleCase.fileUuid}>
-                                                                                <Tooltip title={singleCase.fileName} placement="right">
-                                                                                    <p className="overflow-ellipsis">
-                                                                                        {singleCase.fileName && singleCase.fileName.length > 15
-                                                                                            ? `${singleCase.fileName.slice(0, 15)}...`
-                                                                                            : singleCase.fileName}
-                                                                                    </p>
-                                                                                </Tooltip>
-                                                                            </Dropdown.Item>
-                                                                        );
-                                                                    })
-                                                                ) : (
-                                                                    <p className="p-3 text-gray-500">No cases available</p>
-                                                                )}
-                                                            </Dropdown.Submenu>
-
-                                                        </Dropdown.Item>
-                                                    </div>
-                                                )) || null : null
+                                                            </Dropdown.Item>
+                                                        </div>
+                                                    )) || null : null
 
                                         }
-                                    </Dropdown> : null 
+                                    </Dropdown> : null
                                 }
                                 {audioFromLibrary && !(activeTab === 'file-analysis') && !(activeTab === "case-visualizer") ? (
                                     <Dropdown
@@ -409,21 +409,21 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                             </div>
                             <div className='max-h-[20vh] overflow-y-auto'>
                                 {/* <FileName buttonDisable={buttonDisable}/> */}
-                              {!(activeTab === "file-analysis") ?   <div className='flex gap-1 flex-wrap mt-5'>
+                                {!(activeTab === "file-analysis") ? <div className='flex gap-1 flex-wrap mt-5'>
                                     {
                                         transcript && Array.from(transcript).map((file: any, index: number) => (
-                                            file ? 
-                                            <Tooltip title={file.name}>
-                                                <Box className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' sx={{
-                                                opacity: buttonDisable ? "0.5" : 1, pointerEvents: buttonDisable ? "none" : "auto", fontSize: "12px",
-                                                display: "flex",
-                                                gap: "10px",
-                                                alignItems: "center",
-                                                borderRadius: "8px"
-                                            }}
-                                            >{file.name || ""} <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" key={index} onClick={() => removeFile(index)} /></Box>
-                                            </Tooltip>
-                                            : null
+                                            file ?
+                                                <Tooltip title={file.name}>
+                                                    <Box className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' sx={{
+                                                        opacity: buttonDisable ? "0.5" : 1, pointerEvents: buttonDisable ? "none" : "auto", fontSize: "12px",
+                                                        display: "flex",
+                                                        gap: "10px",
+                                                        alignItems: "center",
+                                                        borderRadius: "8px"
+                                                    }}
+                                                    >{file.name || ""} <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" key={index} onClick={() => removeFile(index)} /></Box>
+                                                </Tooltip>
+                                                : null
                                         ))
                                     }
                                 </div> : null}
@@ -433,12 +433,12 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                             {item?.caseDetails?.map((detail, detailIndex) =>
                                             (
 
-                                            <Tooltip title={detail?.fileName}>
+                                                <Tooltip title={detail?.fileName}>
                                                     <div className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' key={detailIndex}>
-                                                    <p className='text-[12px]'> {detail?.fileName?.length > 20 ? detail?.fileName?.slice(0, 15) + '...' : detail.fileName}</p>
-                                                    <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" onClick={() => removeLibrary(detailIndex)} />
-                                                </div>
-                                            </Tooltip>
+                                                        <p className='text-[12px]'> {detail?.fileName?.length > 20 ? detail?.fileName?.slice(0, 15) + '...' : detail.fileName}</p>
+                                                        <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" onClick={() => removeLibrary(detailIndex)} />
+                                                    </div>
+                                                </Tooltip>
                                             ))}
                                         </div>
                                     )) : null}
@@ -450,12 +450,12 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                             {item?.caseAud?.map((detail, detailIndex) =>
                                             (
 
-                                               <Tooltip title={detail?.fileName}>
-                                                 <p className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' key={detailIndex}>
-                                                    <p className='text-[12px]'>{detail?.fileName?.length > 20 ? detail?.fileName?.slice(0, 15) + '...' : detail.fileName}</p>
-                                                    <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" onClick={() => removeAudioFile && removeAudioFile(detailIndex)} />
-                                                </p>
-                                               </Tooltip>
+                                                <Tooltip title={detail?.fileName}>
+                                                    <p className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' key={detailIndex}>
+                                                        <p className='text-[12px]'>{detail?.fileName?.length > 20 ? detail?.fileName?.slice(0, 15) + '...' : detail.fileName}</p>
+                                                        <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" onClick={() => removeAudioFile && removeAudioFile(detailIndex)} />
+                                                    </p>
+                                                </Tooltip>
                                             ))}
                                         </div>
                                     )) : null}
@@ -470,12 +470,12 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                                 {item?.caseDetails?.map((detail: any, detailIndex: number) =>
                                                 (
 
-                                                  <Tooltip title={detail?.caseResponseTitle}>
-                                                      <p className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' key={detailIndex}>
-                                                        <p className='text-[12px]'> {detail?.caseResponseTitle?.length > 20 ? detail?.caseResponseTitle?.slice(0, 15) + '...' : detail.caseResponseTitle}</p>
-                                                        <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" onClick={() => removeSaveLibraryFile && removeSaveLibraryFile(detailIndex)} />
-                                                    </p>
-                                                  </Tooltip>
+                                                    <Tooltip title={detail?.caseResponseTitle}>
+                                                        <p className='bg-[#e6f4ff] p-1 items-center mt-2 border-[#0090FF] cursor-pointer rounded-md border flex justify-between' key={detailIndex}>
+                                                            <p className='text-[12px]'> {detail?.caseResponseTitle?.length > 20 ? detail?.caseResponseTitle?.slice(0, 15) + '...' : detail.caseResponseTitle}</p>
+                                                            <CloseIcon sx={{ fontSize: "12px" }} className="cursor-pointer ml-1" onClick={() => removeSaveLibraryFile && removeSaveLibraryFile(detailIndex)} />
+                                                        </p>
+                                                    </Tooltip>
                                                 ))}
                                             </div>
                                         )
@@ -496,10 +496,10 @@ const UploadFileCase: React.FC<UploadFileCaseProps> = ({ activeTab, group, delet
                                     onClick={() => {
                                         onClose()
                                         if (postQuestion && !showOldUi) {
-                                            if(libraryName?.length){
+                                            if (libraryName?.length) {
                                                 postQuestion(1, caseUuid)
                                             }
-                                            else{
+                                            else {
                                                 postQuestion(5)
                                             }
                                         }
