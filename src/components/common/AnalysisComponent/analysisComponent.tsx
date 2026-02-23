@@ -3,7 +3,6 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import ReactMarkdown from 'react-markdown';
 import React, { RefObject, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { CopyToClipboard } from 'react-copy-to-clipboard';
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import ProgressBar from "../progressBar";
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -304,6 +303,36 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
         URL.revokeObjectURL(url);
 
     };
+
+    const handleCopy = (response: string, event: React.MouseEvent) => {
+        // Find the closest message container to get the rendered HTML
+        const target = event.currentTarget as HTMLElement;
+
+        // Search upwards for the nearest container that contains a .text-box
+        let current: HTMLElement | null = target;
+        let textBox = null;
+        while (current && !textBox) {
+            textBox = current.querySelector('.text-box');
+            if (textBox) break;
+            current = current.parentElement;
+        }
+
+        const htmlContent = textBox?.innerHTML || "";
+
+        navigator.clipboard.write([
+            new ClipboardItem({
+                "text/html": new Blob([htmlContent], { type: "text/html" }),
+                "text/plain": new Blob([response.replace(/\\\n/g, "\n")], { type: "text/plain" })
+            })
+        ])
+            .then(() => toast.success("Formatted content copied!"))
+            .catch((err) => {
+                console.error("Copy failed", err);
+                // Fallback for browsers that don't support ClipboardItem or if copy fails
+                navigator.clipboard.writeText(response.replace(/\\\n/g, "\n"));
+                toast.success("Content copied as plain text");
+            });
+    };
     return (
 
         <Box sx={{
@@ -555,12 +584,12 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
                                                     )}
                                                 </Box>
                                                 <Box sx={{ display: "flex", justifyContent: "end", gap: 1, mt: 2 }}>
-                                                    <CopyToClipboard
-                                                        text={answerText}
-                                                        onCopy={() => toast.success("Analysis copied successfully")}
+                                                    <IconButton
+                                                        size="small"
+                                                        onClick={(e) => handleCopy(answerText, e)}
                                                     >
-                                                        <IconButton size="small"><RestartAltIcon sx={{ transform: 'rotate(90deg)', fontSize: 18 }} /></IconButton>
-                                                    </CopyToClipboard>
+                                                        <RestartAltIcon sx={{ transform: 'rotate(90deg)', fontSize: 18 }} />
+                                                    </IconButton>
                                                     <IconButton size="small" onClick={() => downloadDocx(answerText)}><FileDownloadOutlinedIcon sx={{ fontSize: 18 }} /></IconButton>
                                                 </Box>
                                             </Box>
@@ -681,12 +710,13 @@ const AnalysisComponent: React.FC<AnalysisComponentProps> = ({ onSelectPrompt, d
                                                 ) : null}
 
                                                 {!(activeTab === "case-visualizer") ? (
-                                                    <CopyToClipboard
-                                                        text={data?.response?.replace(/\\\n/g, "\n") || data?.answer?.replace(/\\\n/g, "\n")}
-                                                        onCopy={() => toast.success("Analysis copied successfully")}
+                                                    <button
+                                                        disabled={buttonDisable || Boolean(citationText)}
+                                                        className={`${!buttonDisable ? "bg-[#0090FF]" : "bg-gray-500"} text-[14px] text-center text-[#fff] py-1 px-3 rounded-md`}
+                                                        onClick={(e) => handleCopy(data?.response || data?.answer || "", e)}
                                                     >
-                                                        <button disabled={buttonDisable || Boolean(citationText)} className={`${!buttonDisable ? "bg-[#0090FF]" : "bg-gray-500"} text-[14px] text-center text-[#fff] py-1 px-3 rounded-md`}>Copy</button>
-                                                    </CopyToClipboard>
+                                                        Copy
+                                                    </button>
                                                 ) : null}
 
                                                 {data?.caseDetails?.length && !(activeTab === "case-visualizer") ? (

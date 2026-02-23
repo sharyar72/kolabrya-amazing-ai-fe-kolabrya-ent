@@ -229,6 +229,24 @@ const DocumentAssitant: React.FC<WorkplaceInvestigationProps> = ({ changeCompone
 
 
     useEffect(() => {
+        if (libraryName?.length > 0) {
+            const files = libraryName[0].caseDetails.map((f: any) => ({
+                fileName: f.fileName,
+                fileUuid: f.fileUuid
+            }));
+            // Only update if the files have actually changed to avoid infinite loops
+            const currentUuids = selectedFiles.map(f => f.fileUuid).sort().join(',');
+            const newUuids = files.map(f => f.fileUuid).sort().join(',');
+
+            if (currentUuids !== newUuids) {
+                setSelectedFiles(files);
+            }
+        } else if (selectedFiles.length > 0) {
+            setSelectedFiles([]);
+        }
+    }, [libraryName]);
+
+    useEffect(() => {
         const fetchSample = async () => {
             try {
                 const response = await HttpService.CoreApiGet('sample/get');
