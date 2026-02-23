@@ -3,7 +3,6 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import ReactMarkdown from 'react-markdown';
 import React, { RefObject, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { CopyToClipboard } from 'react-copy-to-clipboard';
 import { useAppSelector } from "store/store-hooks";
 import ProgressBar from "../progressBar";
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -184,6 +183,34 @@ const AnalysisComponentInsurance: React.FC<AnalysisComponentInsuranceProps> = ({
         }
     };
 
+    const handleCopy = (response: string, event: React.MouseEvent) => {
+        const target = event.currentTarget as HTMLElement;
+
+        // Search upwards for the nearest container that contains a .text-box
+        let current: HTMLElement | null = target;
+        let textBox = null;
+        while (current && !textBox) {
+            textBox = current.querySelector('.text-box');
+            if (textBox) break;
+            current = current.parentElement;
+        }
+
+        const htmlContent = textBox?.innerHTML || "";
+
+        navigator.clipboard.write([
+            new ClipboardItem({
+                "text/html": new Blob([htmlContent], { type: "text/html" }),
+                "text/plain": new Blob([response.replace(/\\\n/g, "\n")], { type: "text/plain" })
+            })
+        ])
+            .then(() => toast.success("Formatted content copied!"))
+            .catch((err) => {
+                console.error("Copy failed", err);
+                navigator.clipboard.writeText(response.replace(/\\\n/g, "\n"));
+                toast.success("Content copied as plain text");
+            });
+    };
+
     function parseInlineFormatting(text: string) {
         const elements = [];
         let currentText = "";
@@ -268,9 +295,9 @@ const AnalysisComponentInsurance: React.FC<AnalysisComponentInsuranceProps> = ({
                 top: 0,
                 left: 0,
                 padding: "15px",
-                color : 'white',
-                borderTopLeftRadius : "6px",
-                borderTopRightRadius : "6px"
+                color: 'white',
+                borderTopLeftRadius: "6px",
+                borderTopRightRadius: "6px"
             }}>
                 <Typography sx={{ fontSize: "18px", fontWeight: "bold", display: "flex", alignItems: "center", gap: 1 }}>
                     {name}
@@ -289,7 +316,7 @@ const AnalysisComponentInsurance: React.FC<AnalysisComponentInsuranceProps> = ({
                     ) : ''}
                 </Typography>
                 <Tooltip title="Clear Chat">
-                    <RestartAltIcon onClick={deleteChat} fontSize="medium" sx={{ cursor: "pointer", color : "white"}} />
+                    <RestartAltIcon onClick={deleteChat} fontSize="medium" sx={{ cursor: "pointer", color: "white" }} />
                 </Tooltip>
             </Box>
 
@@ -300,7 +327,7 @@ const AnalysisComponentInsurance: React.FC<AnalysisComponentInsuranceProps> = ({
                 </Box>
             ) : (
                 <Box ref={chatContainerRef} sx={{
-                    height: concate_step ? "63vh" :  "70vh", // Reduced height
+                    height: concate_step ? "63vh" : "70vh", // Reduced height
                     overflowY: "auto",
                     p: "15px 25px"
                 }}>
@@ -337,12 +364,12 @@ const AnalysisComponentInsurance: React.FC<AnalysisComponentInsuranceProps> = ({
                                         )}
                                     </Box>
                                     <Stack direction="row" spacing={1} justifyContent="flex-end" mt={2}>
-                                        <CopyToClipboard
-                                            text={answerText?.replace(/\\\n/g, "\n")}
-                                            onCopy={() => toast.success("Analysis copied successfully")}
+                                        <button
+                                            className={actionButtonStyles}
+                                            onClick={(e) => handleCopy(answerText || "", e)}
                                         >
-                                            <button className={actionButtonStyles}>Copy</button>
-                                        </CopyToClipboard>
+                                            Copy
+                                        </button>
                                         <button
                                             onClick={() => handleDownload(answerText)}
                                             className={actionButtonStyles}

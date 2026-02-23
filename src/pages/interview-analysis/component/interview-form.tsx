@@ -58,7 +58,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({ onClose, caseUuid, single
   });
 
   const getFile = async (caseuuid: string) => {
-    await dispatch(fetchCaseDetails({ caseUuid: caseUuid})); // ✅ proper key
+    await dispatch(fetchCaseDetails({ caseUuid: caseUuid })); // ✅ proper key
   };
 
   // useEffect to fetch case details (if needed)
@@ -87,7 +87,10 @@ const InterviewForm: React.FC<InterviewFormProps> = ({ onClose, caseUuid, single
       try {
         const response = await HttpService.CoreApiGet(`case-interview/get-form/${caseUuid}`);
         const data = response?.data?.body;
-        setFields(data);
+        if (data?.length && Array.isArray(data)) {
+          setFields(data);
+        }
+
 
         data.forEach((field: any) => {
           setValue(field.key, field.type === "multi-dropdown" ? [] : "");

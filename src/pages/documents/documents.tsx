@@ -26,6 +26,7 @@ import { toast } from 'react-toastify';
 import { useAppDispatch, useAppSelector } from 'store/store-hooks';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import { FaArrowUp, FaCircle, FaSyncAlt } from 'react-icons/fa';
 import { RoomService } from 'services/roomservice';
 import { Payload, setPayload } from 'store/slices/payloadSlice';
@@ -466,19 +467,41 @@ const CaseManagementSystem = () => {
                                     )}
 
                                     {(caidi.response || caidi.answer || caidi.prompt || caidi.message) && (
-                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', color: '#fff' }}>
+                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', color: '#fff', cursor: 'pointer' }}>
                                             <img src="/images/agent.svg" alt="Bot" style={{ width: 28, height: 28, borderRadius: '50%', marginTop: 4 }} />
                                             <Box sx={{
-                                                bgcolor: '#0068B4',
+                                                bgcolor: '#eef4ff',
                                                 p: 2,
                                                 borderRadius: '4px 20px 20px 20px',
                                                 maxWidth: '88%',
-                                                color: '#fff',
+                                                color: '#000',
                                                 boxShadow: '0 4px 12px rgba(0, 104, 180, 0.15)',
                                                 position: 'relative',
-                                                '& .markdown-content p': { color: '#fff !important' },
-                                                '& .markdown-content li': { color: '#fff !important' },
-                                                '& .markdown-content h1, & .markdown-content h2, & .markdown-content h3': { color: '#fff !important' },
+                                                overflowWrap: 'break-word',
+                                                wordBreak: 'break-word',
+                                                '& .markdown-content': {
+                                                    overflowX: 'auto',
+                                                    '& table': {
+                                                        minWidth: '100%',
+                                                        display: 'block',
+                                                        overflowX: 'auto',
+                                                        borderCollapse: 'collapse',
+                                                        mb: 2,
+                                                        '& th, & td': {
+                                                            border: '1px solid rgba(255,255,255,0.3)',
+                                                            p: 1,
+                                                            textAlign: 'left',
+                                                            whiteSpace: 'nowrap'
+                                                        }
+                                                    },
+                                                    '& img': {
+                                                        maxWidth: '100%',
+                                                        height: 'auto'
+                                                    }
+                                                },
+                                                '& .markdown-content p': { color: '#000 !important' },
+                                                '& .markdown-content li': { color: '#000 !important' },
+                                                '& .markdown-content h1, & .markdown-content h2, & .markdown-content h3': { color: '#000 !important' },
                                                 '&::before': {
                                                     content: '""',
                                                     position: 'absolute',
@@ -486,13 +509,16 @@ const CaseManagementSystem = () => {
                                                     top: 0,
                                                     width: 8,
                                                     height: 16,
-                                                    bgcolor: '#0068B4',
+                                                    bgcolor: '#eef4ff',
                                                     color: '#fff',
-                                                    clipPath: 'polygon(100% 0, 0 0, 100% 100%)'
+                                                    clipPath: 'polygon(100% 0, 0 0, 100% 100%)',
+                                                    cursor: 'pointer'
+
                                                 }
                                             }}>
                                                 <ReactMarkdown
                                                     remarkPlugins={[remarkGfm]}
+                                                    rehypePlugins={[rehypeRaw]}
                                                     className="markdown-content  text-sm leading-relaxed font-medium"
                                                 >
                                                     {caidi.response || caidi.answer || caidi.prompt || caidi.message}
