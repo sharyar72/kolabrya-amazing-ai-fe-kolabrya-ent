@@ -29,6 +29,10 @@ interface CaseDetail {
     fileUuid: string;
 }
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILES = 10;
+const ALLOWED_EXTENSIONS = ['pdf', 'docx', 'txt'];
+
 const UserProfile = () => {
     const [isDelete, setIsDelete] = useState(false);
     const trainKolabrya = process.env.REACT_TRAIN_KOLABRYA;
@@ -51,12 +55,54 @@ const UserProfile = () => {
 
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [uploadLoading, setUploadLoading] = useState(false);
+    const [existingFiles, setExistingFiles] = useState<any[]>([]);
+
+    const getFile = async () => {
+        try {
+            const response = await HttpService.CoreApiGet('get-upload-policy');
+            if (response?.data?.body) {
+                setExistingFiles(response.data.body);
+            }
+        } catch (error) {
+            console.error("Error fetching policy files", error);
+        }
+    }
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (existingFiles.length > 0) return; // Prevent selection if files already exist
+
         const files = event.target.files;
         if (files) {
             const fileArray = Array.from(files);
-            setSelectedFiles((prev) => [...prev, ...fileArray]);
+
+            // Check total files limit
+            if (selectedFiles.length + fileArray.length > MAX_FILES) {
+                toast.error(`You can only upload a maximum of ${MAX_FILES} policy documents.`);
+                event.target.value = "";
+                return;
+            }
+
+            const validFiles: File[] = [];
+            for (const file of fileArray) {
+                // Check extension
+                const extension = file.name.split('.').pop()?.toLowerCase();
+                if (!extension || !ALLOWED_EXTENSIONS.includes(extension)) {
+                    toast.error(`${file.name} has an unsupported format. Please use PDF, DOCX, or TXT.`);
+                    continue;
+                }
+
+                // Check file size
+                if (file.size > MAX_FILE_SIZE) {
+                    toast.error(`${file.name} exceeds the 10MB size limit.`);
+                    continue;
+                }
+
+                validFiles.push(file);
+            }
+
+            if (validFiles.length > 0) {
+                setSelectedFiles((prev) => [...prev, ...validFiles]);
+            }
         }
         // Reset the input value so the same file can be selected again if removed
         event.target.value = "";
@@ -67,14 +113,68 @@ const UserProfile = () => {
     };
 
     const handlePolicySave = async () => {
+        if (selectedFiles.length === 0) return;
         setUploadLoading(true);
+
         try {
-            // Simulate API call
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-            toast.success("Policy documents uploaded successfully");
-            setSelectedFiles([]);
-        } catch (error) {
-            toast.error("Failed to upload policy documents");
+            // STEP 1: Get Pre-signed URLs
+            const filesToPresign = selectedFiles.map(file => ({
+                fileName: file.name,
+                mimeType: file.type || 'application/octet-stream',
+                size: file.size,
+                fieldName: 'caseFiles'
+            }));
+
+            const presignedResponse = await HttpService.CoreApiPost('upload-policy/presigned-urls', {
+                files: filesToPresign
+            });
+
+            const presignedBody = presignedResponse?.data?.body;
+            const blobs = presignedBody?.blob;
+            const caseUuuids = presignedBody?.caseUuid;
+
+            if (!blobs || !Array.isArray(blobs)) {
+                throw new Error("Failed to get presigned URLs");
+            }
+
+            // STEP 2: Upload each file to Blob Storage
+            const caseFilesUploadResults = [];
+
+            for (let i = 0; i < blobs.length; i++) {
+                const presignedFile = blobs[i];
+                const originalFile = selectedFiles[i];
+
+                // Upload content to the presigned URL
+                await HttpService.Put(presignedFile.uploadUrl, originalFile, {
+                    'x-ms-blob-type': 'BlockBlob',
+                    'Content-Type': 'application/octet-stream'
+                });
+
+                caseFilesUploadResults.push({
+                    fileName: presignedFile.fileName,
+                    blobPath: presignedFile.blobPath,
+                    uploadUrl: presignedFile.uploadUrl
+                });
+            }
+
+            // STEP 3: Finalize the upload
+            const finalizeResponse = await HttpService.CoreApiPost('upload-policy/add-file', {
+                requestUuid: caseUuuids,
+                caseFiles: caseFilesUploadResults
+            });
+
+            if (finalizeResponse?.data?.code === 200 || finalizeResponse?.data?.status === "success") {
+                toast.success(finalizeResponse?.data?.message || "Policy documents uploaded successfully");
+                setSelectedFiles([]);
+                getFile(); // Refetch the existing files to update the UI
+            } else {
+                toast.success("Policy documents uploaded successfully");
+                setSelectedFiles([]);
+                getFile();
+            }
+        } catch (error: any) {
+            console.error("Policy Upload Error:", error);
+            toast.error(error?.response?.data?.message || error?.message || "Failed to upload policy documents");
         } finally {
             setUploadLoading(false);
         }
@@ -148,6 +248,7 @@ const UserProfile = () => {
                 console.error("Error fetching assistant name", error);
             }
         })()
+        getFile();
     }, [reset])
 
     return (
@@ -301,11 +402,13 @@ const UserProfile = () => {
                                         style={{ display: 'none' }}
                                         onChange={handleFileChange}
                                         accept=".pdf,.docx,.txt"
+                                        disabled={existingFiles.length > 0}
                                     />
                                     <label htmlFor="policy-upload-input">
                                         <Buttons
                                             component="span"
                                             variant="outlined"
+                                            disabled={existingFiles.length > 0}
                                             startIcon={<FileUploadIcon />}
                                             sx={{
                                                 textTransform: 'none',
@@ -314,16 +417,59 @@ const UserProfile = () => {
                                                 borderRadius: '8px',
                                                 px: 3,
                                                 py: 1,
-                                                '&:hover': { borderColor: '#005da6', bgcolor: '#F0F7FF' }
+                                                '&:hover': { borderColor: '#005da6', bgcolor: '#F0F7FF' },
+                                                '&.Mui-disabled': { borderColor: '#E4E7EC', color: '#98A2B3' }
                                             }}
                                         >
-                                            Click to Upload
+                                            {existingFiles.length > 0 ? "Uploaded" : "Click to Upload"}
                                         </Buttons>
                                     </label>
                                     <Typography variant="caption" display="block" sx={{ mt: 1, color: 'text.secondary' }}>
-                                        Supported formats: PDF, DOCX, TXT. Max size: 10MB per file.
+                                        {existingFiles.length > 0
+                                            ? "Policy documents have already been uploaded."
+                                            : "Supported formats: PDF, DOCX, TXT. Max size: 10MB per file."}
                                     </Typography>
                                 </Box>
+
+                                {existingFiles.length > 0 && (
+                                    <Box sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: 1.5,
+                                        p: 2,
+                                        bgcolor: '#F9FAFB',
+                                        borderRadius: '12px',
+                                        border: '1px solid #EAECF0'
+                                    }}>
+                                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#344054' }}>
+                                            Uploaded Policy Documents ({existingFiles.length})
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+                                            {existingFiles.map((file, index) => (
+                                                <Box
+                                                    key={index}
+                                                    sx={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 1,
+                                                        bgcolor: '#ffffff',
+                                                        border: '1px solid #D0D5DD',
+                                                        borderRadius: '8px',
+                                                        pl: 1.5,
+                                                        pr: 1.5,
+                                                        py: 0.75,
+                                                        boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)'
+                                                    }}
+                                                >
+                                                    <DescriptionIcon sx={{ color: colors.secondary, fontSize: 18 }} />
+                                                    <Typography variant="body2" sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                        {file.fileName || file.name}
+                                                    </Typography>
+                                                </Box>
+                                            ))}
+                                        </Box>
+                                    </Box>
+                                )}
 
                                 {selectedFiles.length > 0 && (
                                     <Box sx={{
@@ -376,7 +522,7 @@ const UserProfile = () => {
                                     onClick={handlePolicySave}
                                     loading={uploadLoading}
                                     label="Save Documents"
-                                    disabled={selectedFiles.length === 0}
+                                    disabled={selectedFiles.length === 0 || existingFiles.length > 0}
                                     sx={{
                                         alignSelf: "flex-start",
                                         px: 4,

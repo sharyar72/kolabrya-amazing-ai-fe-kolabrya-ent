@@ -419,7 +419,7 @@ const CaseManagementSystem = () => {
                         }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                                 <img src="/images/agent.svg" alt="Kolabrya" style={{ width: 32, height: 32, borderRadius: '50%' }} />
-                                <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: '0.5px' }}>Ask Kolabrya</Typography>
+                                <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: '0.5px' }}>Ask Kolabrya Assistant</Typography>
                             </Box>
                             <Tooltip title="Clear Chat">
                                 <IconButton

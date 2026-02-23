@@ -58,7 +58,6 @@ const ManualAddCase = () => {
     const [replaceTerm, setReplaceTerm] = useState('');
     const showOldUi = import.meta.env.VITE_FILE_UPLOAD_UI === 'true';
     const quillRef = useRef<ReactQuill>(null);
-    const maxFiles = 20;
     const [occurrenceCount, setOccurrenceCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const headerRef = useRef<HTMLDivElement>(null);
@@ -581,7 +580,7 @@ const ManualAddCase = () => {
     };
 
 
-
+    console.log({ fileLimit });
 
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -593,9 +592,9 @@ const ManualAddCase = () => {
             const newFiles: File[] = [];
 
             // Check the total number of files
-            if (files.length + fileList.length > 20) {
+            if (files.length + fileList.length > fileLimit) {
                 error = true;
-                toast.error("You can upload a maximum of 20 files.");
+                toast.error(`You can upload a maximum of ${fileLimit} files.`);
             } else {
                 Array.from(files).forEach((selectedFile) => {
                     if (!isFileTypeAllowed(selectedFile)) {
