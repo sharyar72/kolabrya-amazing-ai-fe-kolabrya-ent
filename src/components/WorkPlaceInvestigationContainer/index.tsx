@@ -445,7 +445,7 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
                         <p className="text-[12px] text-gray-600 leading-relaxed px-2">
                             Review and edit all extracted information
                         </p>
-                    </div>/
+                    </div>
                 </div>
             </div></div>
     )
