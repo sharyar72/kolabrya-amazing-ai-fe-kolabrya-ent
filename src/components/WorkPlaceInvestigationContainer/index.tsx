@@ -25,6 +25,7 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
     const [files, setFiles] = useState<(File[] | undefined)[]>([]);
     const [casefilesData, setCasefilesData] = useState<{ requestUuid: string; fileIndexes: number[] }[]>([]);
     const [loading, setLoading] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
     const [caseName, setCaseName] = useState(`AI Investigation - ${new Date().toLocaleDateString()}`);
     const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
     const fileInputRefs = useRef<HTMLInputElement[]>([]);
@@ -98,51 +99,90 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
         }
     };
 
+    const handleFiles = (selectedFiles: FileList | File[], index: number, requestUuid: string) => {
+        const updatedFiles = [...files];
+        const newFileIndexes: number[] = [];
+
+        if (updatedFiles.length + selectedFiles.length > fileLimit) {
+            toast.error(`You can only upload up to ${fileLimit} files.`);
+            return;
+        }
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+            const file = selectedFiles[i];
+            const fileNameParts = file.name.split(".");
+            if (fileNameParts.length > 1) {
+                const extension = fileNameParts[fileNameParts.length - 1];
+                if (extension !== extension.toLowerCase()) {
+                    toast.error(
+                        `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
+                    );
+                    continue;
+                }
+            }
+
+            if (!isFileTypeAllowed(file)) {
+                toast.error(`${file.name} is not an allowed file type.`);
+                continue;
+            }
+
+            const fileIndex = updatedFiles.length;
+            updatedFiles.push([file]);
+            newFileIndexes.push(fileIndex);
+        }
+
+        setFiles(updatedFiles);
+
+        const existingData = casefilesData.find((data) => data.requestUuid === requestUuid);
+        if (existingData) {
+            const updatedCasefilesData = [...casefilesData];
+            const foundIndex = updatedCasefilesData.findIndex(data => data.requestUuid === requestUuid);
+            updatedCasefilesData[foundIndex] = {
+                ...existingData,
+                fileIndexes: [...existingData.fileIndexes, ...newFileIndexes]
+            };
+            setCasefilesData(updatedCasefilesData);
+        } else {
+            const newEntry = {
+                requestUuid,
+                fileIndexes: newFileIndexes,
+            };
+            setCasefilesData([...casefilesData, newEntry]);
+        }
+    };
+
     const handleUploadFileChange = (event: React.ChangeEvent<HTMLInputElement>, index: number, requestUuid: string) => {
         const selectedFiles = event.target.files;
         if (selectedFiles) {
-            const updatedFiles = [...files];
-            const newFileIndexes: number[] = [];
+            handleFiles(selectedFiles, index, requestUuid);
+        }
+    };
 
-            if (updatedFiles.length + selectedFiles.length > fileLimit) {
-                toast.error(`You can only upload up to ${fileLimit} files.`);
-                return;
-            }
+    const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsDragging(true);
+    };
 
-            for (let i = 0; i < selectedFiles.length; i++) {
-                const file = selectedFiles[i];
-                const fileNameParts = file.name.split(".");
-                if (fileNameParts.length > 1) {
-                    const extension = fileNameParts[fileNameParts.length - 1];
-                    if (extension !== extension.toLowerCase()) {
-                        toast.error(
-                            `File ${file.name} has an uppercase extension. Please rename to lowercase. Example: ${fileNameParts[0]}.${extension.toLowerCase()}`
-                        );
-                        continue;
-                    }
-                }
+    const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsDragging(false);
+    };
 
-                if (!isFileTypeAllowed(file)) {
-                    toast.error(`${file.name} is not an allowed file type.`);
-                    continue;
-                }
+    const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsDragging(false);
 
-                const fileIndex = updatedFiles.length;
-                updatedFiles.push([file]);
-                newFileIndexes.push(fileIndex);
-            }
-
-            setFiles(updatedFiles);
-
-            const existingData = casefilesData.find((data) => data.requestUuid === requestUuid);
-            if (existingData) {
-                existingData.fileIndexes = [...existingData.fileIndexes, ...newFileIndexes];
+        const droppedFiles = event.dataTransfer.files;
+        if (droppedFiles && droppedFiles.length > 0) {
+            const lastIndex = fileData.length - 1;
+            const lastItem = fileData[lastIndex];
+            if (lastItem) {
+                handleFiles(droppedFiles, lastIndex, lastItem.requestUuid || '');
             } else {
-                const newEntry = {
-                    requestUuid,
-                    fileIndexes: newFileIndexes,
-                };
-                setCasefilesData([...casefilesData, newEntry]);
+                toast.error("File metadata not loaded. Please try again.");
             }
         }
     };
@@ -273,12 +313,15 @@ const WorkPlaceInvestigationContainer: React.FC<WorkPlaceInvestigationContainerP
                     </p>
                 </div>
                 {/* Upload Area */}
-                <div className="w-full max-w-[800px] bg-white mt-5 custom-dashed-border p-8 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 group mb-6"
+                <div className={`w-full max-w-[800px] mt-5 custom-dashed-border p-8 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 group mb-6 ${isDragging ? 'dragging' : 'bg-white'}`}
                     onClick={() => {
                         if (fileData.length > 0) {
                             handleUploadFileButtonClick(fileData.length - 1);
                         }
                     }}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
                 >
                     {fileData.length > 0 && (() => {
                         const lastIndex = fileData.length - 1;

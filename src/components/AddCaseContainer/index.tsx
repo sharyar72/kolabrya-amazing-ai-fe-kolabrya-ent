@@ -48,8 +48,9 @@ interface CaseFileData {
 
 const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiExtractedData, caseUuid, initialCaseData, onDeleteFile, getCaseDetails, isEdit }: FeedbackProps) => {
     const [showEditor, setEditor] = useState(false);
-    const fileLimit: any = import.meta.env.VITE_FILE_LIMIT;
+    const fileLimit = Number(import.meta.env.VITE_FILE_LIMIT);
     const [assignees, setAssignees] = useState(['']);
+    console.log({ fileLimit });
 
     const { userType } = useAppSelector((state) => state.userReducer.value);
     const [parentElement, setParentElement] = useState();
