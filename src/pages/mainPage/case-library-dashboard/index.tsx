@@ -112,7 +112,7 @@ const CaseLibraryDashboard = () => {
   };
 
   const handleAnalysisComponent = () => {
-    if (libraryName[0]?.caseUuid) {
+    if (libraryName?.[0]?.caseUuid) {
       if (libraryName[0]?.caseUuid !== id) {
         dispatch(setLibraryCase([]));
       }
@@ -137,7 +137,15 @@ const CaseLibraryDashboard = () => {
                   { label: "Location", value: dashboardData?.location },
                   { label: "Department", value: dashboardData?.department },
                   { label: "Case Type", value: dashboardData?.caseType },
-                  { label: "Date Reported", value: dashboardData?.dateReported ? new Date(dashboardData.dateReported).toLocaleDateString() : null },
+                  {
+                    label: "Date Reported",
+                    value: dashboardData?.dateReported
+                      ? (() => {
+                        const date = new Date(dashboardData.dateReported);
+                        return !isNaN(date.getTime()) ? date.toLocaleDateString() : '—';
+                      })()
+                      : null
+                  },
                   { label: "Intake Method", value: dashboardData?.intakeMethod }
                 ]
                   .filter(item => item.value && item.value !== "" && item.value !== '—')
