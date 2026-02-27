@@ -27,20 +27,31 @@ const KpiAnalytics = () => {
 
     // Calculate Real Data from Cases
     const statsData = useMemo(() => {
-        const total = cases?.length || 0;
-        const opened = cases?.filter(c =>
-            c.caseStatus?.some(s => s.caseType === "Initial Assessment" && s.status === true)
+        if (!Array.isArray(cases)) {
+            return {
+                total: 0,
+                opened: 0,
+                closed: 0,
+                activeStatusData: [["Status", "Count"]],
+                caseTrendData: [["Month", "Cases Created"]],
+                taxonomyData: [["Type", "Count", { role: "style" }]]
+            };
+        }
+        const total = cases.length || 0;
+        const opened = cases.filter(c =>
+            c?.caseStatus?.some(s => s?.caseType === "Initial Assessment" && s?.status === true)
         ).length || 0;
-        const closed = cases?.filter(c =>
-            c.caseStatus?.some(s => s.caseType === "Closed" && s.status === true)
+        const closed = cases.filter(c =>
+            c?.caseStatus?.some(s => s?.caseType === "Closed" && s?.status === true)
         ).length || 0;
 
         // Calculate status distribution for chart
         const statusCounts: Record<string, number> = {};
-        cases?.forEach(c => {
+        cases.forEach(c => {
+            if (!c) return;
             // Find the "current" status (the last status that is true)
-            const activeStatus = [...(c.caseStatus || [])].reverse().find(s => s.status);
-            if (activeStatus) {
+            const activeStatus = [...(Array.isArray(c?.caseStatus) ? c.caseStatus : [])].reverse().find(s => s?.status);
+            if (activeStatus?.caseType) {
                 statusCounts[activeStatus.caseType] = (statusCounts[activeStatus.caseType] || 0) + 1;
             }
         });
@@ -60,7 +71,8 @@ const KpiAnalytics = () => {
             monthlyCounts[monthNames[i]] = 0;
         }
 
-        cases?.forEach(c => {
+        cases.forEach(c => {
+            if (!c?.createdAt) return;
             const date = new Date(c.createdAt);
             if (!isNaN(date.getTime())) {
                 const month = monthNames[date.getMonth()];
@@ -75,7 +87,7 @@ const KpiAnalytics = () => {
 
         // Calculate Taxonomy Breakdown (caseType)
         const taxonomyCounts: Record<string, number> = {};
-        cases?.forEach(c => {
+        cases.forEach(c => {
             const type = c?.caseType || "Unclassified";
             taxonomyCounts[type] = (taxonomyCounts[type] || 0) + 1;
         });
@@ -256,7 +268,7 @@ const KpiAnalytics = () => {
                     </Box>
                 </Box>
 
-                {loading && cases.length === 0 ? (
+                {loading && (!cases || cases.length === 0) ? (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
                         <CircularProgress />
                     </Box>
