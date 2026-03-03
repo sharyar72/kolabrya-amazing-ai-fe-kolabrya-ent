@@ -177,7 +177,7 @@ const DashboardLayout = ({
               paddingX: closeSideBar ? '0px' : '10px',
               mb: 3
             }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, overflow: 'hidden' }}>
+              <Box sx={{ display: 'flex', alignItems: 'start', gap: 1.5, overflow: 'hidden' }}>
                 {/* Logo Box 'K' */}
                 <Box sx={{
                   width: 60,
@@ -192,7 +192,7 @@ const DashboardLayout = ({
                   fontSize: '18px',
                   flexShrink: 0
                 }}>
-                  <img src={logo ? logo : "/images/kolabryaLogo.png"} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                  <img src={logo ? logo : "/images/kolabryaLogo.png"} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' , marginTop:"-10px"}} />
                 </Box>
                 {/* Text (Hidden when sidebar is closed) */}
                 {!closeSideBar && (
