@@ -99,6 +99,7 @@ const DashboardLayout = ({
   const mainItems = menuItems?.menuItems.filter(item => item.isVisible !== false && !item.isStandalone) || [];
   const standaloneItems = menuItems?.menuItems.filter(item => item.isVisible !== false && item.isStandalone) || [];
 
+  console.log({ logo });
 
   return (
     <Box >
@@ -179,8 +180,8 @@ const DashboardLayout = ({
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, overflow: 'hidden' }}>
                 {/* Logo Box 'K' */}
                 <Box sx={{
-                  width: 40,
-                  height: 40,
+                  width: 60,
+                  height: 60,
                   // backgroundColor: '#002b5c',
                   borderRadius: '8px',
                   display: 'flex',
@@ -191,13 +192,13 @@ const DashboardLayout = ({
                   fontSize: '18px',
                   flexShrink: 0
                 }}>
-                  {!closeSideBar ? <img src={logo ? logo : "/svg/dashboard-logo.svg"} /> : null}
+                  <img src={logo ? logo : "/images/kolabryaLogo.png"} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                 </Box>
                 {/* Text (Hidden when sidebar is closed) */}
                 {!closeSideBar && (
                   <Box sx={{ whiteSpace: 'nowrap' }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#0f172a', fontSize: '15px' }}>
-                      Kolabrya AI
+                      {projectName} AI
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#64748b', fontSize: '11px' }}>
                       Workplace <br /> Investigations

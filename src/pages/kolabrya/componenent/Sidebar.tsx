@@ -14,7 +14,7 @@ import { Button, Divider, Tooltip } from '@mui/material';
 import LegalAIAssistant from './jurdistation-law';
 import NewMatterPopup from './new-matter';
 import { clearAllJurisdictionData } from 'store/slices/jurdistion_law';
-import { useAppDispatch } from 'store/store-hooks';
+import { useAppDispatch, useAppSelector } from 'store/store-hooks';
 
 // SidebarContext se custom hook import karein
 import { useSidebar } from './SidebarContext'; // Path check karein (../)
@@ -41,6 +41,7 @@ export const Sidebar = () => {
     deleteThread // Context se
   } = useSidebar();
 
+  const { logo } = useAppSelector((state) => state.userReducer.value);
   const navigate = useNavigate();
   // const [loader, setLoader] = useState(false)
   const token = UserService.GetAccessToken()
@@ -87,14 +88,14 @@ export const Sidebar = () => {
       <div className='mb-4 px-3 py-2 flex justify-between items-center'>
         <div className=" ">
           <img
-            src="/images/logo.png"
+            src={logo ? logo : "/images/logo.png"}
             alt="Kolabrya AI"
             className="h-14 w-14"
           />
         </div>
         {/* <Tooltip title='Start new matters'> */}
         <div>
-          <Button size='small' sx={{ "&:hover": { backgroundColor: 'transparent', textDecoration: 'underline' , color : "white" } }}
+          <Button size='small' sx={{ "&:hover": { backgroundColor: 'transparent', textDecoration: 'underline', color: "white" } }}
             className="flex items-center text-sm !text-white hover:text-white hover:underline transition-colors"
             onClick={() => openPopup(true)} disabled={isClearing} >Start New Matter</Button>
         </div>
@@ -104,7 +105,7 @@ export const Sidebar = () => {
       <nav className="px-3 py-2">
         {routes.map((route) => {
           const Icon = route.icon;
-        
+
 
           const isActive = location.pathname === route.path;
 

@@ -1,5 +1,5 @@
 import { Box, Paper, Typography, TextField } from "@mui/material";
-import { useParams } from "@reach/router";
+import { useParams, useNavigate } from "@reach/router";
 import Button from "components/common/Button";
 import { AuthLayout } from "layout";
 import React, { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ const OTP = () => {
     // NOTE: @reach/router's useParams returns values directly, but if you switch
     // to react-router-dom, you must use destructuring: const { email, otpUuid } = useParams();
     const { email, otpUuid } = useParams() as { email: string; otpUuid: string; };
+    const navigate = useNavigate();
 
     const [loader, setLoader] = useState(false);
     const [otpId, setOtpId] = useState(otpUuid);
@@ -129,7 +130,7 @@ const OTP = () => {
                 }));
 
                 // Redirect to homepage after successful verification
-                window.location.href = '/';
+                navigate('/');
             } catch (error) {
                 setLoader(false);
                 toast.error('OTP verification failed. Please try again.');

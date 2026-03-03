@@ -2,10 +2,12 @@ import PowerSettingsNewOutlinedIcon from "@mui/icons-material/PowerSettingsNewOu
 import { IconButton, Tooltip } from "@mui/material";
 import { navigate } from "@reach/router";
 import routes from "router/routes";
-import { clearUserData } from "store/slices/user-slice";
+import { clearUserData, set_logo } from "store/slices/user-slice";
 import { persistor } from "store/store";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import { CustomStyles } from "types/common.types";
+
+import { logout as logoutUtil } from "utils/functions";
 
 type LogoutButtonProps = {
   customStyles?: CustomStyles<"wrapper">;
@@ -18,16 +20,16 @@ const LogoutButton = (props: LogoutButtonProps) => {
   );
 
   const logout = () => {
-    dispatch(clearUserData());
-    persistor.purge();
-    localStorage.clear();
-    
-    // Check subscription status and redirect accordingly
-    if (subscription === false && subscriptionType === 3) {
-      navigate(routes.magicSignup);
-    } else {
-      navigate(routes.login);
-    }
+    logoutUtil(
+      dispatch,
+      clearUserData,
+      set_logo,
+      persistor,
+      navigate,
+      routes,
+      subscription,
+      subscriptionType
+    );
   };
 
   return (

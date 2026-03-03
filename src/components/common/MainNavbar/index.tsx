@@ -2,9 +2,11 @@ import React, { useState, useRef, useEffect } from "react";
 import { Box, Typography } from "@mui/material";
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
-import { clearUserData } from "store/slices/user-slice";
+import { clearUserData, set_logo } from "store/slices/user-slice";
 import { navigate, useNavigate } from "@reach/router";
 import routes from "router/routes";
+import { logout as logoutUtil } from "utils/functions";
+import { persistor } from "store/store";
 
 const MainNavbar = () => {
     const { initials, image, email, subscription, subscriptionType } = useAppSelector(
@@ -29,25 +31,16 @@ const MainNavbar = () => {
     }, []);
 
     const logout = () => {
-        dispatch(clearUserData());
-
-        const keysToPreserve = [
-            "persist:chatLimit",
-            "persist:jurdistion_law_things",
-            "persist:userGotIt"
-        ];
-
-        Object.keys(localStorage).forEach((key) => {
-            if (!keysToPreserve.includes(key) && key !== "sessionId") {
-                localStorage.removeItem(key);
-            }
-        });
-
-        if (subscription === false && subscriptionType === 3) {
-            navigate(routes.magicSignup);
-        } else {
-            navigate(routes.login);
-        }
+        logoutUtil(
+            dispatch,
+            clearUserData,
+            set_logo,
+            persistor,
+            navigate,
+            routes,
+            subscription,
+            subscriptionType
+        );
     };
 
     return (
