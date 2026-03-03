@@ -27,6 +27,7 @@ interface UserSlice {
   refreshToken: string;
   tokenExpiry: string;
   refreshTokenExpiry: string;
+  logo: string;
 
 }
 
@@ -59,7 +60,9 @@ const initialStateValue: UserSlice = {
   subscriptionType: 0,
   refreshToken: "",
   tokenExpiry: "",
-  refreshTokenExpiry: "" 
+  refreshTokenExpiry: "",
+  logo: ""
+
 };
 
 const initialState: UserState = {
@@ -128,11 +131,14 @@ export const userSlice = createSlice({
     set_refresh_token: (state, action: PayloadAction<string>) => {
       state.value = { ...state.value, refreshToken: action.payload }
     },
+    set_logo: (state, action: PayloadAction<string>) => {
+      state.value = { ...state.value, logo: action.payload }
+    },
 
 
   },
 });
 
-export const { set_subscription_type, set_sidebar_value, clearUserData, updatedUserData, tourData_1, tourData_2, tourData_3, users_step_status, concate_status, continous_status, bubble_pop_status, api_hitting_status, continous_summary_status, delete_loader_status, agent_chat_prompt, set_case_uuid, set_case_name, set_refresh_token } = userSlice.actions;
+export const { set_subscription_type, set_sidebar_value, clearUserData, updatedUserData, tourData_1, tourData_2, tourData_3, users_step_status, concate_status, continous_status, bubble_pop_status, api_hitting_status, continous_summary_status, delete_loader_status, agent_chat_prompt, set_case_uuid, set_case_name, set_refresh_token, set_logo } = userSlice.actions;
 
 export default userSlice.reducer;

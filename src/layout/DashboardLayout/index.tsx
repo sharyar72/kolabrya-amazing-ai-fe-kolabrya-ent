@@ -59,7 +59,7 @@ const DashboardLayout = ({
   padding = true
 
 }: DashboardLayoutProps) => {
-  const { initials, image, isLoggedIn, email, bubblePopup, agentChatPrompt, closeSideBar, subscription, subscriptionType } = useAppSelector(
+  const { initials, image, isLoggedIn, email, bubblePopup, agentChatPrompt, closeSideBar, subscription, subscriptionType, logo } = useAppSelector(
     (state) => state.userReducer.value
   );
 
@@ -191,7 +191,7 @@ const DashboardLayout = ({
                   fontSize: '18px',
                   flexShrink: 0
                 }}>
-                  {!closeSideBar ? <img src="/svg/dashboard-logo.svg" /> : null}
+                  {!closeSideBar ? <img src={logo ? logo : "/svg/dashboard-logo.svg"} /> : null}
                 </Box>
                 {/* Text (Hidden when sidebar is closed) */}
                 {!closeSideBar && (

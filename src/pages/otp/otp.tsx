@@ -112,6 +112,8 @@ const OTP = () => {
                     (socket as any).auth.token = data?.body?.token;
                     socket.connect();
                 });
+                console.log({ data });
+
 
                 dispatch(updatedUserData({
                     initials: data?.body?.email.slice(0, 2),
@@ -122,7 +124,8 @@ const OTP = () => {
                     subscriptionType: data?.body?.subscriptionType,
                     refreshToken: data?.body?.refreshToken,
                     refreshTokenExpiry: data?.body?.refreshTokenExpiry,
-                    tokenExpiry: data?.body?.tokenExpiry
+                    tokenExpiry: data?.body?.tokenExpiry,
+                    logo: data?.body?.logo
                 }));
 
                 // Redirect to homepage after successful verification
@@ -163,17 +166,17 @@ const OTP = () => {
 
             }}
         >
-               <Box display="flex" flexDirection="row"  sx={{ mb: 4 , gap : 2 , bgcolor : "white" , width : "100%" , padding : 2 , justifyContent : "center" }}>
-                    <img src="/images/kolabryaLogo.png" alt="Kolabrya AI" height={40} width={70} />
-                   <Box>
-                     <Typography  sx={{  fontWeight: 600, color: '#003864' , fontSize : 20}}>
-                      Kolabrya AI
+            <Box display="flex" flexDirection="row" sx={{ mb: 4, gap: 2, bgcolor: "white", width: "100%", padding: 2, justifyContent: "center" }}>
+                <img src="/images/kolabryaLogo.png" alt="Kolabrya AI" height={40} width={70} />
+                <Box>
+                    <Typography sx={{ fontWeight: 600, color: '#003864', fontSize: 20 }}>
+                        Kolabrya AI
                     </Typography>
-                     <Typography  className="text-gray-400 !text-sm mt-1" sx={{ fontWeight: 500}}>
-                      Intelligent Legal Case Management
+                    <Typography className="text-gray-400 !text-sm mt-1" sx={{ fontWeight: 500 }}>
+                        Intelligent Legal Case Management
                     </Typography>
-                   </Box>
-                  </Box>
+                </Box>
+            </Box>
             <Paper
                 elevation={5}
                 sx={{
@@ -186,7 +189,7 @@ const OTP = () => {
                     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
                 }}
             >
-               
+
                 <Typography variant="h5" fontWeight="bold" sx={{ mb: 1 }}>
                     Verify Your Email
                 </Typography>
@@ -199,7 +202,7 @@ const OTP = () => {
                     <Typography variant="body1" fontWeight="medium" sx={{ mb: 1 }}>
                         Enter Code
                     </Typography>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: "5px" , mt : 4}}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: "5px", mt: 4 }}>
                         {code.map((digit, index) => (
                             <TextField
                                 key={index}
