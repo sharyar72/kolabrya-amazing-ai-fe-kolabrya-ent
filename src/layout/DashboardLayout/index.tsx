@@ -177,32 +177,64 @@ const DashboardLayout = ({
               paddingX: closeSideBar ? '0px' : '10px',
               mb: 3
             }}>
-              <Box sx={{ display: 'flex', alignItems: 'start', gap: 1.5, overflow: 'hidden' }}>
-                {/* Logo Box 'K' */}
-                <Box sx={{
-                  width: 60,
-                  height: 60,
-                  // backgroundColor: '#002b5c',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontWeight: 'bold',
-                  fontSize: '18px',
-                  flexShrink: 0
-                }}>
-                  <img src={logo ? logo : "/images/kolabryaLogo.png"} alt="Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' , marginTop:"-10px"}} />
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: closeSideBar ? "center" : "flex-start",
+                  justifyContent: "center",
+                  textAlign: closeSideBar ? "center" : "left",
+                  // px: 2,
+                  // py: 2,
+                  // gap: 1.5
+                }}
+              >
+                {/* Logo */}
+                <Box
+                  sx={{
+                    width: !logo ? "auto" : 90,
+                    height: !logo ? "auto" : 56,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    mx: closeSideBar ? "auto" : 0
+                  }}
+                >
+                  <img
+                    src={logo ? logo : "/images/kolabryaLogo.png"}
+                    alt="Logo"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain"
+                    }}
+                  />
                 </Box>
-                {/* Text (Hidden when sidebar is closed) */}
+
+                {/* Text */}
                 {!closeSideBar && (
-                  <Box sx={{ whiteSpace: 'nowrap' }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2, color: '#0f172a', fontSize: '15px' }}>
+                  <Box>
+                    <Typography
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: "15px",
+                        color: "#0f172a",
+                        lineHeight: 1.2,
+                        mt: 1
+                      }}
+                    >
                       {projectName} AI
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', fontSize: '11px' }}>
-                      Workplace <br /> Investigations
-                    </Typography>
+
+                    {/* <Typography
+                      sx={{
+                        fontSize: "11px",
+                        color: "#64748b",
+                        lineHeight: 1.3
+                      }}
+                    >
+                      Workplace Investigations
+                    </Typography> */}
                   </Box>
                 )}
               </Box>
@@ -216,7 +248,7 @@ const DashboardLayout = ({
                   ml: closeSideBar ? 0 : 1
                 }}
               >
-                <MenuIcon sx={{ fontSize: 20, color: '#64748b' }} />
+                <MenuIcon sx={{ fontSize: 25, color: '#64748b' }} />
               </IconButton>
 
             </Box>
