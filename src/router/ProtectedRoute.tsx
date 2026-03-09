@@ -1,6 +1,6 @@
 import { navigate } from "@reach/router";
 import { useEffect } from "react";
-import { clearUserData } from "store/slices/user-slice";
+import { clearUserData, set_logo } from "store/slices/user-slice";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import { RouteComponentProps } from "types/common.types";
 import { UserService } from "../services/userservice";
@@ -15,6 +15,7 @@ const ProtectedRoute = (props: RouteComponentProps) => {
     let token = UserService.GetAccessToken();
 
     if (!isLoggedIn || !token) {
+      dispatch(set_logo(""));
       dispatch(clearUserData());
       navigate(routes.login);
     }

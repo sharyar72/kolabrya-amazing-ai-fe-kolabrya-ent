@@ -3,9 +3,11 @@ import { useNavigate } from "@reach/router";
 import { useRef, useState } from "react";
 import routes from "router/routes";
 import { UserService } from "services/userservice";
-import { clearUserData } from "store/slices/user-slice";
+import { clearUserData, set_logo } from "store/slices/user-slice";
 import { useAppDispatch, useAppSelector } from "store/store-hooks";
 import colors from "styles/color";
+import { logout as logoutUtil } from "utils/functions";
+import { persistor } from "store/store";
 
 export const NavBar = () => {
   const navigate = useNavigate(); // Removed if not used directly here
@@ -17,28 +19,16 @@ export const NavBar = () => {
   );
   const menuRef = useRef<HTMLDivElement>(null);
   const logout = () => {
-    dispatch(clearUserData());
-
-    const keysToPreserve = [
-      "persist:chatLimit",
-      "persist:jurdistion_law_things",
-      "persist:userGotIt"
-    ];
-
-    Object.keys(localStorage).forEach((key) => {
-      // Skip removing sessionId and any keys in keysToPreserve
-      if (!keysToPreserve.includes(key) && key !== "sessionId") {
-        localStorage.removeItem(key);
-      }
-    });
-
-    // Check subscription status and redirect accordingly
-    if (subscription === false && subscriptionType === 3) {
-      navigate(routes.magicSignup);
-    } else {
-      navigate(routes.login);
-    }
-    // window.location.href = "/"
+    logoutUtil(
+      dispatch,
+      clearUserData,
+      set_logo,
+      persistor,
+      navigate,
+      routes,
+      subscription,
+      subscriptionType
+    );
   };
 
 
@@ -80,7 +70,7 @@ export const NavBar = () => {
           {/* Login Button */}
           {noToken ? <div className="gap-2 flex justify-end">
             <a
-             onClick={() => navigate(`${routes.loginWithParam?.replace(":userType", "law")}`)}
+              onClick={() => navigate(`${routes.loginWithParam?.replace(":userType", "law")}`)}
               className="bg-slate-400 hover:bg-[#003864] text-white px-5 cursor-pointer py-2 rounded-lg text-sm font-medium transition duration-150 ease-in-out"
             >
               Login
