@@ -10,15 +10,16 @@ import defaultStyles, { StylesClasses } from "./styles";
 import LogoutButton from "components/feature/LogoutButton";
 import { env } from "process";
 import HelpButton from "components/feature/HelpButton";
-import { agent_chat_prompt, bubble_pop_status, clearUserData, set_sidebar_value } from "store/slices/user-slice";
+import { agent_chat_prompt, bubble_pop_status, clearUserData, set_sidebar_value, set_logo } from "store/slices/user-slice";
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import jwtDecode from "jwt-decode";
 import AgentAi from "components/common/AgentAi/agentAiComponent";
 import AutoLogout from "utils/auto-logout";
 import colors from "styles/color";
-import { projectName } from "utils/functions";
+import { projectName, logout as logoutUtil } from "utils/functions";
 import CommonModal from "components/common/Modal/common-modal";
+import { persistor } from "store/store";
 
 
 type MenuItem = {
@@ -44,6 +45,7 @@ type DashboardLayoutProps = {
     color: string
   }; // Array of menu items passed as props
 };
+
 const DashboardLayoutWithoutSignup = ({
   children,
   navigationBar,
@@ -53,8 +55,8 @@ const DashboardLayoutWithoutSignup = ({
   menuItems
 
 }: DashboardLayoutProps) => {
- 
-  const { initials, image, isLoggedIn, email, userType, bubblePopup, agentChatPrompt, closeSideBar, subscription, subscriptionType } = useAppSelector(
+
+  const { initials, image, isLoggedIn, email, userType, bubblePopup, agentChatPrompt, closeSideBar, subscription, subscriptionType, logo } = useAppSelector(
     (state) => state.userReducer.value
   );
   const settingCloseBar = () => {
@@ -104,30 +106,18 @@ const DashboardLayoutWithoutSignup = ({
     };
   }, []);
 
+
   const logout = () => {
-    dispatch(clearUserData());
-
-    const keysToPreserve = [
-      "persist:chatLimit",
-      "persist:jurdistion_law_things",
-      "persist:userGotIt"
-
-    ];
-
-    Object.keys(localStorage).forEach((key) => {
-      // Skip removing sessionId and any keys in keysToPreserve
-      if (!keysToPreserve.includes(key) && key !== "sessionId") {
-        localStorage.removeItem(key);
-      }
-    });
-
-    // Check subscription status and redirect accordingly
-    if (subscription === false && subscriptionType === 3) {
-      navigate(routes.magicSignup);
-    } else {
-      navigate(routes.login);
-    }
-    // window.location.href = "/"
+    logoutUtil(
+      dispatch,
+      clearUserData,
+      set_logo,
+      persistor,
+      navigate,
+      routes,
+      subscription,
+      subscriptionType
+    );
   };
 
 
@@ -179,15 +169,15 @@ const DashboardLayoutWithoutSignup = ({
       <AutoLogout />
       <Box {...styles("container")}>
         <Box {...styles("xNav")}>
-       
+
           <Box
             sx={{ display: 'flex', alignItems: 'center' }}
 
           >
             <Box
-              // sx={{ mb: "30px", mt: " 10px" }}
+              sx={{ width: 60, height: 60, objectFit: 'contain' }}
               component="img"
-              src="/images/kolabryaLogo.png"
+              src={logo ? logo : "/images/kolabryaLogo.png"}
             />
             <Box sx={{
               fontSize: "24px",
@@ -211,7 +201,7 @@ const DashboardLayoutWithoutSignup = ({
           {isLoggedIn && (
             <>
               {image ? (
-                <Box sx={{ mb: "40px" }} component="img" src="image" />
+                <Box sx={{ mb: "40px" }} component="img" src={image} />
               ) : (
                 <Box className="cursor-default relative">
                   <Box onClick={() => setMenuBar(!menubar)} sx={{ display: 'flex', alignItems: 'center' }}>
@@ -246,48 +236,48 @@ const DashboardLayoutWithoutSignup = ({
         </Box>
 
       </Box>
-     
-        <Box {...styles("mainContainer")}>
-          {closeSideBar ? (
-            <Box sx={{
-              width: menuItems?.themeColor === colors?.secondary ? "300px" : "200px",
-              alignItems: "center",
-              borderRadius: "16px",
-              position: "relative",
-              height: "85vh",
-              padding: "10px",
-              // marginTop : "100px",
-              backgroundColor: menuItems?.themeColor,
-              paddingY: "20px",
-            }}>
-              <Box  {...styles("yNavItems")} >
-                {menuItems?.menuItems.map((item, index) =>
-                  item?.isVisible !== false && (
-                    <Box onClick={() => handleMenuClick(item)} key={index}>
-                      <Menu
-                        menuItems={menuItems}
-                        settingCloseBar={settingCloseBar}
-                        name={item.name}
-                        imgSrc={item.iconSrc}
-                        route={item?.route ? item.route : ''}
-                        subscriptionRequired={item?.subscriptionRequired}
-                        onNavigate={handleMenuNavigation}
-                      />
-                    </Box>
-                  )
-                )}
-              </Box>
+
+      <Box {...styles("mainContainer")}>
+        {closeSideBar ? (
+          <Box sx={{
+            width: menuItems?.themeColor === colors?.secondary ? "300px" : "200px",
+            alignItems: "center",
+            borderRadius: "16px",
+            position: "relative",
+            height: "85vh",
+            padding: "10px",
+            // marginTop : "100px",
+            backgroundColor: menuItems?.themeColor,
+            paddingY: "20px",
+          }}>
+            <Box  {...styles("yNavItems")} >
+              {menuItems?.menuItems.map((item, index) =>
+                item?.isVisible !== false && (
+                  <Box onClick={() => handleMenuClick(item)} key={index}>
+                    <Menu
+                      menuItems={menuItems}
+                      settingCloseBar={settingCloseBar}
+                      name={item.name}
+                      imgSrc={item.iconSrc}
+                      route={item?.route ? item.route : ''}
+                      subscriptionRequired={item?.subscriptionRequired}
+                      onNavigate={handleMenuNavigation}
+                    />
+                  </Box>
+                )
+              )}
             </Box>
-          ) : (
-            <Tooltip onClick={() => dispatch(set_sidebar_value(true))} title="Open Sidebar">
-              <Box className="h-[20px] w-[20px] cursor-pointer">
-                <img src="/images/open.svg" alt="Open Sidebar" />
-              </Box>
-            </Tooltip>
-          )}
-          <Box {...styles('childContainer')}>{children}</Box>
-        </Box>
-      
+          </Box>
+        ) : (
+          <Tooltip onClick={() => set_sidebar_value(true)} title="Open Sidebar">
+            <Box className="h-[20px] w-[20px] cursor-pointer">
+              <img src="/images/open.svg" alt="Open Sidebar" />
+            </Box>
+          </Tooltip>
+        )}
+        <Box {...styles('childContainer')}>{children}</Box>
+      </Box>
+
 
       {subscriptionModalOpen && (
         <CommonModal open={subscriptionModalOpen} onClose={() => setSubscriptionModalOpen(false)} heading="Upgrade Required">
@@ -384,4 +374,4 @@ const Menu: React.FC<MenuProps> = ({ menuItems, imgSrc, route, name, settingClos
 };
 
 
-export default DashboardLayoutWithoutSignup ;
+export default DashboardLayoutWithoutSignup;

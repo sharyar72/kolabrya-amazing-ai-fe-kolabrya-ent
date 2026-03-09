@@ -18,7 +18,7 @@ const ParseMeetingCoachData = (data: string) => {
       array.push([name, number]);
     }
 
-    
+
     return {
       htmlString,
       array: [["Task", "Hours per Day"], ...array],
@@ -31,17 +31,17 @@ const ParseMeetingCoachData = (data: string) => {
 };
 
 
-export const encodeUuid = (uuid : string) => {
+export const encodeUuid = (uuid: string) => {
   const encoded = btoa(uuid);
   return encoded
 };
 
-export const decodeUuid = (encodedUuid : string) => {
+export const decodeUuid = (encodedUuid: string) => {
   const decoded = atob(encodedUuid);
   return decoded
 };
-export function formatDate(dateString: string):string{
- const monthIndex = parseInt(dateString.split('-')[1], 10) - 1;
+export function formatDate(dateString: string): string {
+  const monthIndex = parseInt(dateString.split('-')[1], 10) - 1;
   const monthNames = [
     "Jan", "Feb", "March", "Apr", "May", "June",
     "July", "Aug", "Sep", "Oct", "Nov", "Dec"
@@ -52,26 +52,52 @@ export function formatDate(dateString: string):string{
   return `${dateString.split('-')[0]}-${monthName}-${day}`;
 }
 
-export const logout = () => {
-     
-  
-      const keysToPreserve = [
-        "persist:chatLimit",
-        "persist:jurdistion_law_things",
-        "persist:userGotIt"
-  
-      ];
-  
-      Object.keys(localStorage).forEach((key) => {
-        // Skip removing sessionId and any keys in keysToPreserve
-        if (!keysToPreserve.includes(key) && key !== "sessionId") {
-          localStorage.removeItem(key);
-        }
-      });
-  
-      // navigate(routes.login);
-      window.location.reload()
-    };
+export const logout = (
+  dispatch?: any,
+  clearUserData?: any,
+  set_logo?: any,
+  persistor?: any,
+  navigate?: any,
+  routes?: any,
+  subscription?: boolean,
+  subscriptionType?: number
+) => {
+  if (dispatch) {
+    if (set_logo) {
+      dispatch(set_logo(""));
+    }
+    if (clearUserData) {
+      dispatch(clearUserData());
+    }
+  }
+
+  if (persistor) {
+    persistor.purge();
+  }
+
+  const keysToPreserve = [
+    "persist:chatLimit",
+    "persist:jurdistion_law_things",
+    "persist:userGotIt"
+  ];
+
+  Object.keys(localStorage).forEach((key) => {
+    // Skip removing sessionId and any keys in keysToPreserve
+    if (!keysToPreserve.includes(key) && key !== "sessionId") {
+      localStorage.removeItem(key);
+    }
+  });
+
+  if (navigate && routes) {
+    if (subscription === false && subscriptionType === 3) {
+      navigate(routes.magicSignup);
+    } else {
+      navigate(routes.login);
+    }
+  } else {
+    window.location.href = "/login";
+  }
+};
 
 export const handleKeyPress = (
   event: React.KeyboardEvent<HTMLElement | HTMLInputElement | HTMLTextAreaElement>,
@@ -96,8 +122,8 @@ export function isHTML(content: string) {
 
   return isHtml;
 }
- 
-export function splitContent(content : string) {
+
+export function splitContent(content: string) {
   const regex = /(<\/?[a-z][\s\S]*?>[\s\S]*?<\/[a-z]+>)|([\s\S]*?(?=<\/?[a-z]|$))/gi;
   const matches = content.match(regex);
   return matches ? matches.filter(segment => segment.trim() !== '') : [];
@@ -109,7 +135,7 @@ export const formatDateForInput = (dateStr: string | undefined | null): string =
   const parts = dateStr.split('/');
   if (parts.length === 3) {
     const [month, day, year] = parts;
- 
+
     const paddedMonth = month.padStart(2, '0');
     const paddedDay = day.padStart(2, '0');
     return `${year}-${paddedMonth}-${paddedDay}`;
@@ -266,10 +292,10 @@ const parseFinalSummaryAction = (str: string) => {
     return temp
     // return extractedDetails
   } catch (error) {
-  
+
   }
-  
-  
+
+
 }
 
-export { ParseMeetingCoachData, parseFinalSummaryAction   };
+export { ParseMeetingCoachData, parseFinalSummaryAction };
