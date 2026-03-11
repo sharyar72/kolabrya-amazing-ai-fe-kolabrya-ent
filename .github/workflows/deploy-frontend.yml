@@ -1,0 +1,51 @@
+name: Deploy Frontend on Development Environment
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - develop
+  workflow_dispatch:  # allows manual run
+
+jobs:
+  deploy-frontend:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install sshpass
+        run: sudo apt-get install -y sshpass
+
+      - name: Deploy frontend to dev server
+        run: |
+          sshpass -p "${{ secrets.SSH_PASSWORD }}" ssh -t -o StrictHostKeyChecking=no "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" << 'EOF'
+            echo "Navigating to frontend directory..."
+            cd /home/***/main/dev/amazing-ai-fe-kolabrya-ent || { echo "Frontend directory not found!"; exit 1; }
+
+            echo "Pulling latest code from develop..."
+            sudo git reset --hard
+            sudo git clean -fd
+            sudo git pull origin develop
+
+            echo "Installing frontend dependencies (with legacy-peer-deps)..."
+            sudo npm install --legacy-peer-deps
+
+            echo "Cleaning old build folder..."
+            sudo rm -rf build
+
+            echo "Building frontend..."
+            sudo npm run build
+
+            echo "Starting frontend with PM2..."
+            sudo pm2 restart Flow-Digital-FE-DEV-PORT-82 || sudo pm2 start npm --name "Flow-Digital-FE-DEV-PORT-82" -- run start
+
+            if [ $? -eq 0 ]; then
+              echo "Frontend deployed successfully!"
+            else
+              echo "Frontend deployment failed!"
+              sudo pm2 list
+              exit 1
+            fi
+          EOF
