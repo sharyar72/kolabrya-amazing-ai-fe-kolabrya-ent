@@ -1,27 +1,55 @@
-- name: Deploy frontend to dev server
-  run: |
-    sshpass -p "${{ secrets.SSH_PASSWORD }}" ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
+name: Deploy Frontend on Development Environment
 
-      echo "Navigating to frontend directory..."
-      cd /home/***/main/dev/amazing-ai-fe-kolabrya-ent || exit 1
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - develop
+  workflow_dispatch:
 
-      echo "Pulling latest code..."
-      git reset --hard
-      git clean -fd
-      git pull origin develop
+jobs:
+  deploy-frontend:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
 
-      echo "Installing dependencies..."
-      npm install --legacy-peer-deps
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      echo "Cleaning build..."
-      rm -rf build
+      - name: Install sshpass
+        run: sudo apt-get update && sudo apt-get install -y sshpass
 
-      echo "Building project..."
-      npm run build
+      - name: Deploy frontend to dev server
+        run: |
+          sshpass -p "${{ secrets.SSH_PASSWORD }}" ssh -o StrictHostKeyChecking=no "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" << EOF
 
-      echo "Restarting PM2..."
-      pm2 restart Flow-Digital-FE-DEV-PORT-82 || pm2 start npm --name "Flow-Digital-FE-DEV-PORT-82" -- run start
+            echo "Navigating to frontend directory..."
+            cd /home/***/main/dev/amazing-ai-fe-kolabrya-ent || { echo "Frontend directory not found!"; exit 1; }
 
-      echo "Deployment finished."
+            echo "Checking node & npm versions..."
+            node -v
+            npm -v
 
-    EOF
+            echo "Pulling latest code from develop..."
+            git reset --hard
+            git clean -fd
+            git pull origin develop
+
+            echo "Installing frontend dependencies..."
+            npm install --legacy-peer-deps
+
+            echo "Cleaning old build folder..."
+            rm -rf build
+
+            echo "Building frontend..."
+            npm run build
+
+            echo "Restarting frontend with PM2..."
+            pm2 restart Flow-Digital-FE-DEV-PORT-82 || pm2 start npm --name "Flow-Digital-FE-DEV-PORT-82" -- run start
+
+            echo "Checking PM2 status..."
+            pm2 list
+
+            echo "Frontend deployed successfully!"
+
+          EOF
