@@ -62,6 +62,7 @@ jobs:
             echo "Cleaning old build folder..."
             rm -rf build
             echo "Old build removed."
+            
 
             echo "Building frontend..."
             npm run build
