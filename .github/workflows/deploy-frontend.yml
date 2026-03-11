@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 env:
-  ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: true
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   deploy-frontend:
@@ -25,26 +25,47 @@ jobs:
         run: |
           sshpass -p "${{ secrets.SSH_PASSWORD }}" ssh -o StrictHostKeyChecking=no "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" << EOF
 
+            echo "=========================================="
+            echo "Starting frontend deployment..."
+            echo "SSH_USER=${{ secrets.SSH_USER }}"
+            echo "SSH_HOST=${{ secrets.SSH_HOST }}"
+            echo "=========================================="
+
+            # Masked secrets debugging
+            echo "GIT_TOKEN length: ${#GIT_TOKEN} characters"
+            echo "SSH_PASSWORD length: ${#SSH_PASSWORD} characters"
+
             echo "Navigating to frontend directory..."
             cd /home/***/main/dev/amazing-ai-fe-kolabrya-ent || { echo "Frontend directory not found!"; exit 1; }
+            echo "Current directory: $(pwd)"
 
             echo "Checking node & npm versions..."
-            node -v
-            npm -v
+            node_version=\$(node -v)
+            npm_version=\$(npm -v)
+            echo "Node version: \$node_version"
+            echo "NPM version: \$npm_version"
+
+            echo "Printing environment variables..."
+            echo "FORCE_JAVASCRIPT_ACTIONS_TO_NODE24=$FORCE_JAVASCRIPT_ACTIONS_TO_NODE24"
+            echo "PATH=$PATH"
 
             echo "Pulling latest code from develop..."
             git reset --hard
             git clean -fd
             git pull origin develop
+            echo "Latest commit: \$(git log -1 --oneline)"
 
             echo "Installing frontend dependencies..."
             npm install --legacy-peer-deps
+            echo "Node modules installed."
 
             echo "Cleaning old build folder..."
             rm -rf build
+            echo "Old build removed."
 
             echo "Building frontend..."
             npm run build
+            echo "Build completed."
 
             echo "Restarting frontend with PM2..."
             pm2 restart Flow-Digital-FE-DEV-PORT-82 || pm2 start npm --name "Flow-Digital-FE-DEV-PORT-82" -- run start
@@ -52,6 +73,7 @@ jobs:
             echo "Checking PM2 status..."
             pm2 list
 
-            echo "Frontend deployed successfully!"
+            echo "Deployment finished successfully!"
+            echo "=========================================="
 
           EOF
