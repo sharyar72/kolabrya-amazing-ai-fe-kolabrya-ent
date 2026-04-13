@@ -317,7 +317,7 @@ const Meetinghistory = () => {
     const hours = time.getHours();
     const minutes = time.getMinutes().toString().padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
-    const formattedDateTime = `${year}-${month}-${day} ${shours}:${minutes} ${ampm} `;
+    const formattedDateTime = `${month}-${day}-${year} ${shours}:${minutes} ${ampm} `;
     return formattedDateTime;
   }
 

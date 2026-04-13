@@ -101,7 +101,7 @@ const MeetingHistoryCard = ({
   const hours = time.getHours();
   const minutes = time.getMinutes().toString().padStart(2, "0");
   const ampm = hours >= 12 ? "PM" : "AM";
-  const formattedDateTime = `${year}-${month}-${day} ${shours}:${minutes} ${ampm} EST`;
+  const formattedDateTime = `${month}-${day}-${year} ${shours}:${minutes} ${ampm} EST`;
 
   // Sync local state with prop changes
   useEffect(() => {

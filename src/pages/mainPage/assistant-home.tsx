@@ -92,12 +92,19 @@ const AssistantHome = () => {
   }, [dispatch]);
 
 
-  const formattedData = casesData?.length && casesData?.map((item) => ({
-    ...item,
-    caseName: item.caseName,
-    date: `${new Date(item.createdAt).getDate()}/${new Date(item.createdAt).getMonth() + 1}/${new Date(item.createdAt).getFullYear()}`,
-    status: item.status,
-  }));
+  const formattedData = casesData?.length && casesData?.map((item) => {
+    const createdAtDate = new Date(item.createdAt);
+    const month = String(createdAtDate.getMonth() + 1).padStart(2, '0');
+    const day = String(createdAtDate.getDate()).padStart(2, '0');
+    const year = createdAtDate.getFullYear();
+
+    return {
+      ...item,
+      caseName: item.caseName,
+      date: `${month}-${day}-${year}`,
+      status: item.status,
+    };
+  });
 
   const getFileData = async () => {
     try {
