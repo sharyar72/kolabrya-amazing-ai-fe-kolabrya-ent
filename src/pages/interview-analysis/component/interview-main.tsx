@@ -373,9 +373,11 @@ const InterviewMain: React.FC<InterviewFormProps> = ({ setLoader, onOpen, caseDa
           <Input
             name=''
             type="date"
+            mask="99-99-9999"
+            placeholder="mm-dd-yyyy"
             size="small"
             value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
+            onChange={(e) => setFilterDate((e as any).target.value)}
             sx={{
               minWidth: 140,
               "& .MuiInputBase-root": {
