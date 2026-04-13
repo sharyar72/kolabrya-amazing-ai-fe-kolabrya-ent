@@ -28,6 +28,7 @@ import { FileDataDetail } from 'utils/interfaces';
 import { MdOutlineDescription, MdOutlineAssignmentInd, MdOutlineFileUpload, MdInfoOutline, MdVisibility } from 'react-icons/md';
 import { LuFileText, LuCircleCheck } from 'react-icons/lu';
 import { HiMiniSparkles } from 'react-icons/hi2';
+import { formatDateForAPI, formatDateForUI } from 'utils/common';
 import { useNavigate } from '@reach/router';
 import Input from 'components/form/Input';
 import { RoomService } from 'services/roomservice';
@@ -696,12 +697,19 @@ const ManualAddCase = () => {
         }
 
         setLoading(true);
-
         try {
+            // Format dates for API before submission
+            const formattedBasicInfo = { ...basicCaseInfo };
+            investigationPrompts.forEach(p => {
+                if (p.type === 'date' && formattedBasicInfo[p.key]) {
+                    formattedBasicInfo[p.key] = formatDateForAPI(formattedBasicInfo[p.key]);
+                }
+            });
+
             // STEP 1: Create Case (JSON payload with Basic Info and Queries)
             const createPayload = {
                 caseName,
-                ...basicCaseInfo,
+                ...formattedBasicInfo,
                 caseQueries: queryData,
                 ...(userType === 'assistant' && { assignees: validAssignees })
             };
@@ -1010,8 +1018,9 @@ const ManualAddCase = () => {
                                                     name={prompt.key}
                                                     fullWidth
                                                     disableUnderline
-                                                    type={prompt.type === 'date' ? 'date' : 'text'}
-                                                    placeholder={prompt.placeholder || `Enter ${prompt.label}`}
+                                                    type={prompt.type || "text"}
+                                                    mask={prompt.type === 'date' ? '99-99-9999' : undefined}
+                                                    placeholder={prompt.type === 'date' ? 'mm-dd-yyyy' : (prompt.placeholder || `Enter ${prompt.label}`)}
                                                     value={basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "")}
                                                     onChange={(e) => handleBasicInfoChange(prompt.key, (e as any).target.value)}
                                                     sx={{
