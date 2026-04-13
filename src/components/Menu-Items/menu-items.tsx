@@ -402,7 +402,7 @@ export const GetDashboardMenuItems = (overrideCaseUuid?: string) => {
       route: `${routes?.caseVisualizer?.replace(":caseuuid", caseUuid)}`,
       isTooltip: false,
       tooltipTitle: "",
-      isVisible: true,
+      isVisible: false,
       subscriptionRequired: true,
     },
     {

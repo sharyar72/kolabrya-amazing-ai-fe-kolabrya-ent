@@ -452,13 +452,18 @@ const EnterpriseDashboard = () => {
                                     casesData.slice(0, 3).map((caseItem: any) => {
                                         const isProcessing = isCaseProcessing(caseItem);
                                         const activeStatus = caseItem.caseStatus?.find((s: any) => s.status)?.caseType || "Pending";
+                                        const createdAtDate = new Date(caseItem.createdAt);
+                                        const month = String(createdAtDate.getMonth() + 1).padStart(2, '0');
+                                        const day = String(createdAtDate.getDate()).padStart(2, '0');
+                                        const year = createdAtDate.getFullYear();
+                                        const formattedTime = `${month}-${day}-${year}`;
 
                                         return (
                                             <ActivityItem
                                                 key={caseItem?.caseUuid}
                                                 caseUuid={caseItem?.caseUuid}
                                                 title={caseItem.caseName}
-                                                time={new Date(caseItem.createdAt).toLocaleDateString()}
+                                                time={formattedTime}
                                                 type={activeStatus}
                                                 isProcessing={isProcessing}
                                                 onEdit={handleEdit}
