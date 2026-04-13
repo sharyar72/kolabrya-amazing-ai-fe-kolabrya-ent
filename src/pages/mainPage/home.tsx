@@ -124,10 +124,14 @@ const Home = () => {
     const diffTime = Math.abs(today.getTime() - createdAtDate.getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
+    const month = String(createdAtDate.getMonth() + 1).padStart(2, '0');
+    const day = String(createdAtDate.getDate()).padStart(2, '0');
+    const year = createdAtDate.getFullYear();
+
     return {
       ...item,
       caseName: item.caseName,
-      date: `${createdAtDate.getDate()}/${createdAtDate.getMonth() + 1}/${createdAtDate.getFullYear()}`,
+      date: `${month}-${day}-${year}`,
       daysOpen: diffDays,
       status: item.status,
     };

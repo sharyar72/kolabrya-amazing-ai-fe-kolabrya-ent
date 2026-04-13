@@ -661,6 +661,9 @@ const EditCasePage: React.FC = () => {
 
                 // STEP 2: Handle new file uploads if any
                 if (files.length > 0 && casefilesData.length > 0) {
+                    const allFilesToPresign: any[] = [];
+                    const fileMapping: { file: File, categoryUuid: string }[] = [];
+
                     for (const categoryEntry of casefilesData) {
                         const categoryUuid = categoryEntry.requestUuid;
                         const fileIndexes = categoryEntry.fileIndexes;
@@ -671,31 +674,35 @@ const EditCasePage: React.FC = () => {
                             .map((idx: number) => files[idx]?.[0])
                             .filter((file: File | undefined): file is File => !!file);
 
-                        if (categoryFiles.length === 0) continue;
-
-                        // Get Presigned URLs
-                        const presignedPayload = {
-                            caseUuid,
-                            files: categoryFiles.map((file: File) => ({
+                        categoryFiles.forEach((file: File) => {
+                            allFilesToPresign.push({
                                 fileName: file.name,
                                 mimeType: file.type || 'application/octet-stream',
                                 size: file.size,
                                 fieldName: "caseFiles"
-                            }))
+                            });
+                            fileMapping.push({ file, categoryUuid });
+                        });
+                    }
+
+                    if (allFilesToPresign.length > 0) {
+                        // Get Presigned URLs for ALL files
+                        const presignedPayload = {
+                            caseUuid,
+                            files: allFilesToPresign
                         };
 
                         const presignedUrlsResponse = await HttpService.CoreApiPost('case/presigned-urls', presignedPayload);
                         const urlsData = presignedUrlsResponse?.data?.body;
 
-                        if (!urlsData || !Array.isArray(urlsData)) continue;
+                        if (urlsData && Array.isArray(urlsData)) {
+                            const uploadedFilesNotification: any[] = [];
+                            for (let i = 0; i < urlsData.length; i++) {
+                                const urlInfo = urlsData[i];
+                                const { file, categoryUuid } = fileMapping[i];
 
-                        // Upload files to blob storage
-                        const uploadedFilesNotification: any[] = [];
-                        for (const urlInfo of urlsData) {
-                            const fileToUpload = categoryFiles.find((f: File) => f.name === urlInfo.fileName);
-                            if (fileToUpload) {
                                 try {
-                                    await HttpService.Put(urlInfo.uploadUrl, fileToUpload, {
+                                    await HttpService.Put(urlInfo.uploadUrl, file, {
                                         'x-ms-blob-type': 'BlockBlob',
                                         'Content-Type': 'application/octet-stream'
                                     });
@@ -703,21 +710,22 @@ const EditCasePage: React.FC = () => {
                                     uploadedFilesNotification.push({
                                         fileName: urlInfo.fileName,
                                         blobPath: urlInfo.blobPath,
-                                        uploadUrl: urlInfo.uploadUrl
+                                        uploadUrl: urlInfo.uploadUrl,
+                                        requestUuid: categoryUuid
                                     });
                                 } catch (putError) {
                                     console.error(`Error uploading ${urlInfo.fileName}:`, putError);
                                     toast.error(`Failed to upload ${urlInfo.fileName}`);
                                 }
                             }
-                        }
 
-                        // Notify backend about the new files
-                        if (uploadedFilesNotification.length > 0) {
-                            await HttpService.CoreApiPost('case/add-file', {
-                                requestUuid: caseUuid,
-                                caseFiles: uploadedFilesNotification
-                            });
+                            // Notify backend about the new files once
+                            if (uploadedFilesNotification.length > 0) {
+                                await HttpService.CoreApiPost('case/add-file', {
+                                    requestUuid: caseUuid,
+                                    caseFiles: uploadedFilesNotification
+                                });
+                            }
                         }
                     }
                 }
