@@ -52,13 +52,15 @@ export const getStyles = <T extends string = string>(
 };
 
 export const formatDateForUI = (dateStr: any) => {
-  if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes("-")) return dateStr;
-  const parts = dateStr.split("-");
-  if (parts.length !== 3) return dateStr;
-  // Assume yyyy-mm-dd -> mm-dd-yyyy
-  if (parts[0].length === 4) {
-    return `${parts[1]}-${parts[2]}-${parts[0]}`;
+  if (!dateStr) return dateStr;
+  
+  if (dateStr instanceof Date) {
+    const month = String(dateStr.getMonth() + 1).padStart(2, '0');
+    const day = String(dateStr.getDate()).padStart(2, '0');
+    const year = dateStr.getFullYear();
+    return `${month}-${day}-${year}`;
   }
+
   return dateStr;
 };
 

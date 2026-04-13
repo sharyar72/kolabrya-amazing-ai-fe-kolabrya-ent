@@ -26,6 +26,7 @@ import WorkPlaceInvestigationContainer from 'components/WorkPlaceInvestigationCo
 import { GetMenuItems } from 'components/Menu-Items/menu-items';
 import { set_case_uuid } from 'store/slices/user-slice';
 import AddCaseContainer from 'components/AddCaseContainer';
+import { formatDateForUI } from 'utils/common';
 interface DynamicSelectProps {
   row: any;
   updateStatus: (selectedCaseTypeUuid: string, caseUuid: string) => void;
@@ -101,7 +102,7 @@ const AssistantHome = () => {
     return {
       ...item,
       caseName: item.caseName,
-      date: `${month}-${day}-${year}`,
+      date: formatDateForUI(new Date(item.createdAt)),
       status: item.status,
     };
   });
