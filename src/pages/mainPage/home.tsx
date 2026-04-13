@@ -33,6 +33,7 @@ import { FaRegCalendarAlt, FaRegFileAlt, FaRegTrashAlt } from 'react-icons/fa';
 import { FaRegClock } from 'react-icons/fa6';
 import { LuSparkles, LuFileText } from 'react-icons/lu';
 import { StandardHeader } from 'components/common';
+import { formatDateForUI } from 'utils/common';
 
 interface DynamicSelectProps {
   row: any;
@@ -131,7 +132,7 @@ const Home = () => {
     return {
       ...item,
       caseName: item.caseName,
-      date: `${month}-${day}-${year}`,
+      date: formatDateForUI(item.dateReported || new Date(item.createdAt)),
       daysOpen: diffDays,
       status: item.status,
     };

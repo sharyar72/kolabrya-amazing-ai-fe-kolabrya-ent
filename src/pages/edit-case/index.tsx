@@ -22,6 +22,7 @@ import { LuFileText, LuCircleCheck } from 'react-icons/lu';
 import CloseIcon from '@mui/icons-material/Close';
 import { RoomService } from 'services/roomservice';
 import Input from 'components/form/Input';
+import { formatDateForAPI } from 'utils/common';
 
 const EditCasePage: React.FC = () => {
     const { caseUuid } = useParams();
@@ -414,8 +415,16 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.location = caseData.location || "";
                     initialBasicInfo.department = caseData.department || "";
                     initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
+                    initialBasicInfo.dateReported = caseData.dateReported || "";
                     initialBasicInfo.dateReceived = caseData.dateReceived || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
+
+                    // Map any other root level fields that match investigation prompt keys
+                    investigationPrompts.forEach(prompt => {
+                        if (caseData[prompt.key] && !initialBasicInfo[prompt.key]) {
+                            initialBasicInfo[prompt.key] = caseData[prompt.key];
+                        }
+                    });
 
                     setBasicCaseInfo(initialBasicInfo);
 
@@ -447,6 +456,26 @@ const EditCasePage: React.FC = () => {
                 if (!isAi) {
                     setCaseName(caseData.caseName || '');
                     setAssignees(caseData.assignees || ['']);
+
+                    // Populate basic info from caseData
+                    const initialBasicInfo: Record<string, any> = {};
+                    initialBasicInfo.caseName = caseData.caseName || "";
+                    initialBasicInfo.caseNumber = caseData.caseNumber || "";
+                    initialBasicInfo.location = caseData.location || "";
+                    initialBasicInfo.department = caseData.department || "";
+                    initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
+                    initialBasicInfo.dateReported = caseData.dateReported || "";
+                    initialBasicInfo.dateReceived = caseData.dateReceived || "";
+                    initialBasicInfo.caseType = caseData.caseType || "";
+
+                    // Map any other root level fields that match investigation prompt keys
+                    investigationPrompts.forEach(prompt => {
+                        if (caseData[prompt.key] && !initialBasicInfo[prompt.key]) {
+                            initialBasicInfo[prompt.key] = caseData[prompt.key];
+                        }
+                    });
+
+                    setBasicCaseInfo(initialBasicInfo);
 
                     // Populate query data if available - transform the nested structure to flat array
                     if (caseData.caseQuery) {
@@ -929,7 +958,8 @@ const EditCasePage: React.FC = () => {
                                                                 fullWidth
                                                                 disableUnderline
                                                                 type={prompt.type === 'date' ? 'date' : 'text'}
-                                                                placeholder={prompt.placeholder || `Enter ${prompt.label}`}
+                                                                mask={prompt.type === 'date' ? '99-99-9999' : undefined}
+                                                                placeholder={prompt.type === 'date' ? 'mm-dd-yyyy' : (prompt.placeholder || `Enter ${prompt.label}`)}
                                                                 value={basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "")}
                                                                 onChange={(e) => handleBasicInfoChange(prompt.key, (e as any).target.value)}
                                                                 sx={{

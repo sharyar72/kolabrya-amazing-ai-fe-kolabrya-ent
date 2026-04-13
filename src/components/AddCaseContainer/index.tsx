@@ -394,11 +394,7 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
             const aiBasicInfo: Record<string, any> = {};
             investigationPrompts.forEach(prompt => {
                 if (aiExtractedData[prompt.key] && !aiBasicInfo[prompt.key]) {
-                    if (prompt.type === 'date') {
-                        aiBasicInfo[prompt.key] = formatDateForUI(aiExtractedData[prompt.key]);
-                    } else {
-                        aiBasicInfo[prompt.key] = aiExtractedData[prompt.key];
-                    }
+                    aiBasicInfo[prompt.key] = aiExtractedData[prompt.key];
                 }
             });
 
