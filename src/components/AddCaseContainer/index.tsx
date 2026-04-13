@@ -27,6 +27,7 @@ import Input from 'components/form/Input';
 import { LuFileText, LuX, LuCircleCheck, LuPlus } from 'react-icons/lu';
 import { HiMiniSparkles, HiChevronLeft } from 'react-icons/hi2';
 import { RoomService } from 'services/roomservice';
+import { formatDateForAPI, formatDateForUI } from 'utils/common';
 
 interface FeedbackProps {
     onClose: () => void;
@@ -393,7 +394,11 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
             const aiBasicInfo: Record<string, any> = {};
             investigationPrompts.forEach(prompt => {
                 if (aiExtractedData[prompt.key] && !aiBasicInfo[prompt.key]) {
-                    aiBasicInfo[prompt.key] = aiExtractedData[prompt.key];
+                    if (prompt.type === 'date') {
+                        aiBasicInfo[prompt.key] = formatDateForUI(aiExtractedData[prompt.key]);
+                    } else {
+                        aiBasicInfo[prompt.key] = aiExtractedData[prompt.key];
+                    }
                 }
             });
 
@@ -861,7 +866,13 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
             // Sync other basic info fields into payload
             Object.entries(basicCaseInfo).forEach(([key, value]) => {
                 if (key !== 'caseName' && value) {
-                    payload[key] = value;
+                    // Check if this key corresponds to a date prompt
+                    const prompt = investigationPrompts.find(p => p.key === key);
+                    if (prompt && prompt.type === 'date') {
+                        payload[key] = formatDateForAPI(value);
+                    } else {
+                        payload[key] = value;
+                    }
                 }
             });
 
@@ -1178,8 +1189,9 @@ const AddCaseContainer = ({ onClose, fileData, getFileData, updateProgress, aiEx
                                                 name={prompt.key}
                                                 fullWidth
                                                 disableUnderline
-                                                type={prompt.type === 'date' ? 'date' : 'text'}
-                                                placeholder={prompt.placeholder || `Enter ${prompt.label}`}
+                                                type={prompt.type || "text"}
+                                                mask={prompt.type === 'date' ? '99-99-9999' : undefined}
+                                                placeholder={prompt.type === 'date' ? 'mm-dd-yyyy' : (prompt.placeholder || `Enter ${prompt.label}`)}
                                                 value={basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "")}
                                                 onChange={(e) => handleBasicInfoChange(prompt.key, (e as any).target.value)}
                                                 sx={{

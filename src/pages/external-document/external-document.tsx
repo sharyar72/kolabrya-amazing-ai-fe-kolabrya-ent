@@ -625,9 +625,14 @@ const ExternalDocument = () => {
         return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
     };
 
-    const formatDate = (date: any) => {
-        if (!date) return '';
-        return new Date(date).toLocaleDateString();
+    const formatDate = (dateString: any) => {
+        if (!dateString) return '';
+        const d = new Date(dateString);
+        if (isNaN(d.getTime())) return dateString;
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const year = d.getFullYear();
+        return `${month}-${day}-${year}`;
     }
 
     // ... existing code ...

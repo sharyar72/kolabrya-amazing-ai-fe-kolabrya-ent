@@ -51,4 +51,26 @@ export const getStyles = <T extends string = string>(
   };
 };
 
+export const formatDateForUI = (dateStr: any) => {
+  if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes("-")) return dateStr;
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  // Assume yyyy-mm-dd -> mm-dd-yyyy
+  if (parts[0].length === 4) {
+    return `${parts[1]}-${parts[2]}-${parts[0]}`;
+  }
+  return dateStr;
+};
+
+export const formatDateForAPI = (dateStr: any) => {
+  if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes("-")) return dateStr;
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  // Assume mm-dd-yyyy -> yyyy-mm-dd
+  if (parts[2].length === 4) {
+    return `${parts[2]}-${parts[0]}-${parts[1]}`;
+  }
+  return dateStr;
+};
+
 
