@@ -12,6 +12,7 @@ import { downloadMeeting } from 'store/features/example/historyAction';
 import { useAppDispatch } from 'store/store-hooks';
 import routes from 'router/routes';
 import Input from 'components/form/Input';
+import { formatDateForUI } from 'utils/common';
 
 interface InterviewFormProps {
   onOpen: () => void,
@@ -351,7 +352,7 @@ const InterviewMain: React.FC<InterviewFormProps> = ({ setLoader, onOpen, caseDa
                 borderRadius: "6px",
                 fontSize: "0.875rem",
                 outline: "none",
-                border : "none"
+                border: "none"
               }}
               renderValue={(selected) => {
                 if (!selected) {
@@ -384,7 +385,7 @@ const InterviewMain: React.FC<InterviewFormProps> = ({ setLoader, onOpen, caseDa
                 borderRadius: "8px",
               },
             }}
-           
+
           />
         </Box>
       </Box>
