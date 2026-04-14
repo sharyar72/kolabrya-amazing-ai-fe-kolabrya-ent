@@ -11,6 +11,7 @@ import { HttpService } from 'services/httpservice';
 import colors from 'styles/color';
 import ReactMarkdown from 'react-markdown';
 import GenerateReport from '../generate-report';
+import { formatDateForUI } from 'utils/common';
 import { useAppDispatch, useAppSelector } from 'store/store-hooks';
 import { setLibraryCase } from 'store/slices/file-slice';
 import { GetDashboardMenuItems } from 'components/Menu-Items/menu-items';
@@ -139,10 +140,10 @@ const CaseLibraryDashboard = () => {
                   { label: "Case Type", value: dashboardData?.caseType },
                   {
                     label: "Date Reported",
-                    value: dashboardData?.dateReported
+                    value: (dashboardData?.dateReported || dashboardData?.dateReceived || dashboardData?.dashboardData?.dateReported)
                       ? (() => {
-                        const date = new Date(dashboardData.dateReported);
-                        return !isNaN(date.getTime()) ? date.toLocaleDateString() : '—';
+                        const rawDate = dashboardData?.dateReported || dashboardData?.dateReceived || dashboardData?.dashboardData?.dateReported;
+                        return formatDateForUI(rawDate);
                       })()
                       : null
                   },

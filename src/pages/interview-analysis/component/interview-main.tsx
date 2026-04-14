@@ -227,7 +227,7 @@ const InterviewMain: React.FC<InterviewFormProps> = ({ setLoader, onOpen, caseDa
         const interviewDate = row.interviewDate ? new Date(row.interviewDate) : null;
         return (
           <span className="text-xs">
-            {interviewDate ? interviewDate.toLocaleDateString() : ''}
+            {interviewDate ? formatDateForUI(interviewDate) : ''}
           </span>
         );
       },
