@@ -144,6 +144,16 @@ const EditCasePage: React.FC = () => {
                 return p;
             });
 
+            if (!enhancedPrompt.find((p: any) => p.key === 'closeDate')) {
+                enhancedPrompt.push({
+                    key: 'closeDate',
+                    label: 'Close Date',
+                    type: 'date',
+                    placeholder: 'mm-dd-yyyy',
+                    required: false
+                });
+            }
+
             setInvestigationPrompts(enhancedPrompt);
         } catch (error) {
             console.error("Error fetching investigation prompts:", error);
@@ -418,6 +428,7 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.dateReported = caseData.dateReported || "";
                     initialBasicInfo.dateReceived = caseData.dateReceived || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
+                    initialBasicInfo.closeDate = caseData.closeDate || "";
 
                     // Map any other root level fields that match investigation prompt keys
                     investigationPrompts.forEach(prompt => {
@@ -467,6 +478,7 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.dateReported = caseData.dateReported || "";
                     initialBasicInfo.dateReceived = caseData.dateReceived || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
+                    initialBasicInfo.closeDate = caseData.closeDate || "";
 
                     // Map any other root level fields that match investigation prompt keys
                     investigationPrompts.forEach(prompt => {
@@ -989,32 +1001,71 @@ const EditCasePage: React.FC = () => {
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div className="col-span-full">
-                                                    <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
-                                                        Case Name <span className="text-[#3b82f6]">*</span>
-                                                    </label>
-                                                    <Input
-                                                        name='caseName'
-                                                        fullWidth
-                                                        disableUnderline
-                                                        placeholder='Enter Your Case Name'
-                                                        value={caseName}
-                                                        onChange={e => handleChange(e as any)}
-                                                        sx={{
-                                                            backgroundColor: '#f8fafc',
-                                                            border: '1px solid #e2e8f0',
-                                                            borderRadius: '10px',
-                                                            padding: '8px 16px',
-                                                            fontSize: '14px',
-                                                            transition: 'all 0.2s',
-                                                            '&.Mui-focused': {
-                                                                borderColor: '#3b82f6',
-                                                                backgroundColor: '#fff',
-                                                                boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
-                                                            }
-                                                        }}
-                                                    />
-                                                </div>
+                                                <>
+                                                    <div className="col-span-full">
+                                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                            Case Name <span className="text-[#3b82f6]">*</span>
+                                                        </label>
+                                                        <Input
+                                                            name='caseName'
+                                                            fullWidth
+                                                            disableUnderline
+                                                            placeholder='Enter Your Case Name'
+                                                            value={caseName}
+                                                            onChange={e => handleChange(e as any)}
+                                                            sx={{
+                                                                backgroundColor: '#f8fafc',
+                                                                border: '1px solid #e2e8f0',
+                                                                borderRadius: '10px',
+                                                                padding: '8px 16px',
+                                                                fontSize: '14px',
+                                                                transition: 'all 0.2s',
+                                                                '&.Mui-focused': {
+                                                                    borderColor: '#3b82f6',
+                                                                    backgroundColor: '#fff',
+                                                                    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                                }
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                            Close Date
+                                                        </label>
+                                                        <Input
+                                                            name="closeDate"
+                                                            fullWidth
+                                                            disableUnderline
+                                                            type="date"
+                                                            mask="99-99-9999"
+                                                            placeholder="mm-dd-yyyy"
+                                                            value={basicCaseInfo.closeDate || ""}
+                                                            onChange={(e) => handleBasicInfoChange("closeDate", (e as any).target.value)}
+                                                            sx={{
+                                                                backgroundColor: '#f8fafc',
+                                                                border: '1px solid #e2e8f0',
+                                                                borderRadius: '10px',
+                                                                padding: '8px 16px',
+                                                                fontSize: '14px',
+                                                                color: '#334155',
+                                                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                                '&:hover': {
+                                                                    borderColor: '#cbd5e1',
+                                                                    backgroundColor: '#f1f5f9'
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    borderColor: '#3b82f6',
+                                                                    backgroundColor: '#fff',
+                                                                    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                                },
+                                                                '& input::placeholder': {
+                                                                    color: '#94a3b8',
+                                                                    opacity: 1
+                                                                }
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </>
                                             )}
                                         </div>
 

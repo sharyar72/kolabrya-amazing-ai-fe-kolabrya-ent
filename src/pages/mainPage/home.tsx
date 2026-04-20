@@ -133,7 +133,7 @@ const Home = () => {
       ...item,
       caseName: item.caseName,
       date: formatDateForUI(item.dateReported || new Date(item.createdAt)),
-      daysOpen: diffDays,
+      daysOpen: item.daysOpen,
       status: item.status,
     };
   });
