@@ -388,10 +388,10 @@ const ManualAddCase = () => {
 
 
     const allRequiredFieldsFilled = () => {
-        // Check dynamic investigation prompts for required fields in basic info
+        // 1. Check basic investigation prompts (Case Name, Case Number, etc.)
         const missingBasicField = investigationPrompts.find(prompt => {
             if (prompt.required) {
-                const value = basicCaseInfo[prompt.key];
+                const value = basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "");
                 return !value || (typeof value === 'string' && value.trim() === "");
             }
             return false;
@@ -402,6 +402,70 @@ const ManualAddCase = () => {
             setActiveSection('case-name');
             const element = (window as any).document.getElementById(`section-case-name`);
             if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+            return false;
+        }
+
+        // 2. Check questionnaire accordion fields
+        const missingQueryField = accordionData?.reduce((found: any, section: any) => {
+            if (found) return found;
+
+            const isSectionRequired = section.required === true || section.required === "true" || section.required === 1 || section.required === "1";
+
+            if (isSectionRequired) {
+                const incompleteQuestion = (section.questions || []).find((question: any) => {
+                    const qUuid = question.requestUuid || question.id;
+                    if (!qUuid) return false;
+
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    const strippedText = String(answerText)
+                        .replace(/(Allegation|Issue|Incident|Incident\/issue|Occurrence)\s*\d*:?\s*/gi, '')
+                        .replace(/(Complainant|Respondent|Witness)(?:\(s\))?:?\s*/gi, '')
+                        .replace(/[\n\r\s,:]+/g, '')
+                        .trim();
+
+                    return !strippedText || strippedText.length === 0;
+                });
+
+                if (incompleteQuestion) return { section };
+            } else {
+                const incompleteRequiredQuestion = (section.questions || []).find((question: any) => {
+                    const isQuestionRequired = question.required === true || question.required === "true" || question.required === 1 || question.required === "1";
+                    if (!isQuestionRequired) return false;
+
+                    const qUuid = question.requestUuid || question.id;
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    const strippedText = String(answerText).replace(/[\n\r\s,:]+/g, '').trim();
+                    return !strippedText || strippedText.length === 0;
+                });
+
+                if (incompleteRequiredQuestion) return { section };
+            }
+            return null;
+        }, null);
+
+        if (missingQueryField) {
+            const { section } = missingQueryField;
+            const sectionId = section.requestUuid;
+
+            toast.error(`Please complete the required fields in: ${section.title}`);
+            
+            if (!openSections.includes(sectionId)) {
+                toggleAccordion(sectionId);
+            }
+
+            setTimeout(() => {
+                const element = (window as any).document.getElementById(`accordion-${sectionId}`);
+                if (element) {
+                    element.scrollIntoView({ behavior: "smooth", block: "center" });
+                    element.classList.add('bg-red-50', 'border-red-200');
+                    setTimeout(() => element.classList.remove('bg-red-50', 'border-red-200'), 3000);
+                }
+            }, 300);
+
             return false;
         }
 
@@ -686,40 +750,32 @@ const ManualAddCase = () => {
     const handleFormSubmission = async () => {
         const validAssignees = assignees.filter(email => email.trim() !== '');
 
-        if (!caseName) {
-            toast.error('Case Name is required');
+        if (!allRequiredFieldsFilled()) {
             return;
         }
 
         if (userType === "assistant" && validAssignees.length === 0) {
             toast.error('At Least One Assignee is required');
+            setActiveSection('assignee-name');
+            const element = (window as any).document.getElementById(`section-assignee-name`);
+            if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
         }
 
         if (files?.length === 0) {
             toast.error('At least one file is required');
-            return;
-        }
-
-        if (!allRequiredFieldsFilled()) {
-            toast.error("Please Complete All Fields Marked as Required");
+            setActiveSection('upload-files');
+            const element = (window as any).document.getElementById(`section-upload-files`);
+            if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
         }
 
         setLoading(true);
         try {
-            // Format dates for API before submission
-            const formattedBasicInfo = { ...basicCaseInfo };
-            investigationPrompts.forEach(p => {
-                if (p.type === 'date' && formattedBasicInfo[p.key]) {
-                    formattedBasicInfo[p.key] = formatDateForAPI(formattedBasicInfo[p.key]);
-                }
-            });
-
             // STEP 1: Create Case (JSON payload with Basic Info and Queries)
             const createPayload = {
                 caseName,
-                ...formattedBasicInfo,
+                ...basicCaseInfo,
                 caseQueries: queryData,
                 ...(userType === 'assistant' && { assignees: validAssignees })
             };
@@ -1138,7 +1194,7 @@ const ManualAddCase = () => {
 
                         {/* 2. Assign To Section (Conditional) */}
                         {userType === "assistant" && (
-                            <Paper elevation={0} id='assigne-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm' >
+                            <Paper elevation={0} id='section-assignee-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm' >
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className="p-2.5 bg-purple-50 rounded-xl">
                                         <MdOutlineAssignmentInd className="text-purple-500 text-xl" />

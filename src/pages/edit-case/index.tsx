@@ -22,7 +22,7 @@ import { LuFileText, LuCircleCheck } from 'react-icons/lu';
 import CloseIcon from '@mui/icons-material/Close';
 import { RoomService } from 'services/roomservice';
 import Input from 'components/form/Input';
-import { formatDateForAPI } from 'utils/common';
+import { formatDateForAPI, formatDateForUI } from 'utils/common';
 
 const EditCasePage: React.FC = () => {
     const { caseUuid } = useParams();
@@ -425,15 +425,16 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.location = caseData.location || "";
                     initialBasicInfo.department = caseData.department || "";
                     initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
-                    initialBasicInfo.dateReported = caseData.dateReported || "";
-                    initialBasicInfo.dateReceived = caseData.dateReceived || "";
+                    initialBasicInfo.dateReported = formatDateForUI(caseData.dateReported) || "";
+                    initialBasicInfo.dateReceived = formatDateForUI(caseData.dateReceived) || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
-                    initialBasicInfo.closeDate = caseData.closeDate || "";
+                    initialBasicInfo.closeDate = formatDateForUI(caseData.closeDate) || "";
 
                     // Map any other root level fields that match investigation prompt keys
                     investigationPrompts.forEach(prompt => {
                         if (caseData[prompt.key] && !initialBasicInfo[prompt.key]) {
-                            initialBasicInfo[prompt.key] = caseData[prompt.key];
+                            const value = caseData[prompt.key];
+                            initialBasicInfo[prompt.key] = prompt.type === 'date' ? formatDateForUI(value) : value;
                         }
                     });
 
@@ -475,15 +476,16 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.location = caseData.location || "";
                     initialBasicInfo.department = caseData.department || "";
                     initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
-                    initialBasicInfo.dateReported = caseData.dateReported || "";
-                    initialBasicInfo.dateReceived = caseData.dateReceived || "";
+                    initialBasicInfo.dateReported = formatDateForUI(caseData.dateReported) || "";
+                    initialBasicInfo.dateReceived = formatDateForUI(caseData.dateReceived) || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
-                    initialBasicInfo.closeDate = caseData.closeDate || "";
+                    initialBasicInfo.closeDate = formatDateForUI(caseData.closeDate) || "";
 
                     // Map any other root level fields that match investigation prompt keys
                     investigationPrompts.forEach(prompt => {
                         if (caseData[prompt.key] && !initialBasicInfo[prompt.key]) {
-                            initialBasicInfo[prompt.key] = caseData[prompt.key];
+                            const value = caseData[prompt.key];
+                            initialBasicInfo[prompt.key] = prompt.type === 'date' ? formatDateForUI(value) : value;
                         }
                     });
 
@@ -555,7 +557,7 @@ const EditCasePage: React.FC = () => {
         // Check dynamic investigation prompts for required fields in basic info
         const missingBasicField = investigationPrompts.find(prompt => {
             if (prompt.required) {
-                const value = basicCaseInfo[prompt.key];
+                const value = basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "");
                 return !value || (typeof value === 'string' && value.trim() === "");
             }
             return false;
@@ -1080,7 +1082,7 @@ const EditCasePage: React.FC = () => {
 
                                     {/* 2. Assign To Section (Conditional) */}
                                     {userType === "assistant" && (
-                                        <Paper elevation={0} id='assigne-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
+                                        <Paper elevation={0} id='section-assignee-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
                                             <div className="flex items-center gap-3 mb-6">
                                                 <div className="p-2.5 bg-purple-50 rounded-xl">
                                                     <MdOutlineAssignmentInd className="text-purple-500 text-xl" />
