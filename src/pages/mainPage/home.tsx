@@ -120,19 +120,11 @@ const Home = () => {
     : [];
 
   const formattedData = filteredCases.map((item: any) => {
-    const createdAtDate = new Date(item.createdAt);
-    const today = new Date();
-    const diffTime = Math.abs(today.getTime() - createdAtDate.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    const month = String(createdAtDate.getMonth() + 1).padStart(2, '0');
-    const day = String(createdAtDate.getDate()).padStart(2, '0');
-    const year = createdAtDate.getFullYear();
-
     return {
       ...item,
       caseName: item.caseName,
-      date: formatDateForUI(item.dateReported || new Date(item.createdAt)),
+      dateReported: item.dateReported ? formatDateForUI(item.dateReported) : 'N/A',
+      createdDate: formatDateForUI(item.createdAt),
       daysOpen: item.daysOpen,
       status: item.status,
     };
@@ -257,14 +249,14 @@ const Home = () => {
                       </div>
                     )}
                   </div>
-                  <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p>
+                  <p className='text-gray-400 text-xs mt-[2px] '>Reported : {row?.dateReported}</p>
                 </>
 
               ) : (
                 <Tooltip title="Kolabrya is generating your dashaboard. This may take several minutes">
                   <>
                     <p className='font-bold capitalize underline'>{row?.caseName}</p>
-                    <p className='text-gray-400 text-xs mt-[2px] '>Opened : {row?.date}</p></>
+                    <p className='text-gray-400 text-xs mt-[2px] '>Reported : {row?.dateReported}</p></>
                 </Tooltip>
               )}
             </a>
@@ -284,12 +276,22 @@ const Home = () => {
       )
     },
     {
-      accessor: 'date',
+      accessor: 'dateReported',
+      label: 'Date Reported',
+      header: 'Date Reported',
+      cell: (row: any) => (
+        <div className='flex gap-1 items-center'>
+          <FaRegCalendarAlt className="text-blue-500" /> {row?.dateReported}
+        </div>
+      )
+    },
+    {
+      accessor: 'createdDate',
       label: 'Date Opened',
       header: 'Date Opened',
       cell: (row: any) => (
-        <div className='flex gap-1 items-center'>
-          <FaRegCalendarAlt /> {row?.date}
+        <div className='flex gap-1 items-center text-gray-500'>
+          <FaRegCalendarAlt /> {row?.createdDate}
         </div>
       )
     },
