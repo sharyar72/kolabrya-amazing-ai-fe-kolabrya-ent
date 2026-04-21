@@ -6,9 +6,9 @@ module.exports = {
 ],
   theme: {
     extend: {},
-    fontFamily:{
-      'sans':['Inter','sans-serif'],
-      'ibm': ['"IBM Plex Sans"', 'sans-serif'],
+    fontFamily: {
+      sans: ['Poppins', 'sans-serif'],
+      heading: ['Montserrat', 'sans-serif'],
     }
   },
   plugins: [],

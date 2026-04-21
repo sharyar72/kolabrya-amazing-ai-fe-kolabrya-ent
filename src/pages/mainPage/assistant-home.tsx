@@ -103,6 +103,7 @@ const AssistantHome = () => {
       ...item,
       caseName: item.caseName,
       date: formatDateForUI(new Date(item.createdAt)),
+      closeDate: item.closeDate ? formatDateForUI(new Date(item.closeDate)) : null,
       status: item.status,
     };
   });
@@ -179,10 +180,14 @@ const AssistantHome = () => {
 
           >
             {row?.caseData[0] ? (
-              row?.caseData[0]?.caseName
+              <>
+                <p className='font-bold underline'>{row?.caseData[0]?.caseName}</p>
+                <p className='text-gray-400 text-xs mt-[2px] '>Opened : {formatDateForUI(new Date(row?.caseData[0]?.createdAt))}</p>
+                {row?.caseData[0]?.closeDate && <p className='text-gray-400 text-xs mt-[2px] '>Closed : {formatDateForUI(new Date(row?.caseData[0]?.closeDate))}</p>}
+              </>
             ) : (
               <Tooltip title="Kolabrya is generating your dashaboard. This may take several minutes">
-                <p>{row?.caseData[0]?.caseName}</p>
+                <p>{row?.caseName}</p>
               </Tooltip>
             )}
           </a>
