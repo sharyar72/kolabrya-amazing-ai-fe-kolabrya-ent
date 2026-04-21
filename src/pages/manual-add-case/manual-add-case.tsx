@@ -110,6 +110,38 @@ const ManualAddCase = () => {
     };
 
     const handleBasicInfoChange = (key: string, value: any) => {
+        const isValidDateString = (str: string | undefined | null) => str && str.length === 10 && !str.includes('_');
+
+        if (key === 'closeDate' && isValidDateString(value) && isValidDateString(basicCaseInfo['dateReported'])) {
+            const reportParts = basicCaseInfo['dateReported'].split('-');
+            const closeParts = value.split('-');
+            // format: mm-dd-yyyy
+            const reportDate = new Date(`${reportParts[2]}-${reportParts[0]}-${reportParts[1]}`);
+            const closeDate = new Date(`${closeParts[2]}-${closeParts[0]}-${closeParts[1]}`);
+
+            if (closeDate <= reportDate) {
+                toast.error("Close Date must be after Date Reported");
+                return;
+            }
+        }
+
+        if (key === 'dateReported' && isValidDateString(value) && isValidDateString(basicCaseInfo['closeDate'])) {
+            const reportParts = value.split('-');
+            const closeParts = basicCaseInfo['closeDate'].split('-');
+            const reportDate = new Date(`${reportParts[2]}-${reportParts[0]}-${reportParts[1]}`);
+            const closeDate = new Date(`${closeParts[2]}-${closeParts[0]}-${closeParts[1]}`);
+
+            if (closeDate <= reportDate) {
+                toast.warning("Close Date was reset because it must be after Date Reported.");
+                setBasicCaseInfo((prev) => ({
+                    ...prev,
+                    [key]: value,
+                    closeDate: ""
+                }));
+                return;
+            }
+        }
+
         setBasicCaseInfo((prev) => ({
             ...prev,
             [key]: value
@@ -452,7 +484,7 @@ const ManualAddCase = () => {
             const sectionId = section.requestUuid;
 
             toast.error(`Please complete the required fields in: ${section.title}`);
-            
+
             if (!openSections.includes(sectionId)) {
                 toggleAccordion(sectionId);
             }
@@ -1084,6 +1116,7 @@ const ManualAddCase = () => {
                                                     name={prompt.key}
                                                     fullWidth
                                                     disableUnderline
+                                                    disabled={prompt.key === 'closeDate' ? !basicCaseInfo['dateReported'] : false}
                                                     type={prompt.type || "text"}
                                                     mask={prompt.type === 'date' ? '99-99-9999' : undefined}
                                                     placeholder={prompt.type === 'date' ? 'mm-dd-yyyy' : (prompt.placeholder || `Enter ${prompt.label}`)}
@@ -1100,6 +1133,11 @@ const ManualAddCase = () => {
                                                         '&:hover': {
                                                             borderColor: '#cbd5e1',
                                                             backgroundColor: '#f1f5f9'
+                                                        },
+                                                        '&.Mui-disabled': {
+                                                            backgroundColor: '#f1f5f9',
+                                                            color: '#94a3b8',
+                                                            cursor: 'not-allowed',
                                                         },
                                                         '&.Mui-focused': {
                                                             borderColor: '#3b82f6',
@@ -1151,6 +1189,7 @@ const ManualAddCase = () => {
                                                 name="closeDate"
                                                 fullWidth
                                                 disableUnderline
+                                                disabled={!basicCaseInfo['dateReported']}
                                                 type="date"
                                                 mask="99-99-9999"
                                                 placeholder="mm-dd-yyyy"
@@ -1167,6 +1206,11 @@ const ManualAddCase = () => {
                                                     '&:hover': {
                                                         borderColor: '#cbd5e1',
                                                         backgroundColor: '#f1f5f9'
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: '#f1f5f9',
+                                                        color: '#94a3b8',
+                                                        cursor: 'not-allowed',
                                                     },
                                                     '&.Mui-focused': {
                                                         borderColor: '#3b82f6',
