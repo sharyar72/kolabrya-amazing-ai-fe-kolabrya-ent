@@ -19,6 +19,7 @@ interface Case {
     caseType?: string;
     id?: number;
     status?: string;
+    closeDate?: string;
 }
 
 interface CasesState {

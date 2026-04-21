@@ -54,14 +54,30 @@ export const getStyles = <T extends string = string>(
 export const formatDateForUI = (dateStr: any) => {
   if (!dateStr) return dateStr;
   
+  let date: Date;
   if (dateStr instanceof Date) {
-    const month = String(dateStr.getMonth() + 1).padStart(2, '0');
-    const day = String(dateStr.getDate()).padStart(2, '0');
-    const year = dateStr.getFullYear();
-    return `${month}-${day}-${year}`;
+    date = dateStr;
+  } else if (typeof dateStr === 'string') {
+    // If it's already in mm-dd-yyyy format, return it
+    if (/^\d{2}-\d{2}-\d{4}$/.test(dateStr)) return dateStr;
+    
+    // If it's in yyyy-mm-dd format
+    if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) {
+      const parts = dateStr.split('T')[0].split('-');
+      return `${parts[1]}-${parts[2]}-${parts[0]}`;
+    }
+    
+    date = new Date(dateStr);
+  } else {
+    return dateStr;
   }
 
-  return dateStr;
+  if (isNaN(date.getTime())) return dateStr;
+
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${month}-${day}-${year}`;
 };
 
 export const formatDateForAPI = (dateStr: any) => {

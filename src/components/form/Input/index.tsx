@@ -91,6 +91,8 @@ const Input = <T extends FieldValues>({
       </InputAdornment>
     ) : null;
 
+    const { disabled, readOnly, ...otherRest } = rest;
+
     const commonProps = {
       placeholder: placeholder,
       error: !!error,
@@ -98,10 +100,13 @@ const Input = <T extends FieldValues>({
       endAdornment: error ? <ReportProblemIcon color="error" /> : (calendarAdornment || endicon),
       rows: rows,
       inputProps: inputProps,
-      ...rest
+      disabled,
+      readOnly,
+      ...otherRest
     };
 
     if (mask) {
+      const { disabled: _d, readOnly: _r, ...childProps } = commonProps;
       return (
         <>
           <InputMask
@@ -109,11 +114,13 @@ const Input = <T extends FieldValues>({
             value={fieldProps.value || ""}
             onChange={fieldProps.onChange}
             onBlur={fieldProps.onBlur}
+            disabled={disabled}
+            readOnly={readOnly}
           >
             {(maskProps: any) => (
               <InputBase
+                {...childProps}
                 {...maskProps}
-                {...commonProps}
                 type={type === "date" ? "text" : type}
               />
             )}

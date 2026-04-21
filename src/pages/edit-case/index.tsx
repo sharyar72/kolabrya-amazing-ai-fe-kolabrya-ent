@@ -22,7 +22,7 @@ import { LuFileText, LuCircleCheck } from 'react-icons/lu';
 import CloseIcon from '@mui/icons-material/Close';
 import { RoomService } from 'services/roomservice';
 import Input from 'components/form/Input';
-import { formatDateForAPI } from 'utils/common';
+import { formatDateForAPI, formatDateForUI } from 'utils/common';
 
 const EditCasePage: React.FC = () => {
     const { caseUuid } = useParams();
@@ -144,6 +144,16 @@ const EditCasePage: React.FC = () => {
                 return p;
             });
 
+            if (!enhancedPrompt.find((p: any) => p.key === 'closeDate')) {
+                enhancedPrompt.push({
+                    key: 'closeDate',
+                    label: 'Close Date',
+                    type: 'date',
+                    placeholder: 'mm-dd-yyyy',
+                    required: false
+                });
+            }
+
             setInvestigationPrompts(enhancedPrompt);
         } catch (error) {
             console.error("Error fetching investigation prompts:", error);
@@ -151,6 +161,38 @@ const EditCasePage: React.FC = () => {
     }, []);
 
     const handleBasicInfoChange = (key: string, value: any) => {
+        const isValidDateString = (str: string | undefined | null) => str && str.length === 10 && !str.includes('_');
+
+        if (key === 'closeDate' && isValidDateString(value) && isValidDateString(basicCaseInfo['dateReported'])) {
+            const reportParts = basicCaseInfo['dateReported'].split('-');
+            const closeParts = value.split('-');
+            // format: mm-dd-yyyy
+            const reportDate = new Date(`${reportParts[2]}-${reportParts[0]}-${reportParts[1]}`);
+            const closeDate = new Date(`${closeParts[2]}-${closeParts[0]}-${closeParts[1]}`);
+            
+            if (closeDate <= reportDate) {
+                toast.error("Close Date must be after Date Reported");
+                return; 
+            }
+        }
+
+        if (key === 'dateReported' && isValidDateString(value) && isValidDateString(basicCaseInfo['closeDate'])) {
+            const reportParts = value.split('-');
+            const closeParts = basicCaseInfo['closeDate'].split('-');
+            const reportDate = new Date(`${reportParts[2]}-${reportParts[0]}-${reportParts[1]}`);
+            const closeDate = new Date(`${closeParts[2]}-${closeParts[0]}-${closeParts[1]}`);
+            
+            if (closeDate <= reportDate) {
+                toast.warning("Close Date was reset because it must be after Date Reported.");
+                setBasicCaseInfo((prev) => ({
+                    ...prev,
+                    [key]: value,
+                    closeDate: ""
+                }));
+                return;
+            }
+        }
+
         setBasicCaseInfo((prev) => ({
             ...prev,
             [key]: value
@@ -415,14 +457,16 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.location = caseData.location || "";
                     initialBasicInfo.department = caseData.department || "";
                     initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
-                    initialBasicInfo.dateReported = caseData.dateReported || "";
-                    initialBasicInfo.dateReceived = caseData.dateReceived || "";
+                    initialBasicInfo.dateReported = formatDateForUI(caseData.dateReported) || "";
+                    initialBasicInfo.dateReceived = formatDateForUI(caseData.dateReceived) || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
+                    initialBasicInfo.closeDate = formatDateForUI(caseData.closeDate) || "";
 
                     // Map any other root level fields that match investigation prompt keys
                     investigationPrompts.forEach(prompt => {
                         if (caseData[prompt.key] && !initialBasicInfo[prompt.key]) {
-                            initialBasicInfo[prompt.key] = caseData[prompt.key];
+                            const value = caseData[prompt.key];
+                            initialBasicInfo[prompt.key] = prompt.type === 'date' ? formatDateForUI(value) : value;
                         }
                     });
 
@@ -464,14 +508,16 @@ const EditCasePage: React.FC = () => {
                     initialBasicInfo.location = caseData.location || "";
                     initialBasicInfo.department = caseData.department || "";
                     initialBasicInfo.intakeMethod = caseData.intakeMethod || "";
-                    initialBasicInfo.dateReported = caseData.dateReported || "";
-                    initialBasicInfo.dateReceived = caseData.dateReceived || "";
+                    initialBasicInfo.dateReported = formatDateForUI(caseData.dateReported) || "";
+                    initialBasicInfo.dateReceived = formatDateForUI(caseData.dateReceived) || "";
                     initialBasicInfo.caseType = caseData.caseType || "";
+                    initialBasicInfo.closeDate = formatDateForUI(caseData.closeDate) || "";
 
                     // Map any other root level fields that match investigation prompt keys
                     investigationPrompts.forEach(prompt => {
                         if (caseData[prompt.key] && !initialBasicInfo[prompt.key]) {
-                            initialBasicInfo[prompt.key] = caseData[prompt.key];
+                            const value = caseData[prompt.key];
+                            initialBasicInfo[prompt.key] = prompt.type === 'date' ? formatDateForUI(value) : value;
                         }
                     });
 
@@ -543,7 +589,7 @@ const EditCasePage: React.FC = () => {
         // Check dynamic investigation prompts for required fields in basic info
         const missingBasicField = investigationPrompts.find(prompt => {
             if (prompt.required) {
-                const value = basicCaseInfo[prompt.key];
+                const value = basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "");
                 return !value || (typeof value === 'string' && value.trim() === "");
             }
             return false;
@@ -957,6 +1003,7 @@ const EditCasePage: React.FC = () => {
                                                                 name={prompt.key}
                                                                 fullWidth
                                                                 disableUnderline
+                                                                disabled={prompt.key === 'closeDate' ? !basicCaseInfo['dateReported'] : false}
                                                                 type={prompt.type === 'date' ? 'date' : 'text'}
                                                                 mask={prompt.type === 'date' ? '99-99-9999' : undefined}
                                                                 placeholder={prompt.type === 'date' ? 'mm-dd-yyyy' : (prompt.placeholder || `Enter ${prompt.label}`)}
@@ -974,6 +1021,11 @@ const EditCasePage: React.FC = () => {
                                                                         borderColor: '#cbd5e1',
                                                                         backgroundColor: '#f1f5f9'
                                                                     },
+                                                                    '&.Mui-disabled': {
+                                                                        backgroundColor: '#f1f5f9',
+                                                                        color: '#94a3b8',
+                                                                        cursor: 'not-allowed',
+                                                                    },
                                                                     '&.Mui-focused': {
                                                                         borderColor: '#3b82f6',
                                                                         backgroundColor: '#fff',
@@ -989,32 +1041,77 @@ const EditCasePage: React.FC = () => {
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div className="col-span-full">
-                                                    <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
-                                                        Case Name <span className="text-[#3b82f6]">*</span>
-                                                    </label>
-                                                    <Input
-                                                        name='caseName'
-                                                        fullWidth
-                                                        disableUnderline
-                                                        placeholder='Enter Your Case Name'
-                                                        value={caseName}
-                                                        onChange={e => handleChange(e as any)}
-                                                        sx={{
-                                                            backgroundColor: '#f8fafc',
-                                                            border: '1px solid #e2e8f0',
-                                                            borderRadius: '10px',
-                                                            padding: '8px 16px',
-                                                            fontSize: '14px',
-                                                            transition: 'all 0.2s',
-                                                            '&.Mui-focused': {
-                                                                borderColor: '#3b82f6',
-                                                                backgroundColor: '#fff',
-                                                                boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
-                                                            }
-                                                        }}
-                                                    />
-                                                </div>
+                                                <>
+                                                    <div className="col-span-full">
+                                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                            Case Name <span className="text-[#3b82f6]">*</span>
+                                                        </label>
+                                                        <Input
+                                                            name='caseName'
+                                                            fullWidth
+                                                            disableUnderline
+                                                            placeholder='Enter Your Case Name'
+                                                            value={caseName}
+                                                            onChange={e => handleChange(e as any)}
+                                                            sx={{
+                                                                backgroundColor: '#f8fafc',
+                                                                border: '1px solid #e2e8f0',
+                                                                borderRadius: '10px',
+                                                                padding: '8px 16px',
+                                                                fontSize: '14px',
+                                                                transition: 'all 0.2s',
+                                                                '&.Mui-focused': {
+                                                                    borderColor: '#3b82f6',
+                                                                    backgroundColor: '#fff',
+                                                                    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                                }
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                            Close Date
+                                                        </label>
+                                                        <Input
+                                                            name="closeDate"
+                                                            fullWidth
+                                                            disableUnderline
+                                                            disabled={!basicCaseInfo['dateReported']}
+                                                            type="date"
+                                                            mask="99-99-9999"
+                                                            placeholder="mm-dd-yyyy"
+                                                            value={basicCaseInfo.closeDate || ""}
+                                                            onChange={(e) => handleBasicInfoChange("closeDate", (e as any).target.value)}
+                                                            sx={{
+                                                                backgroundColor: '#f8fafc',
+                                                                border: '1px solid #e2e8f0',
+                                                                borderRadius: '10px',
+                                                                padding: '8px 16px',
+                                                                fontSize: '14px',
+                                                                color: '#334155',
+                                                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                                '&:hover': {
+                                                                    borderColor: '#cbd5e1',
+                                                                    backgroundColor: '#f1f5f9'
+                                                                },
+                                                                '&.Mui-disabled': {
+                                                                    backgroundColor: '#f1f5f9',
+                                                                    color: '#94a3b8',
+                                                                    cursor: 'not-allowed',
+                                                                },
+                                                                '&.Mui-focused': {
+                                                                    borderColor: '#3b82f6',
+                                                                    backgroundColor: '#fff',
+                                                                    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                                },
+                                                                '& input::placeholder': {
+                                                                    color: '#94a3b8',
+                                                                    opacity: 1
+                                                                }
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </>
                                             )}
                                         </div>
 
@@ -1029,7 +1126,7 @@ const EditCasePage: React.FC = () => {
 
                                     {/* 2. Assign To Section (Conditional) */}
                                     {userType === "assistant" && (
-                                        <Paper elevation={0} id='assigne-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
+                                        <Paper elevation={0} id='section-assignee-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm'>
                                             <div className="flex items-center gap-3 mb-6">
                                                 <div className="p-2.5 bg-purple-50 rounded-xl">
                                                     <MdOutlineAssignmentInd className="text-purple-500 text-xl" />

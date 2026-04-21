@@ -110,6 +110,38 @@ const ManualAddCase = () => {
     };
 
     const handleBasicInfoChange = (key: string, value: any) => {
+        const isValidDateString = (str: string | undefined | null) => str && str.length === 10 && !str.includes('_');
+
+        if (key === 'closeDate' && isValidDateString(value) && isValidDateString(basicCaseInfo['dateReported'])) {
+            const reportParts = basicCaseInfo['dateReported'].split('-');
+            const closeParts = value.split('-');
+            // format: mm-dd-yyyy
+            const reportDate = new Date(`${reportParts[2]}-${reportParts[0]}-${reportParts[1]}`);
+            const closeDate = new Date(`${closeParts[2]}-${closeParts[0]}-${closeParts[1]}`);
+
+            if (closeDate <= reportDate) {
+                toast.error("Close Date must be after Date Reported");
+                return;
+            }
+        }
+
+        if (key === 'dateReported' && isValidDateString(value) && isValidDateString(basicCaseInfo['closeDate'])) {
+            const reportParts = value.split('-');
+            const closeParts = basicCaseInfo['closeDate'].split('-');
+            const reportDate = new Date(`${reportParts[2]}-${reportParts[0]}-${reportParts[1]}`);
+            const closeDate = new Date(`${closeParts[2]}-${closeParts[0]}-${closeParts[1]}`);
+
+            if (closeDate <= reportDate) {
+                toast.warning("Close Date was reset because it must be after Date Reported.");
+                setBasicCaseInfo((prev) => ({
+                    ...prev,
+                    [key]: value,
+                    closeDate: ""
+                }));
+                return;
+            }
+        }
+
         setBasicCaseInfo((prev) => ({
             ...prev,
             [key]: value
@@ -133,6 +165,16 @@ const ManualAddCase = () => {
                 if (p.key === 'intakeMethod') return { ...p, placeholder: 'How was this matter brought to your attention?' };
                 return p;
             });
+
+            if (!enhancedPrompt.find((p: any) => p.key === 'closeDate')) {
+                enhancedPrompt.push({
+                    key: 'closeDate',
+                    label: 'Close Date',
+                    type: 'date',
+                    placeholder: 'mm-dd-yyyy',
+                    required: false
+                });
+            }
 
             setInvestigationPrompts(enhancedPrompt);
         } catch (error) {
@@ -378,10 +420,10 @@ const ManualAddCase = () => {
 
 
     const allRequiredFieldsFilled = () => {
-        // Check dynamic investigation prompts for required fields in basic info
+        // 1. Check basic investigation prompts (Case Name, Case Number, etc.)
         const missingBasicField = investigationPrompts.find(prompt => {
             if (prompt.required) {
-                const value = basicCaseInfo[prompt.key];
+                const value = basicCaseInfo[prompt.key] || (prompt.key === 'caseName' ? caseName : "");
                 return !value || (typeof value === 'string' && value.trim() === "");
             }
             return false;
@@ -392,6 +434,70 @@ const ManualAddCase = () => {
             setActiveSection('case-name');
             const element = (window as any).document.getElementById(`section-case-name`);
             if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+            return false;
+        }
+
+        // 2. Check questionnaire accordion fields
+        const missingQueryField = accordionData?.reduce((found: any, section: any) => {
+            if (found) return found;
+
+            const isSectionRequired = section.required === true || section.required === "true" || section.required === 1 || section.required === "1";
+
+            if (isSectionRequired) {
+                const incompleteQuestion = (section.questions || []).find((question: any) => {
+                    const qUuid = question.requestUuid || question.id;
+                    if (!qUuid) return false;
+
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    const strippedText = String(answerText)
+                        .replace(/(Allegation|Issue|Incident|Incident\/issue|Occurrence)\s*\d*:?\s*/gi, '')
+                        .replace(/(Complainant|Respondent|Witness)(?:\(s\))?:?\s*/gi, '')
+                        .replace(/[\n\r\s,:]+/g, '')
+                        .trim();
+
+                    return !strippedText || strippedText.length === 0;
+                });
+
+                if (incompleteQuestion) return { section };
+            } else {
+                const incompleteRequiredQuestion = (section.questions || []).find((question: any) => {
+                    const isQuestionRequired = question.required === true || question.required === "true" || question.required === 1 || question.required === "1";
+                    if (!isQuestionRequired) return false;
+
+                    const qUuid = question.requestUuid || question.id;
+                    const existingAnswer = queryData.find((item: any) => item.requestUuid === qUuid);
+                    let answerText = existingAnswer?.request || existingAnswer?.answer || "";
+
+                    const strippedText = String(answerText).replace(/[\n\r\s,:]+/g, '').trim();
+                    return !strippedText || strippedText.length === 0;
+                });
+
+                if (incompleteRequiredQuestion) return { section };
+            }
+            return null;
+        }, null);
+
+        if (missingQueryField) {
+            const { section } = missingQueryField;
+            const sectionId = section.requestUuid;
+
+            toast.error(`Please complete the required fields in: ${section.title}`);
+
+            if (!openSections.includes(sectionId)) {
+                toggleAccordion(sectionId);
+            }
+
+            setTimeout(() => {
+                const element = (window as any).document.getElementById(`accordion-${sectionId}`);
+                if (element) {
+                    element.scrollIntoView({ behavior: "smooth", block: "center" });
+                    element.classList.add('bg-red-50', 'border-red-200');
+                    setTimeout(() => element.classList.remove('bg-red-50', 'border-red-200'), 3000);
+                }
+            }, 300);
+
             return false;
         }
 
@@ -676,40 +782,32 @@ const ManualAddCase = () => {
     const handleFormSubmission = async () => {
         const validAssignees = assignees.filter(email => email.trim() !== '');
 
-        if (!caseName) {
-            toast.error('Case Name is required');
+        if (!allRequiredFieldsFilled()) {
             return;
         }
 
         if (userType === "assistant" && validAssignees.length === 0) {
             toast.error('At Least One Assignee is required');
+            setActiveSection('assignee-name');
+            const element = (window as any).document.getElementById(`section-assignee-name`);
+            if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
         }
 
         if (files?.length === 0) {
             toast.error('At least one file is required');
-            return;
-        }
-
-        if (!allRequiredFieldsFilled()) {
-            toast.error("Please Complete All Fields Marked as Required");
+            setActiveSection('upload-files');
+            const element = (window as any).document.getElementById(`section-upload-files`);
+            if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
         }
 
         setLoading(true);
         try {
-            // Format dates for API before submission
-            const formattedBasicInfo = { ...basicCaseInfo };
-            investigationPrompts.forEach(p => {
-                if (p.type === 'date' && formattedBasicInfo[p.key]) {
-                    formattedBasicInfo[p.key] = formatDateForAPI(formattedBasicInfo[p.key]);
-                }
-            });
-
             // STEP 1: Create Case (JSON payload with Basic Info and Queries)
             const createPayload = {
                 caseName,
-                ...formattedBasicInfo,
+                ...basicCaseInfo,
                 caseQueries: queryData,
                 ...(userType === 'assistant' && { assignees: validAssignees })
             };
@@ -1018,6 +1116,7 @@ const ManualAddCase = () => {
                                                     name={prompt.key}
                                                     fullWidth
                                                     disableUnderline
+                                                    disabled={prompt.key === 'closeDate' ? !basicCaseInfo['dateReported'] : false}
                                                     type={prompt.type || "text"}
                                                     mask={prompt.type === 'date' ? '99-99-9999' : undefined}
                                                     placeholder={prompt.type === 'date' ? 'mm-dd-yyyy' : (prompt.placeholder || `Enter ${prompt.label}`)}
@@ -1035,6 +1134,11 @@ const ManualAddCase = () => {
                                                             borderColor: '#cbd5e1',
                                                             backgroundColor: '#f1f5f9'
                                                         },
+                                                        '&.Mui-disabled': {
+                                                            backgroundColor: '#f1f5f9',
+                                                            color: '#94a3b8',
+                                                            cursor: 'not-allowed',
+                                                        },
                                                         '&.Mui-focused': {
                                                             borderColor: '#3b82f6',
                                                             backgroundColor: '#fff',
@@ -1050,32 +1154,77 @@ const ManualAddCase = () => {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="col-span-full">
-                                        <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
-                                            Case Name <span className="text-[#3b82f6]">*</span>
-                                        </label>
-                                        <Input
-                                            name='caseName'
-                                            fullWidth
-                                            disableUnderline
-                                            placeholder='Enter Your Case Name'
-                                            value={caseName}
-                                            onChange={e => handleChange(e as any)}
-                                            sx={{
-                                                backgroundColor: '#f8fafc',
-                                                border: '1px solid #e2e8f0',
-                                                borderRadius: '10px',
-                                                padding: '8px 16px',
-                                                fontSize: '14px',
-                                                transition: 'all 0.2s',
-                                                '&.Mui-focused': {
-                                                    borderColor: '#3b82f6',
-                                                    backgroundColor: '#fff',
-                                                    boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
-                                                }
-                                            }}
-                                        />
-                                    </div>
+                                    <>
+                                        <div className="col-span-full">
+                                            <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                Case Name <span className="text-[#3b82f6]">*</span>
+                                            </label>
+                                            <Input
+                                                name='caseName'
+                                                fullWidth
+                                                disableUnderline
+                                                placeholder='Enter Your Case Name'
+                                                value={caseName}
+                                                onChange={e => handleChange(e as any)}
+                                                sx={{
+                                                    backgroundColor: '#f8fafc',
+                                                    border: '1px solid #e2e8f0',
+                                                    borderRadius: '10px',
+                                                    padding: '8px 16px',
+                                                    fontSize: '14px',
+                                                    transition: 'all 0.2s',
+                                                    '&.Mui-focused': {
+                                                        borderColor: '#3b82f6',
+                                                        backgroundColor: '#fff',
+                                                        boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <label className="block text-[14px] font-bold text-[#1F2937] mb-1.5 ">
+                                                Close Date
+                                            </label>
+                                            <Input
+                                                name="closeDate"
+                                                fullWidth
+                                                disableUnderline
+                                                disabled={!basicCaseInfo['dateReported']}
+                                                type="date"
+                                                mask="99-99-9999"
+                                                placeholder="mm-dd-yyyy"
+                                                value={basicCaseInfo.closeDate || ""}
+                                                onChange={(e) => handleBasicInfoChange("closeDate", (e as any).target.value)}
+                                                sx={{
+                                                    backgroundColor: '#f8fafc',
+                                                    border: '1px solid #e2e8f0',
+                                                    borderRadius: '10px',
+                                                    padding: '8px 16px',
+                                                    fontSize: '14px',
+                                                    color: '#334155',
+                                                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                    '&:hover': {
+                                                        borderColor: '#cbd5e1',
+                                                        backgroundColor: '#f1f5f9'
+                                                    },
+                                                    '&.Mui-disabled': {
+                                                        backgroundColor: '#f1f5f9',
+                                                        color: '#94a3b8',
+                                                        cursor: 'not-allowed',
+                                                    },
+                                                    '&.Mui-focused': {
+                                                        borderColor: '#3b82f6',
+                                                        backgroundColor: '#fff',
+                                                        boxShadow: '0 0 0 4px rgba(59, 130, 246, 0.08)'
+                                                    },
+                                                    '& input::placeholder': {
+                                                        color: '#94a3b8',
+                                                        opacity: 1
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                    </>
                                 )}
                             </div>
 
@@ -1089,7 +1238,7 @@ const ManualAddCase = () => {
 
                         {/* 2. Assign To Section (Conditional) */}
                         {userType === "assistant" && (
-                            <Paper elevation={0} id='assigne-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm' >
+                            <Paper elevation={0} id='section-assignee-name' className='p-8 rounded-3xl border border-gray-100 shadow-sm' >
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className="p-2.5 bg-purple-50 rounded-xl">
                                         <MdOutlineAssignmentInd className="text-purple-500 text-xl" />
